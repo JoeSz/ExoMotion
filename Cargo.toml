@@ -1,6 +1,6 @@
 [package]
 name = "exomotion"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 description = "Video player with two modes, later also a screen recorder"
@@ -19,6 +19,8 @@ rfd = "0.18"
 serde = { version = "1", features = ["derive"] }
 # The lists of mpv: tracks, chapters, sound devices.
 serde_json = "1"
+# "2" before "10" (already used by ExoImageViewer).
+natord = "1"
 toml = "1"
 directories = "6"
 

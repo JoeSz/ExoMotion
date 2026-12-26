@@ -1,40 +1,13 @@
 // The slider and the buttons: below the picture in the normal mode, over it in the mode "Only the video".
 import { Palette, Slider } from "std-widgets.slint";
+import { IconButton } from "icon_button.slint";
 
 export enum Act {
     toggle, stop, open, back, forward, louder, quieter, mute, faster, slower, normal-speed, only-video, full-screen, leave, quit,
     next-audio, audio-earlier, audio-later, audio-in-time, add-audio, passthrough, encode,
     next-subtitle, toggle-subtitles, subtitle-earlier, subtitle-later, subtitle-in-time, add-subtitle,
-    frame-forward, frame-back, next-chapter, previous-chapter, ask-time, information
-}
-
-// Flat, as in other players. (The push button of Qt does not become as narrow as an icon.)
-component IconButton inherits Rectangle {
-    in property <string> name;
-    in property <image> icon;
-    in property <bool> enabled: true;
-    callback clicked;
-    width: 38px;
-    height: 32px;
-    border-radius: 5px;
-    background: !enabled ? transparent : area.pressed ? Palette.foreground.with-alpha(0.22)
-        : area.has-hover ? Palette.foreground.with-alpha(0.12) : transparent;
-    accessible-role: button;
-    accessible-label: name;
-    accessible-enabled: enabled;
-    accessible-action-default => { root.clicked(); }
-
-    area := TouchArea {
-        enabled: root.enabled;
-        clicked => { root.clicked(); }
-    }
-    Image {
-        width: 20px;
-        height: 20px;
-        source: root.icon;
-        colorize: Palette.foreground;
-        opacity: root.enabled ? 1 : 0.35;
-    }
+    frame-forward, frame-back, next-chapter, previous-chapter, ask-time, information,
+    next-file, previous-file, add-files, open-folder, save-list, clear-list, clear-recent, with-folder, shuffle, repeat, show-list
 }
 
 export component Controls inherits Rectangle {
@@ -43,6 +16,9 @@ export component Controls inherits Rectangle {
     in property <bool> muted;
     // The sound goes to the amplifier as it is: there it is made louder.
     in property <bool> untouched;
+    in property <bool> can-next;
+    in property <bool> can-previous;
+    in property <bool> list-open;
     in property <float> duration;
     in-out property <float> position;
     in-out property <float> volume;
@@ -88,6 +64,8 @@ export component Controls inherits Rectangle {
             }
             IconButton { name: @tr("Forward"); icon: @image-url("icons/forward.svg"); enabled: root.loaded; clicked => { root.act(Act.forward); } }
             IconButton { name: @tr("Stop"); icon: @image-url("icons/stop.svg"); enabled: root.loaded; clicked => { root.act(Act.stop); } }
+            IconButton { name: @tr("Previous file"); icon: @image-url("icons/previous.svg"); enabled: root.can-previous; clicked => { root.act(Act.previous-file); } }
+            IconButton { name: @tr("Next file"); icon: @image-url("icons/next.svg"); enabled: root.can-next; clicked => { root.act(Act.next-file); } }
             Text { width: self.text == "" ? 0px : 44px; horizontal-alignment: center; text: root.speed; color: Palette.foreground; vertical-alignment: center; }
 
             Rectangle { horizontal-stretch: 1; min-width: 6px; }
@@ -114,6 +92,7 @@ export component Controls inherits Rectangle {
                 vertical-alignment: center;
                 horizontal-alignment: right;
             }
+            IconButton { name: @tr("List"); lit: root.list-open; icon: @image-url("icons/list.svg"); clicked => { root.act(Act.show-list); } }
             IconButton { name: @tr("Only the video"); icon: @image-url("icons/only-video.svg"); clicked => { root.act(Act.only-video); } }
             IconButton { name: @tr("Full screen"); icon: @image-url("icons/full.svg"); clicked => { root.act(Act.full-screen); } }
         }

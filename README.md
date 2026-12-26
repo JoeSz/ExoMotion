@@ -3,7 +3,7 @@
 A video player with two modes: with menu and bars, or only the video, where the controls come with the mouse. Later it will
 record the screen, too. Written in Rust with Slint; the playing is done by [mpv](https://mpv.io) (libmpv).
 
-**It is young: it plays, with sound and subtitle tracks, but much is still missing** (playlist, settings, packages).
+**It is young: it plays, with tracks, subtitles and a playlist, but much is still missing** (settings, packages).
 
 - Linux with a native Qt window, Windows. macOS is meant to work, but nobody has tried it yet.
 - English, German and Hungarian.
@@ -19,12 +19,14 @@ record the screen, too. Written in Rust with Slint; the playing is done by [mpv]
 | B, J, K | next sound track; sound earlier, later |
 | V, Shift+V, G, H | next subtitles; hide or show; subtitles earlier, later |
 | E, Shift+E | one picture forward, back |
+| N, P | next, previous file |
+| R, L, Ctrl+L | shuffle, repeat, the list |
 | Shift+N, Shift+P | next, previous chapter |
 | Ctrl+T, Ctrl+I | go to a time, file information |
 | [ ] = | slower, faster, normal speed |
 | F, F11, double click | full screen |
 | Ctrl+H | only the video |
-| Ctrl+O, Ctrl+Q | open, quit |
+| Ctrl+O, Ctrl+F, Ctrl+Q | open files, open a folder, quit |
 
 ## Building
 
@@ -32,6 +34,12 @@ Rust 1.88 or later. `cargo build --release`
 
 - Linux: Qt 6 with its headers (qmake6) and a C++ compiler for building, libmpv (package `mpv`) for running.
 - Windows: put `libmpv-2.dll` from a [release of mpv](https://github.com/mpv-player/mpv/releases) beside the program.
+
+## Playlist and music
+
+- The other videos of the folder come into the list by themselves (menu **File** turns that off). A video stops at its end, music goes on.
+- The list at the right side: double click plays, dragging moves, the search field finds. Lists are opened and saved as m3u.
+- Music shows its cover, title and artist.
 
 ## Subtitles and sound
 

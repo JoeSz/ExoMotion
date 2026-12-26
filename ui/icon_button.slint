@@ -1,0 +1,32 @@
+import { Palette } from "std-widgets.slint";
+
+// Flat, as in other players. (The push button of Qt does not become as narrow as an icon.)
+export component IconButton inherits Rectangle {
+    in property <string> name;
+    in property <image> icon;
+    in property <bool> enabled: true;
+    // Something is switched on.
+    in property <bool> lit;
+    callback clicked;
+    width: 38px;
+    height: 32px;
+    border-radius: 5px;
+    background: !enabled ? transparent : area.pressed ? Palette.foreground.with-alpha(0.22)
+        : area.has-hover ? Palette.foreground.with-alpha(0.12) : transparent;
+    accessible-role: button;
+    accessible-label: name;
+    accessible-enabled: enabled;
+    accessible-action-default => { root.clicked(); }
+
+    area := TouchArea {
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+    }
+    Image {
+        width: 20px;
+        height: 20px;
+        source: root.icon;
+        colorize: root.lit ? Palette.accent-background : Palette.foreground;
+        opacity: root.enabled ? 1 : 0.35;
+    }
+}

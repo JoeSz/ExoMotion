@@ -257,3 +257,81 @@ msgstr "Zeit, zum Beispiel 1:23:45"
 
 msgid "Go"
 msgstr "Los"
+
+msgid "Search the list"
+msgstr "Liste durchsuchen"
+
+msgid "The list is empty."
+msgstr "Die Liste ist leer."
+
+msgid "Nothing found."
+msgstr "Nichts gefunden."
+
+msgid "Remove from the list"
+msgstr "Aus der Liste entfernen"
+
+msgid "Shuffle"
+msgstr "Zufällige Reihenfolge"
+
+msgid "Repeat"
+msgstr "Wiederholen"
+
+msgid "Add to the list"
+msgstr "Zur Liste hinzufügen"
+
+msgid "Save the list"
+msgstr "Liste speichern"
+
+msgid "Previous file"
+msgstr "Vorherige Datei"
+
+msgid "Next file"
+msgstr "Nächste Datei"
+
+msgid "List"
+msgstr "Liste"
+
+msgid "The list could not be saved: {}"
+msgstr "Die Liste konnte nicht gespeichert werden: {}"
+
+msgid "Open a folder… (Ctrl+F)"
+msgstr "Ordner öffnen… (Strg+F)"
+
+msgid "Opened last"
+msgstr "Zuletzt geöffnet"
+
+msgid "Forget them all"
+msgstr "Alle vergessen"
+
+msgid "Add to the list…"
+msgstr "Zur Liste hinzufügen…"
+
+msgid "Save the list…"
+msgstr "Liste speichern…"
+
+msgid "Empty the list"
+msgstr "Liste leeren"
+
+msgid "Take the rest of the folder into the list"
+msgstr "Die übrigen Dateien des Ordners in die Liste aufnehmen"
+
+msgid "Next file (N)"
+msgstr "Nächste Datei (N)"
+
+msgid "Previous file (P)"
+msgstr "Vorherige Datei (P)"
+
+msgid "Repeat (L)"
+msgstr "Wiederholen (L)"
+
+msgid "The whole list"
+msgstr "Die ganze Liste"
+
+msgid "This file"
+msgstr "Diese Datei"
+
+msgid "Shuffle (R)"
+msgstr "Zufällige Reihenfolge (R)"
+
+msgid "List (Ctrl+L)"
+msgstr "Liste (Strg+L)"

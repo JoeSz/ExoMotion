@@ -1,15 +1,20 @@
 //! Connects the window with the player.
+mod list;
+
+use crate::files::{is_one_of, Recent, SOUND, SUBTITLES};
 use crate::info::info;
 use crate::picture::{self, Area};
 use crate::player::{clock, name, seconds, Player, State, DELAY, LOUDER};
-use crate::settings::Settings;
+use crate::playlist::Playlist;
+use crate::settings::{self, Settings};
 use crate::tracks::Kind;
 use crate::{Act, Entry, MainWindow, Words};
 use slint::platform::Key;
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::rc::Rc;
+use std::sync::mpsc::Receiver;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -46,6 +51,8 @@ fn wish(text: &str, control: bool, shift: bool, alt: bool) -> Option<Wish> {
         ("h", true, false) => Act::OnlyVideo,
         ("t", true, false) => Act::AskTime,
         ("i", true, false) => Act::Information,
+        ("l", true, false) => Act::ShowList,
+        ("f", true, false) => Act::OpenFolder,
         (_, true, _) | (_, _, true) => return None,
         (" ", ..) => Act::Toggle,
         ("s", ..) => Act::Stop,
@@ -62,6 +69,10 @@ fn wish(text: &str, control: bool, shift: bool, alt: bool) -> Option<Wish> {
         ("e", ..) => Act::FrameForward,
         ("n", ..) if shift => Act::NextChapter,
         ("p", ..) if shift => Act::PreviousChapter,
+        ("n", ..) => Act::NextFile,
+        ("p", ..) => Act::PreviousFile,
+        ("r", ..) => Act::Shuffle,
+        ("l", ..) => Act::Repeat,
         ("]" | "+", ..) => Act::Faster,
         ("[" | "-", ..) => Act::Slower,
         ("=", ..) => Act::NormalSpeed,
@@ -82,6 +93,14 @@ struct App {
     settings: RefCell<Settings>,
     /// What the window shows now: its lists are only made anew when something is different.
     seen: RefCell<Option<State>>,
+    list: RefCell<Playlist>,
+    recent: RefCell<Recent>,
+    /// The files beside the one that was opened are being looked for.
+    looking: RefCell<Option<Receiver<Vec<String>>>>,
+    /// The file of now came by itself, after another one.
+    by_itself: Cell<bool>,
+    /// So many files one after the other could not be played.
+    failed: Cell<usize>,
 }
 
 impl App {
@@ -91,7 +110,22 @@ impl App {
         match what {
             Act::Toggle => player.toggle(),
             Act::Stop => player.stop(),
-            Act::Open => self.choose(&window, None),
+            Act::Open => self.ask_for_files(&window, false),
+            Act::AddFiles => self.ask_for_files(&window, true),
+            Act::OpenFolder => self.ask_for_folder(),
+            Act::SaveList => self.ask_where_to_save(),
+            Act::ClearList => self.clear_list(),
+            Act::ClearRecent => self.clear_recent(),
+            Act::NextFile => self.go_next(false),
+            Act::PreviousFile => self.go_previous(),
+            Act::Shuffle => self.toggle_shuffle(),
+            Act::Repeat => self.next_repeat(),
+            Act::ShowList => window.set_list_open(!window.get_list_open()),
+            Act::WithFolder => {
+                let on = !window.get_with_folder();
+                window.set_with_folder(on);
+                self.settings.borrow_mut().with_folder = on;
+            }
             Act::Back => player.jump(-10.0),
             Act::Forward => player.jump(10.0),
             Act::Louder => self.change_volume(LOUDER),
@@ -145,8 +179,8 @@ impl App {
             Act::SubtitleEarlier => self.delay(&window, Kind::Subtitle, Some(-DELAY)),
             Act::SubtitleLater => self.delay(&window, Kind::Subtitle, Some(DELAY)),
             Act::SubtitleInTime => self.delay(&window, Kind::Subtitle, None),
-            Act::AddAudio => self.choose(&window, Some(Kind::Audio)),
-            Act::AddSubtitle => self.choose(&window, Some(Kind::Subtitle)),
+            Act::AddAudio => self.ask_for_track(&window, Kind::Audio),
+            Act::AddSubtitle => self.ask_for_track(&window, Kind::Subtitle),
             Act::Passthrough => {
                 let on = !window.get_passthrough();
                 window.set_passthrough(on);
@@ -193,13 +227,12 @@ impl App {
         });
     }
 
-    /// The file dialog of the system; the window goes on meanwhile. `add`: a file for the video that is open.
-    fn choose(self: &Rc<App>, window: &MainWindow, add: Option<Kind>) {
+    /// Asks for a file with sound or subtitles for the video that is open.
+    fn ask_for_track(self: &Rc<App>, window: &MainWindow, kind: Kind) {
         let words = window.global::<Words>();
-        let (name, endings) = match add {
-            None => (words.invoke_videos(), &ENDINGS[..]),
-            Some(Kind::Audio) => (words.invoke_audio_files(), &ENDINGS[SOUND..]),
-            Some(Kind::Subtitle) => (words.invoke_subtitle_files(), &SUBTITLES[..]),
+        let (name, endings) = match kind {
+            Kind::Audio => (words.invoke_audio_files(), &SOUND[..]),
+            Kind::Subtitle => (words.invoke_subtitle_files(), &SUBTITLES[..]),
         };
         let mut dialog = rfd::AsyncFileDialog::new()
             .add_filter(name, endings)
@@ -208,44 +241,29 @@ impl App {
             dialog = dialog.set_directory(folder);
         }
         let app = self.clone();
-        let asked = slint::spawn_local(async move {
-            let Some(file) = dialog.pick_file().await else { return };
-            match add {
-                None => app.open(vec![file.path().to_path_buf()]),
-                Some(kind) => app.player.add(kind, &file.path().to_string_lossy()),
+        later(async move {
+            if let Some(file) = dialog.pick_file().await {
+                app.player.add(kind, &file.path().to_string_lossy());
             }
         });
-        if let Err(err) = asked {
-            eprintln!("exomotion: file dialog: {err}");
-        }
     }
 
-    /// Subtitles that are dropped on a video belong to it.
-    fn take_dropped(&self, files: Vec<PathBuf>) {
-        let subtitle = |file: &PathBuf| {
-            let ending =
-                file.extension().map(|ending| ending.to_string_lossy().to_lowercase()).unwrap_or_default();
-            SUBTITLES.contains(&ending.as_str())
-        };
-        let (subtitles, others): (Vec<PathBuf>, Vec<PathBuf>) = files.into_iter().partition(subtitle);
+    /// Subtitles that are dropped on a video belong to it. `add`: dropped on the list.
+    fn take_dropped(&self, files: Vec<String>, add: bool) {
+        let (subtitles, others): (Vec<String>, Vec<String>) =
+            files.into_iter().partition(|file| is_one_of(file, &SUBTITLES));
         if others.is_empty() && self.player.state().file.is_some() {
-            for file in subtitles {
-                self.player.add(Kind::Subtitle, &file.to_string_lossy());
-            }
+            subtitles.iter().for_each(|file| self.player.add(Kind::Subtitle, file));
+        } else if add {
+            self.add_to_list(others);
         } else {
             self.open(others);
         }
     }
 
-    fn open(&self, files: Vec<PathBuf>) {
-        let Some(first) = files.first() else { return };
-        *self.folder.borrow_mut() = first.parent().map(PathBuf::from);
-        let files: Vec<String> = files.iter().map(|file| file.to_string_lossy().into_owned()).collect();
-        self.player.open(&files);
-    }
-
     /// Shows the state of the player.
     fn refresh(&self) {
+        self.look_for_folder();
         let Some(window) = self.window.upgrade() else { return };
         let state = self.player.state();
         window.set_loaded(state.file.is_some());
@@ -310,10 +328,29 @@ impl App {
             window.set_chapters(entries(state.chapters.iter().enumerate().map(entry).collect()));
         }
         window.set_untouched(state.untouched_sound());
+        let music = state.is_music();
+        window.set_music(music);
+        if music {
+            window.set_cover(state.has_cover());
+            let title = state.detail("metadata/by-key/title");
+            let file = state.file.as_deref().map(name).unwrap_or_default();
+            window.set_music_title(if title.is_empty() { file.as_str() } else { title }.into());
+            let of = [state.detail("metadata/by-key/artist"), state.detail("metadata/by-key/album")];
+            window.set_music_of(
+                of.into_iter().filter(|part| !part.is_empty()).collect::<Vec<_>>().join(" – ").into(),
+            );
+        }
+        let (ended, failed) = (state.ended && !old.ended, state.failures != old.failures);
         if window.get_info_open() {
             window.set_info(info(&state));
         }
         *old = state;
+        drop(seen);
+        if ended {
+            self.at_end(music);
+        } else if failed {
+            self.at_failure();
+        }
     }
 
     /// Tells the picture where it belongs.
@@ -327,6 +364,7 @@ impl App {
             &self.player,
             Area {
                 y: menu + window.get_picture_y(),
+                width: window.get_picture_width(),
                 height: window.get_picture_height(),
                 window_width: width,
                 window_height: height,
@@ -335,15 +373,12 @@ impl App {
     }
 }
 
-/// For the file dialog. (mpv finds out by itself what a file is; "All files" shows the rest.)
-const SUBTITLES: [&str; 9] = ["srt", "ass", "ssa", "vtt", "sub", "idx", "sup", "smi", "lrc"];
-/// From here on `ENDINGS` is sound.
-const SOUND: usize = 22;
-const ENDINGS: [&str; 33] = [
-    "mkv", "mp4", "m4v", "avi", "mpg", "mpeg", "webm", "mov", "ts", "m2ts", "mts", "vob", "wmv", "asf",
-    "flv", "3gp", "ogv", "ogm", "mxf", "divx", "rm", "rmvb", "mp3", "flac", "ogg", "opus", "m4a", "aac",
-    "wav", "wma", "ac3", "dts", "m3u8",
-];
+/// Something that waits for an answer of the user, such as a file dialog; the window goes on meanwhile.
+fn later(what: impl std::future::Future<Output = ()> + 'static) {
+    if let Err(err) = slint::spawn_local(what) {
+        eprintln!("exomotion: {err}");
+    }
+}
 
 pub fn run(files: Vec<String>) -> Result<(), String> {
     picture::prepare()?;
@@ -372,10 +407,23 @@ pub fn run(files: Vec<String>) -> Result<(), String> {
         folder: RefCell::default(),
         settings: RefCell::new(settings),
         seen: RefCell::default(),
+        list: RefCell::default(),
+        recent: RefCell::new(Recent::load(settings::recent())),
+        looking: RefCell::default(),
+        by_itself: Cell::default(),
+        failed: Cell::default(),
     });
-    if !files.is_empty() {
-        player.open(&files);
+    {
+        let settings = app.settings.borrow();
+        let mut list = app.list.borrow_mut();
+        list.repeat = settings.repeat;
+        list.set_shuffled(settings.shuffle);
+        window.set_with_folder(settings.with_folder);
+        window.set_list_open(settings.list_open);
     }
+    app.show_list();
+    app.show_recent();
+    app.open(files);
 
     let on = app.clone();
     window.on_act(move |what| on.act(what));
@@ -402,10 +450,20 @@ pub fn run(files: Vec<String>) -> Result<(), String> {
         }
     });
     let on = app.clone();
-    window.on_dropped(move |data| {
-        let files = data.file_paths().map(|paths| paths.map(|path| path.to_path_buf()).collect());
-        on.take_dropped(files.unwrap_or_default());
+    window.on_dropped(move |data, add| {
+        let files = data.file_paths().map(|paths| list::texts(paths.map(|path| path.to_path_buf())));
+        on.take_dropped(files.unwrap_or_default(), add);
     });
+    let on = app.clone();
+    window.on_list_play(move |id| on.play_item(&id));
+    let on = app.clone();
+    window.on_list_remove(move |id| on.remove_item(&id));
+    let on = app.clone();
+    window.on_list_move(move |id, place| on.move_item(&id, place));
+    let on = app.clone();
+    window.on_list_searched(move || on.show_list());
+    let on = app.clone();
+    window.on_open_recent(move |file| on.open(vec![file.to_string()]));
     let on = app.clone();
     window.on_pick_audio(move |id| on.player.set_track(Kind::Audio, &id));
     let on = app.clone();
@@ -440,6 +498,7 @@ pub fn run(files: Vec<String>) -> Result<(), String> {
     // First what matters: the rest is only tidying up.
     let mut settings = app.settings.borrow().clone();
     settings.only_video = window.get_only_video();
+    settings.list_open = window.get_list_open();
     settings.volume = player.state().volume;
     settings.save();
     clockwork.stop();
@@ -478,7 +537,7 @@ mod tests {
         assert_eq!(wish("x", false, false, false), None);
         assert_eq!(wish("V", false, true, false), Some(Wish::Act(Act::ToggleSubtitles)));
         assert_eq!(wish("v", false, false, false), Some(Wish::Act(Act::NextSubtitle)));
-        // Only sound among the endings for sound.
-        assert_eq!((ENDINGS[SOUND - 1], ENDINGS[SOUND]), ("rmvb", "mp3"));
+        assert_eq!(wish("n", false, false, false), Some(Wish::Act(Act::NextFile)));
+        assert_eq!(wish("N", false, true, false), Some(Wish::Act(Act::NextChapter)));
     }
 }

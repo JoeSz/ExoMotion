@@ -257,3 +257,81 @@ msgstr "Idő, például 1:23:45"
 
 msgid "Go"
 msgstr "Ugrás"
+
+msgid "Search the list"
+msgstr "Keresés a listában"
+
+msgid "The list is empty."
+msgstr "A lista üres."
+
+msgid "Nothing found."
+msgstr "Nincs találat."
+
+msgid "Remove from the list"
+msgstr "Kivétel a listából"
+
+msgid "Shuffle"
+msgstr "Véletlen sorrend"
+
+msgid "Repeat"
+msgstr "Ismétlés"
+
+msgid "Add to the list"
+msgstr "Hozzáadás a listához"
+
+msgid "Save the list"
+msgstr "A lista mentése"
+
+msgid "Previous file"
+msgstr "Előző fájl"
+
+msgid "Next file"
+msgstr "Következő fájl"
+
+msgid "List"
+msgstr "Lista"
+
+msgid "The list could not be saved: {}"
+msgstr "A listát nem sikerült menteni: {}"
+
+msgid "Open a folder… (Ctrl+F)"
+msgstr "Mappa megnyitása… (Ctrl+F)"
+
+msgid "Opened last"
+msgstr "Legutóbbiak"
+
+msgid "Forget them all"
+msgstr "Mind elfelejtése"
+
+msgid "Add to the list…"
+msgstr "Hozzáadás a listához…"
+
+msgid "Save the list…"
+msgstr "A lista mentése…"
+
+msgid "Empty the list"
+msgstr "A lista kiürítése"
+
+msgid "Take the rest of the folder into the list"
+msgstr "A mappa többi fájlja is kerüljön a listára"
+
+msgid "Next file (N)"
+msgstr "Következő fájl (N)"
+
+msgid "Previous file (P)"
+msgstr "Előző fájl (P)"
+
+msgid "Repeat (L)"
+msgstr "Ismétlés (L)"
+
+msgid "The whole list"
+msgstr "Az egész lista"
+
+msgid "This file"
+msgstr "Ez a fájl"
+
+msgid "Shuffle (R)"
+msgstr "Véletlen sorrend (R)"
+
+msgid "List (Ctrl+L)"
+msgstr "Lista (Ctrl+L)"

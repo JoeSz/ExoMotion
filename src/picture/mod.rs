@@ -18,6 +18,8 @@ pub use gl::{attach, detach, numbers_for_mpv, place, prepare};
 pub struct Area {
     pub y: f32,
     pub height: f32,
+    /// From the left edge.
+    pub width: f32,
     /// The whole window.
     pub window_width: f32,
     pub window_height: f32,

@@ -4,10 +4,12 @@
 #![recursion_limit = "4096"]
 
 mod app;
+mod files;
 mod info;
 mod mpv;
 mod picture;
 mod player;
+mod playlist;
 mod settings;
 mod tracks;
 

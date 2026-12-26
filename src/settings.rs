@@ -1,4 +1,5 @@
 //! What the program remembers: `settings.toml` in the folder for settings of the user.
+use crate::playlist::Repeat;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
@@ -14,6 +15,11 @@ pub struct Settings {
     pub passthrough: bool,
     /// Other sound with more than two channels becomes Dolby Digital for it.
     pub encode: bool,
+    /// The other files of the folder come into the list.
+    pub with_folder: bool,
+    pub list_open: bool,
+    pub shuffle: bool,
+    pub repeat: Repeat,
 }
 
 impl Default for Settings {
@@ -24,6 +30,10 @@ impl Default for Settings {
             audio_device: String::new(),
             passthrough: false,
             encode: false,
+            with_folder: true,
+            list_open: false,
+            shuffle: false,
+            repeat: Repeat::Off,
         }
     }
 }
@@ -34,6 +44,11 @@ fn path() -> Option<PathBuf> {
         return Some(path.into());
     }
     Some(directories::BaseDirs::new()?.config_dir().join("exomotion").join("settings.toml"))
+}
+
+/// Where the program keeps what was opened last.
+pub fn recent() -> Option<PathBuf> {
+    Some(path()?.with_file_name("recent.txt"))
 }
 
 impl Settings {

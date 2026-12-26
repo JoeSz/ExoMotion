@@ -13,7 +13,10 @@ pub const LOUDER: f64 = 5.0;
 /// One step of the keys for sound or subtitles that come too early or too late, in seconds.
 pub const DELAY: f64 = 0.05;
 /// What "File information" tells, by the names of mpv.
-const DETAILS: [&str; 17] = [
+const DETAILS: [&str; 20] = [
+    "metadata/by-key/title",
+    "metadata/by-key/artist",
+    "metadata/by-key/album",
     "file-format",
     "file-size",
     "video-format",
@@ -49,6 +52,8 @@ pub struct State {
     pub speed: f64,
     /// Why the last file could not be played (English, from mpv).
     pub error: Option<String>,
+    /// So many files could not be played until now.
+    pub failures: usize,
     pub tracks: Vec<Track>,
     pub chapters: Vec<Chapter>,
     /// The one that is played now.
@@ -75,6 +80,7 @@ impl Default for State {
             muted: false,
             speed: 1.0,
             error: None,
+            failures: 0,
             tracks: Vec::new(),
             chapters: Vec::new(),
             chapter: None,
@@ -91,7 +97,20 @@ impl Default for State {
 impl State {
     /// The sound goes to the amplifier as it is: neither its volume nor its speed can be changed here.
     pub fn untouched_sound(&self) -> bool {
-        self.details.get("audio-out-params/format").is_some_and(|format| format.starts_with("spdif"))
+        self.detail("audio-out-params/format").starts_with("spdif")
+    }
+
+    /// Nothing but sound, perhaps with a picture of its cover.
+    pub fn is_music(&self) -> bool {
+        self.file.is_some() && !self.tracks.is_empty() && !self.tracks.iter().any(Track::is_film)
+    }
+
+    pub fn has_cover(&self) -> bool {
+        self.tracks.iter().any(Track::is_cover)
+    }
+
+    pub fn detail(&self, name: &str) -> &str {
+        self.details.get(name).map(String::as_str).unwrap_or_default()
     }
 
     pub fn chosen(&self, kind: Kind) -> Option<&Track> {
@@ -143,7 +162,10 @@ impl State {
                 _ => {}
             },
             Event::Started => self.error = None,
-            Event::Failed(reason) => self.error = Some(reason),
+            Event::Failed(reason) => {
+                self.error = Some(reason);
+                self.failures += 1;
+            }
             _ => {}
         }
     }
@@ -200,7 +222,7 @@ pub struct Player {
     state: Mutex<State>,
     dragging: Mutex<Dragging>,
     /// What to open as soon as there is something to draw into; `None`: there is.
-    waiting: Mutex<Option<Vec<String>>>,
+    waiting: Mutex<Option<Option<String>>>,
     subtitles: Mutex<Subtitles>,
     amplifier: Mutex<Amplifier>,
     /// Two letters, for the choice of subtitles.
@@ -277,7 +299,7 @@ impl Player {
             mpv,
             state: Mutex::default(),
             dragging: Mutex::default(),
-            waiting: Mutex::new(Some(Vec::new())),
+            waiting: Mutex::new(Some(None)),
             subtitles: Mutex::default(),
             amplifier: Mutex::new(Amplifier {
                 passthrough: settings.passthrough,
@@ -331,26 +353,29 @@ impl Player {
 
     /// The window can show pictures now: what was opened until then begins.
     pub fn can_draw(&self) {
-        let files = lock(&self.waiting).take();
-        if let Some(files) = files.filter(|files| !files.is_empty()) {
-            self.open(&files);
+        // (Not in one line: `open` asks for the same lock.)
+        let waited = lock(&self.waiting).take();
+        if let Some(Some(file)) = waited {
+            self.open(&file);
         }
     }
 
-    /// Plays the first of them. (The others will come with the playlist.)
-    pub fn open(&self, files: &[String]) {
-        let mut waiting = lock(&self.waiting);
-        if let Some(waiting) = &mut *waiting {
-            *waiting = files.to_vec();
+    pub fn open(&self, file: &str) {
+        *lock(&self.last) = Some(file.into());
+        if let Some(waiting) = &mut *lock(&self.waiting) {
+            *waiting = Some(file.into());
             return;
         }
-        drop(waiting);
-        let Some(first) = files.first() else { return };
-        *lock(&self.last) = Some(first.clone());
         self.mpv.set("pause", "no");
         // These four belong to one file, not to the next one.
         let own = "sid=no,aid=auto,audio-delay=0,sub-delay=0";
-        self.mpv.command(&["loadfile", first, "replace", "-1", own]);
+        self.mpv.command(&["loadfile", file, "replace", "-1", own]);
+    }
+
+    /// The same once more from the beginning.
+    pub fn again(&self) {
+        self.mpv.command(&["seek", "0", "absolute"]);
+        self.mpv.set("pause", "no");
     }
 
     /// Play or pause; at the end from the beginning, after "Stop" the last file again.
@@ -359,11 +384,10 @@ impl Player {
         if state.file.is_none() {
             let last = lock(&self.last).clone();
             if let Some(last) = last {
-                self.open(&[last]);
+                self.open(&last);
             }
         } else if state.ended {
-            self.mpv.command(&["seek", "0", "absolute"]);
-            self.mpv.set("pause", "no");
+            self.again();
         } else {
             self.mpv.set("pause", if state.paused { "no" } else { "yes" });
         }
@@ -499,8 +523,13 @@ impl Player {
         self.mpv.command(&["stop"]);
     }
 
-    /// Short jumps hit the second exactly; long ones go to the nearest key picture, which is faster in large files.
+    /// Short jumps hit the second exactly; long ones go to the nearest key picture, which is faster in large files. Beyond the
+    /// end: to the last picture.
     pub fn jump(&self, seconds: f64) {
+        let state = self.state();
+        if state.duration > 0.0 && state.position + seconds >= state.duration {
+            return self.go_to(state.duration);
+        }
         let how = if seconds.abs() <= 10.0 { "relative+exact" } else { "relative+keyframes" };
         self.mpv.command(&["seek", &seconds.to_string(), how]);
     }
@@ -692,6 +721,6 @@ mod tests {
         );
         // "Stop"
         state.take(Event::Text("path".into(), None));
-        assert_eq!(state, State::default());
+        assert_eq!(state, State { failures: 1, ..State::default() });
     }
 }

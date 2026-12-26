@@ -17,6 +17,8 @@ pub struct Track {
     lang: Option<String>,
     codec: Option<String>,
     demux_channel_count: Option<i64>,
+    /// The picture on the cover of music, not a film.
+    albumart: bool,
     /// From a file of its own.
     pub external: bool,
     pub selected: bool,
@@ -46,6 +48,14 @@ pub fn list<T: for<'a> Deserialize<'a>>(json: Option<&str>) -> Vec<T> {
 impl Track {
     pub fn is(&self, kind: Kind) -> bool {
         self.kind == if kind == Kind::Audio { "audio" } else { "sub" }
+    }
+
+    pub fn is_film(&self) -> bool {
+        self.kind == "video" && !self.albumart
+    }
+
+    pub fn is_cover(&self) -> bool {
+        self.kind == "video" && self.albumart
     }
 
     /// An amplifier unpacks this itself (`player::spdif`).
@@ -198,6 +208,7 @@ mod tests {
         assert_eq!(names(Kind::Audio), audio);
         assert_eq!(names(Kind::Subtitle), ["Magyar", "film.srt", "Magyar", "4"]);
         assert!(tracks[2].selected && !tracks[1].selected);
+        assert!(tracks[0].is_film() && !tracks[0].is_cover() && !tracks[1].is_film());
     }
 
     #[test]

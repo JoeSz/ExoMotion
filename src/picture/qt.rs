@@ -82,7 +82,7 @@ struct Shown {
 thread_local! {
     /// Only the thread of the window draws.
     static SHOWN: RefCell<Option<Shown>> = const { RefCell::new(None) };
-    static LAST: Cell<Area> = const { Cell::new(Area { y: -1.0, height: 0.0, window_width: 0.0, window_height: 0.0 }) };
+    static LAST: Cell<Area> = const { Cell::new(Area { y: -1.0, height: 0.0, width: 0.0, window_width: 0.0, window_height: 0.0 }) };
 }
 
 pub fn prepare() -> Result<(), String> {
@@ -192,7 +192,7 @@ pub fn place(_player: &Player, area: Area) {
         return;
     }
     let (y, bottom) = (area.y.round() as c_int, (area.y + area.height).round() as c_int);
-    let (width, height) = (area.window_width.round() as c_int, (bottom - y).max(1));
+    let (width, height) = ((area.width.round() as c_int).max(1), (bottom - y).max(1));
     cpp!(unsafe [y as "int", width as "int", height as "int"] {
         if (!exo_picture || !exo_above) return;
         const QRect picture(0, y, width, height);

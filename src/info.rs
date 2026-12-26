@@ -4,7 +4,7 @@ use crate::tracks::{channel_name, codec, Kind};
 use crate::Info;
 
 pub fn info(state: &State) -> Info {
-    let text = |name: &str| state.details.get(name).map(String::as_str).unwrap_or_default();
+    let text = |name: &str| state.detail(name);
     let number = |name: &str| text(name).parse::<f64>().ok().filter(|number| *number > 0.0);
     let join = |parts: Vec<Option<String>>| {
         parts.into_iter().flatten().filter(|part| !part.is_empty()).collect::<Vec<_>>().join(", ")

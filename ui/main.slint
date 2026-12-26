@@ -1,9 +1,8 @@
 // The window. Where nothing is drawn, the picture of mpv is seen (src/picture).
 import { Button, LineEdit, Palette } from "std-widgets.slint";
 import { Act, Controls } from "controls.slint";
-export { Act }
-
-export struct Entry { name: string, id: string, chosen: bool }
+import { Entry, PlaylistBar } from "playlist.slint";
+export { Act, Entry }
 
 export struct Info {
     file: string, container: string, video: string, colours: string, decoder: string, sound: string, untouched: bool, lost: string
@@ -35,6 +34,7 @@ export global Words {
     pure public function at-amplifier() -> string { return @tr("The sound goes to the amplifier as it is: volume and speed cannot be changed here."); }
     pure public function subtitle-files() -> string { return @tr("Subtitles"); }
     pure public function audio-files() -> string { return @tr("Sound"); }
+    pure public function not-saved(reason: string) -> string { return @tr("The list could not be saved: {}", reason); }
     pure public function videos() -> string { return @tr("Videos and music"); }
     pure public function all-files() -> string { return @tr("All files"); }
 }
@@ -71,6 +71,21 @@ export component MainWindow inherits Window {
     in property <bool> has-subtitle;
     in property <[Entry]> outputs;
     in property <[Entry]> chapters;
+    in property <[Entry]> recent;
+    in property <bool> with-folder;
+    in property <[Entry]> list;
+    in property <int> list-count;
+    out property <string> list-search: playlist.search;
+    in-out property <bool> list-open;
+    in property <bool> can-next;
+    in property <bool> can-previous;
+    in property <bool> shuffled;
+    in property <int> repeat;
+    // Nothing but sound.
+    in property <bool> music;
+    in property <bool> cover;
+    in property <string> music-title;
+    in property <string> music-of;
     in property <bool> passthrough;
     in property <bool> encode;
     in property <Info> info;
@@ -99,14 +114,32 @@ export component MainWindow inherits Window {
     callback pick-chapter(string);
     // False: this is no time.
     callback typed-time(string) -> bool;
-    callback dropped(data-transfer);
+    // True: on the list.
+    callback dropped(data-transfer, bool);
+    callback list-play(string);
+    callback list-remove(string);
+    callback list-move(string, int);
+    callback list-searched;
+    callback open-recent(string);
     callback area-changed;
+    // One step of "Repeat" after the other until it is this one; once more: off.
+    function set-repeat(wanted: int) {
+        if (root.repeat == wanted) {
+            root.act(Act.repeat);
+            if (wanted == 1) { root.act(Act.repeat); }
+        } else {
+            root.act(Act.repeat);
+            if (root.repeat != wanted) { root.act(Act.repeat); }
+        }
+    }
 
     // No bars: the controls lie over the picture and come with the mouse.
     property <bool> bare: only-video || full;
     property <bool> shown: true;
     out property <length> picture-y: 0px;
     out property <length> picture-height: root.height - (bare ? 0px : controls-place.height);
+    out property <length> picture-width: root.width - (bare || !list-open ? 0px : playlist.width);
+    changed picture-width => { root.area-changed(); }
     out property <length> content-height: root.height;
     out property <length> content-width: root.width;
     changed picture-height => { root.area-changed(); }
@@ -139,6 +172,19 @@ export component MainWindow inherits Window {
         Menu {
             title: @tr("File");
             MenuItem { title: @tr("Open… (Ctrl+O)"); enabled: root.usable; activated => { root.act(Act.open); } }
+            MenuItem { title: @tr("Open a folder… (Ctrl+F)"); enabled: root.usable; activated => { root.act(Act.open-folder); } }
+            Menu {
+                title: @tr("Opened last");
+                enabled: root.recent.length > 0 && root.usable;
+                for entry in root.recent: MenuItem { title: entry.name; activated => { root.open-recent(entry.id); } }
+                MenuSeparator { }
+                MenuItem { title: @tr("Forget them all"); activated => { root.act(Act.clear-recent); } }
+            }
+            MenuSeparator { }
+            MenuItem { title: @tr("Add to the list…"); enabled: root.usable; activated => { root.act(Act.add-files); } }
+            MenuItem { title: @tr("Save the list…"); enabled: root.list-count > 0; activated => { root.act(Act.save-list); } }
+            MenuItem { title: @tr("Empty the list"); enabled: root.list-count > 0; activated => { root.act(Act.clear-list); } }
+            MenuItem { title: @tr("Take the rest of the folder into the list"); checkable: true; checked: root.with-folder; activated => { root.act(Act.with-folder); } }
             MenuSeparator { }
             MenuItem { title: @tr("Quit (Ctrl+Q)"); activated => { root.act(Act.quit); } }
         }
@@ -146,6 +192,14 @@ export component MainWindow inherits Window {
             title: @tr("Playback");
             MenuItem { title: root.playing ? @tr("Pause (Space)") : @tr("Play (Space)"); enabled: root.usable; activated => { root.act(Act.toggle); } }
             MenuItem { title: @tr("Stop (S)"); enabled: root.loaded; activated => { root.act(Act.stop); } }
+            MenuItem { title: @tr("Next file (N)"); enabled: root.can-next; activated => { root.act(Act.next-file); } }
+            MenuItem { title: @tr("Previous file (P)"); enabled: root.can-previous; activated => { root.act(Act.previous-file); } }
+            Menu {
+                title: @tr("Repeat (L)");
+                MenuItem { title: @tr("The whole list"); checkable: true; checked: root.repeat == 1; activated => { root.set-repeat(1); } }
+                MenuItem { title: @tr("This file"); checkable: true; checked: root.repeat == 2; activated => { root.set-repeat(2); } }
+            }
+            MenuItem { title: @tr("Shuffle (R)"); checkable: true; checked: root.shuffled; activated => { root.act(Act.shuffle); } }
             MenuSeparator { }
             MenuItem { title: @tr("10 seconds back (←)"); enabled: root.loaded; activated => { root.act(Act.back); } }
             MenuItem { title: @tr("10 seconds forward (→)"); enabled: root.loaded; activated => { root.act(Act.forward); } }
@@ -209,6 +263,7 @@ export component MainWindow inherits Window {
         }
         Menu {
             title: @tr("View");
+            MenuItem { title: @tr("List (Ctrl+L)"); checkable: true; checked: root.list-open; activated => { root.act(Act.show-list); } }
             MenuItem { title: @tr("Only the video (Ctrl+H)"); activated => { root.act(Act.only-video); } }
             MenuItem { title: @tr("Full screen (F)"); activated => { root.act(Act.full-screen); } }
             MenuSeparator { }
@@ -224,7 +279,7 @@ export component MainWindow inherits Window {
         DropArea {
             can-drop(event) => { return root.usable ? event.proposed-action : DragAction.none; }
             dropped(event) => {
-                root.dropped(event.data);
+                root.dropped(event.data, false);
                 return event.proposed-action;
             }
 
@@ -268,9 +323,35 @@ export component MainWindow inherits Window {
         }
 
         // Nothing is open. (mpv leaves its last picture standing.)
-        if !root.loaded: Rectangle { y: root.picture-y; height: root.picture-height; background: black; }
+        if !root.loaded: Rectangle { x: 0; y: root.picture-y; width: root.picture-width; height: root.picture-height; background: black; }
+
+        // Music: its cover, drawn by mpv, or a note; and what it is.
+        if root.loaded && root.music && !root.cover: Rectangle {
+            x: 0; y: root.picture-y; width: root.picture-width; height: root.picture-height;
+            background: #1b1e24;
+            Image {
+                y: parent.height * 0.42 - self.height / 2;
+                width: min(parent.width, parent.height) * 0.3;
+                height: self.width;
+                source: @image-url("icons/music.svg");
+                colorize: #ffffff40;
+            }
+        }
+        if root.loaded && root.music: Rectangle {
+            x: 0; y: root.picture-y + root.picture-height - self.height; width: root.picture-width;
+            height: titles.preferred-height;
+            background: @linear-gradient(180deg, #00000000 0%, #000000c8 45%);
+            titles := VerticalLayout {
+                padding: 24px; padding-top: 40px; padding-bottom: root.bare ? 110px : 20px;
+                spacing: 4px;
+                Text { text: root.music-title; color: white; font-size: 22px; font-weight: 600; horizontal-alignment: center; overflow: elide; }
+                Text { text: root.music-of; color: #d8d8d8; font-size: 15px; horizontal-alignment: center; overflow: elide; }
+            }
+        }
         if !root.loaded: VerticalLayout {
+            x: 0;
             y: root.picture-y;
+            width: root.picture-width;
             height: root.picture-height;
             alignment: center;
             spacing: 14px;
@@ -304,9 +385,9 @@ export component MainWindow inherits Window {
         }
 
         if root.info-open && root.loaded: Rectangle {
-            x: root.width - self.width - 16px;
+            x: root.picture-width - self.width - 16px;
             y: root.picture-y + 16px;
-            width: min(root.width - 32px, 460px);
+            width: min(root.picture-width - 32px, 460px);
             height: rows.preferred-height;
             border-radius: 8px;
             background: Palette.background.with-alpha(0.93);
@@ -326,7 +407,7 @@ export component MainWindow inherits Window {
         }
 
         if root.asking-time && root.loaded: Rectangle {
-            x: (root.width - self.width) / 2;
+            x: (root.picture-width - self.width) / 2;
             y: root.picture-y + root.picture-height / 3;
             width: 320px;
             height: ask.preferred-height;
@@ -349,10 +430,31 @@ export component MainWindow inherits Window {
             }
         }
 
+        playlist := PlaylistBar {
+            x: root.width - self.width;
+            y: root.picture-y;
+            width: min(root.width * 0.45, 300px);
+            height: root.picture-height;
+            // In the mode "Only the video" it comes and goes with the controls.
+            visible: root.list-open && (!root.bare || root.shown);
+            list: root.list;
+            count: root.list-count;
+            shuffled: root.shuffled;
+            repeat: root.repeat;
+            act(what) => { root.act(what); keys.focus(); }
+            play(id) => { root.list-play(id); }
+            remove(id) => { root.list-remove(id); }
+            move(id, place) => { root.list-move(id, place); }
+            searched => { root.list-searched(); }
+            done => { keys.focus(); }
+            dropped(data) => { root.dropped(data, true); }
+        }
+
         controls-place := Rectangle {
-            x: (parent.width - self.width) / 2;
+            property <length> room: root.width - (root.bare && root.list-open ? playlist.width : 0px);
+            x: (self.room - self.width) / 2;
             y: parent.height - self.height - (root.bare ? 20px : 0px);
-            width: root.bare ? min(parent.width - 32px, 820px) : parent.width;
+            width: root.bare ? min(self.room - 32px, 820px) : parent.width;
             height: controls.height;
             border-radius: root.bare ? 10px : 0px;
             background: root.bare ? Palette.background.with-alpha(0.86) : Palette.background;
@@ -367,6 +469,9 @@ export component MainWindow inherits Window {
                 loaded: root.loaded;
                 muted: root.muted;
                 untouched: root.untouched;
+                can-next: root.can-next;
+                can-previous: root.can-previous;
+                list-open: root.list-open;
                 duration: root.duration;
                 position <=> root.position;
                 volume <=> root.volume;

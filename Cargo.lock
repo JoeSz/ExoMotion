@@ -1175,12 +1175,13 @@ dependencies = [
 
 [[package]]
 name = "exomotion"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "cpp",
  "cpp_build",
  "directories",
  "libloading",
+ "natord",
  "qttypes",
  "rfd",
  "serde",
