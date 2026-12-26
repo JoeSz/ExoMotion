@@ -1,4 +1,5 @@
 //! Sound and subtitle tracks, sound devices and chapters, as mpv lists them (JSON), and their names for the menus.
+use crate::settings::Subtitles;
 use serde::Deserialize;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -21,6 +22,9 @@ pub struct Track {
     albumart: bool,
     /// From a file of its own.
     pub external: bool,
+    /// The file says that this one is meant to be seen.
+    default: bool,
+    forced: bool,
     pub selected: bool,
 }
 
@@ -97,12 +101,16 @@ impl Chapter {
     }
 }
 
-/// The subtitles that begin by themselves: only a file of its own beside the video, first one in the language of the
-/// window. (The owner, 2026-12-26: as in VLC.)
-pub fn first_subtitle(tracks: &[Track], own_language: &str) -> Option<i64> {
-    let beside = || tracks.iter().filter(|track| track.is(Kind::Subtitle) && track.external);
+/// The subtitles that begin by themselves: a file of its own beside the video, first one in the language of the window.
+pub fn first_subtitle(tracks: &[Track], own_language: &str, rule: Subtitles) -> Option<i64> {
+    if rule == Subtitles::Never {
+        return None;
+    }
+    let subtitles = || tracks.iter().filter(|track| track.is(Kind::Subtitle));
+    let beside = || subtitles().filter(|track| track.external);
     let fits = |track: &&Track| track.lang.as_deref().is_some_and(|lang| short(lang) == own_language);
-    beside().find(fits).or_else(|| beside().next()).map(|track| track.id)
+    let marked = || subtitles().find(|track| rule == Subtitles::Marked && (track.default || track.forced));
+    beside().find(fits).or_else(|| beside().next()).or_else(marked).map(|track| track.id)
 }
 
 /// The two letters of a language: "hun", "hu-HU" and "hu" are the same.
@@ -194,7 +202,7 @@ mod tests {
         {"id":1,"type":"audio","lang":"eng","codec":"aac","demux-channel-count":6,"selected":false,"new-thing":[1]},
         {"id":2,"type":"audio","lang":"hun","title":"Szinkron","codec":"ac3","demux-channel-count":6,"selected":true},
         {"id":3,"type":"audio","codec":"dts","demux-channel-count":2},
-        {"id":1,"type":"sub","lang":"hun","codec":"subrip","external":false},
+        {"id":1,"type":"sub","lang":"hun","codec":"subrip","external":false,"default":true},
         {"id":2,"type":"sub","title":"film.srt","codec":"subrip","external":true},
         {"id":3,"type":"sub","lang":"hu","codec":"subrip","external":true},
         {"id":4,"type":"sub"}
@@ -214,10 +222,14 @@ mod tests {
     #[test]
     fn only_subtitles_of_their_own_begin_by_themselves() {
         let tracks: Vec<Track> = list(Some(TRACKS));
-        assert_eq!(first_subtitle(&tracks, "hu"), Some(3));
-        assert_eq!(first_subtitle(&tracks, "de"), Some(2));
+        let first = |count: usize, language, rule| first_subtitle(&tracks[..count], language, rule);
+        assert_eq!(first(8, "hu", Subtitles::Beside), Some(3));
+        assert_eq!(first(8, "de", Subtitles::Beside), Some(2));
         // The one inside the film does not, even in the right language.
-        assert_eq!(first_subtitle(&tracks[..5], "hu"), None);
+        assert_eq!(first(5, "hu", Subtitles::Beside), None);
+        assert_eq!(first(5, "de", Subtitles::Marked), Some(1));
+        assert_eq!(first(8, "de", Subtitles::Marked), Some(2));
+        assert_eq!(first(8, "hu", Subtitles::Never), None);
     }
 
     #[test]

@@ -12,74 +12,71 @@ msgstr ""
 msgid "File"
 msgstr "Fájl"
 
-msgid "Open… (Ctrl+O)"
-msgstr "Megnyitás… (Ctrl+O)"
+msgid "Open…"
+msgstr "Megnyitás…"
 
-msgid "Quit (Ctrl+Q)"
-msgstr "Kilépés (Ctrl+Q)"
+msgid "Quit"
+msgstr "Kilépés"
 
 msgid "Playback"
 msgstr "Lejátszás"
 
-msgid "Pause (Space)"
-msgstr "Szünet (Szóköz)"
+msgid "Pause"
+msgstr "Szünet"
 
-msgid "Play (Space)"
-msgstr "Lejátszás (Szóköz)"
+msgid "Play"
+msgstr "Lejátszás"
 
-msgid "Stop (S)"
-msgstr "Leállítás (S)"
+msgid "Stop"
+msgstr "Leállítás"
 
-msgid "10 seconds back (←)"
-msgstr "10 másodperccel vissza (←)"
+msgid "10 seconds back"
+msgstr "10 másodperccel vissza"
 
-msgid "10 seconds forward (→)"
-msgstr "10 másodperccel előre (→)"
+msgid "10 seconds forward"
+msgstr "10 másodperccel előre"
 
-msgid "Faster (])"
-msgstr "Gyorsabban (])"
+msgid "Faster"
+msgstr "Gyorsabban"
 
-msgid "Slower ([)"
-msgstr "Lassabban ([)"
+msgid "Slower"
+msgstr "Lassabban"
 
-msgid "Normal speed (=)"
-msgstr "Normál sebesség (=)"
+msgid "Normal speed"
+msgstr "Normál sebesség"
 
 msgid "Audio"
 msgstr "Hang"
 
-msgid "Louder (↑)"
-msgstr "Hangosabban (↑)"
+msgid "Louder"
+msgstr "Hangosabban"
 
-msgid "Quieter (↓)"
-msgstr "Halkabban (↓)"
+msgid "Quieter"
+msgstr "Halkabban"
 
-msgid "Sound on (M)"
-msgstr "Hang be (M)"
+msgid "Sound on"
+msgstr "Hang be"
 
-msgid "Mute (M)"
-msgstr "Némítás (M)"
+msgid "Mute"
+msgstr "Némítás"
 
 msgid "View"
 msgstr "Nézet"
 
-msgid "Only the video (Ctrl+H)"
-msgstr "Csak a videó (Ctrl+H)"
+msgid "Only the video"
+msgstr "Csak a videó"
 
-msgid "With menu and bars (Ctrl+H)"
-msgstr "Menüvel és sávokkal (Ctrl+H)"
+msgid "With menu and bars"
+msgstr "Menüvel és sávokkal"
 
-msgid "Full screen (F)"
-msgstr "Teljes képernyő (F)"
+msgid "Full screen"
+msgstr "Teljes képernyő"
 
-msgid "Leave full screen (F)"
-msgstr "Kilépés a teljes képernyőből (F)"
+msgid "Leave full screen"
+msgstr "Kilépés a teljes képernyőből"
 
 msgid "Open a video, or drop it here."
 msgstr "Nyiss meg egy videót, vagy húzd ide."
-
-msgid "Open…"
-msgstr "Megnyitás…"
 
 msgid "“{}” cannot be played: {}"
 msgstr "Ez nem játszható le: „{}”. Ok: {}"
@@ -102,29 +99,11 @@ msgstr "Pozíció"
 msgid "Back"
 msgstr "Vissza"
 
-msgid "Pause"
-msgstr "Szünet"
-
-msgid "Play"
-msgstr "Lejátszás"
-
 msgid "Forward"
 msgstr "Előre"
 
-msgid "Stop"
-msgstr "Leállítás"
-
-msgid "Mute"
-msgstr "Némítás"
-
 msgid "Volume"
 msgstr "Hangerő"
-
-msgid "Only the video"
-msgstr "Csak a videó"
-
-msgid "Full screen"
-msgstr "Teljes képernyő"
 
 msgid "en"
 msgstr "hu"
@@ -165,23 +144,23 @@ msgstr "Felirat"
 msgid "Sound"
 msgstr "Hang"
 
-msgid "One picture forward (E)"
-msgstr "Egy képkocka előre (E)"
+msgid "One picture forward"
+msgstr "Egy képkocka előre"
 
-msgid "One picture back (Shift+E)"
-msgstr "Egy képkocka vissza (Shift+E)"
+msgid "One picture back"
+msgstr "Egy képkocka vissza"
 
 msgid "Chapters"
 msgstr "Fejezetek"
 
-msgid "Next chapter (Shift+N)"
-msgstr "Következő fejezet (Shift+N)"
+msgid "Next chapter"
+msgstr "Következő fejezet"
 
-msgid "Previous chapter (Shift+P)"
-msgstr "Előző fejezet (Shift+P)"
+msgid "Previous chapter"
+msgstr "Előző fejezet"
 
-msgid "Go to a time… (Ctrl+T)"
-msgstr "Ugrás időpontra… (Ctrl+T)"
+msgid "Go to a time…"
+msgstr "Ugrás időpontra…"
 
 msgid "Track"
 msgstr "Hangsáv"
@@ -195,11 +174,11 @@ msgstr "Kimenet"
 msgid "Add a sound file…"
 msgstr "Hangfájl hozzáadása…"
 
-msgid "Sound later (K)"
-msgstr "A hang később (K)"
+msgid "Sound later"
+msgstr "A hang később"
 
-msgid "Sound earlier (J)"
-msgstr "A hang korábban (J)"
+msgid "Sound earlier"
+msgstr "A hang korábban"
 
 msgid "Amplifier (optical cable, HDMI)"
 msgstr "Erősítő (optikai kábel, HDMI)"
@@ -213,17 +192,17 @@ msgstr "Más 5.1-es hang átalakítása Dolby Digitalra"
 msgid "Add a subtitle file…"
 msgstr "Feliratfájl hozzáadása…"
 
-msgid "Hide or show (Shift+V)"
-msgstr "Elrejtés vagy mutatás (Shift+V)"
+msgid "Hide or show"
+msgstr "Elrejtés vagy mutatás"
 
-msgid "Subtitles later (H)"
-msgstr "A felirat később (H)"
+msgid "Subtitles later"
+msgstr "A felirat később"
 
-msgid "Subtitles earlier (G)"
-msgstr "A felirat korábban (G)"
+msgid "Subtitles earlier"
+msgstr "A felirat korábban"
 
-msgid "File information (Ctrl+I)"
-msgstr "Fájladatok (Ctrl+I)"
+msgid "File information"
+msgstr "Fájladatok"
 
 msgid "Format"
 msgstr "Formátum"
@@ -294,8 +273,8 @@ msgstr "Lista"
 msgid "The list could not be saved: {}"
 msgstr "A listát nem sikerült menteni: {}"
 
-msgid "Open a folder… (Ctrl+F)"
-msgstr "Mappa megnyitása… (Ctrl+F)"
+msgid "Open a folder…"
+msgstr "Mappa megnyitása…"
 
 msgid "Opened last"
 msgstr "Legutóbbiak"
@@ -315,23 +294,107 @@ msgstr "A lista kiürítése"
 msgid "Take the rest of the folder into the list"
 msgstr "A mappa többi fájlja is kerüljön a listára"
 
-msgid "Next file (N)"
-msgstr "Következő fájl (N)"
-
-msgid "Previous file (P)"
-msgstr "Előző fájl (P)"
-
-msgid "Repeat (L)"
-msgstr "Ismétlés (L)"
-
 msgid "The whole list"
 msgstr "Az egész lista"
 
 msgid "This file"
 msgstr "Ez a fájl"
 
-msgid "Shuffle (R)"
-msgstr "Véletlen sorrend (R)"
+msgid "Settings…"
+msgstr "Beállítások…"
 
-msgid "List (Ctrl+L)"
-msgstr "Lista (Ctrl+L)"
+msgid "3 seconds back"
+msgstr "3 másodperccel vissza"
+
+msgid "3 seconds forward"
+msgstr "3 másodperccel előre"
+
+msgid "1 minute back"
+msgstr "1 perccel vissza"
+
+msgid "1 minute forward"
+msgstr "1 perccel előre"
+
+msgid "5 minutes back"
+msgstr "5 perccel vissza"
+
+msgid "5 minutes forward"
+msgstr "5 perccel előre"
+
+msgid "Play, pause"
+msgstr "Lejátszás, szünet"
+
+msgid "Next sound track"
+msgstr "Következő hangsáv"
+
+msgid "Next subtitles"
+msgstr "Következő felirat"
+
+msgid "Leave full screen or “Only the video”"
+msgstr "Kilépés a teljes képernyőből vagy a „Csak a videó” nézetből"
+
+msgid "Boss key: stop and hide"
+msgstr "Főnökgomb: megállít és elrejt"
+
+msgid "Settings"
+msgstr "Beállítások"
+
+msgid "General"
+msgstr "Általános"
+
+msgid "Keys"
+msgstr "Billentyűk"
+
+msgid "Language"
+msgstr "Nyelv"
+
+msgid "As the system"
+msgstr "Mint a rendszer"
+
+msgid "Appearance"
+msgstr "Megjelenés"
+
+msgid "Light"
+msgstr "Világos"
+
+msgid "Dark"
+msgstr "Sötét"
+
+msgid "Icon of the program"
+msgstr "A program ikonja"
+
+msgid "Subtitles that begin by themselves"
+msgstr "Magától induló felirat"
+
+msgid "From a file beside the video"
+msgstr "A videó melletti feliratfájl"
+
+msgid "Also those marked in the video"
+msgstr "Az is, amit a videó megjelöl"
+
+msgid "Never"
+msgstr "Soha"
+
+msgid "Volume and speed are then set at the amplifier. Choose its output in the menu Audio."
+msgstr "Ilyenkor a hangerőt és a sebességet az erősítőn állítod. A kimenetét a Hang menüben válaszd ki."
+
+msgid "Change"
+msgstr "Módosítás"
+
+msgid "Press the new key…"
+msgstr "Nyomd meg az új billentyűt…"
+
+msgid "No key"
+msgstr "Nincs billentyű"
+
+msgid "All keys as usual"
+msgstr "Minden billentyű alaphelyzetbe"
+
+msgid "Close"
+msgstr "Bezárás"
+
+msgid "Take this key away"
+msgstr "A billentyű törlése"
+
+msgid "Hide or show the subtitles"
+msgstr "A felirat elrejtése vagy mutatása"

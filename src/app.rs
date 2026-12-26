@@ -1,15 +1,16 @@
 //! Connects the window with the player.
 mod list;
+mod options;
 
 use crate::files::{is_one_of, Recent, SOUND, SUBTITLES};
 use crate::info::info;
+use crate::keys::{self, Keys, Wish};
 use crate::picture::{self, Area};
 use crate::player::{clock, name, seconds, Player, State, DELAY, LOUDER};
 use crate::playlist::Playlist;
 use crate::settings::{self, Settings};
 use crate::tracks::Kind;
-use crate::{Act, Entry, MainWindow, Words};
-use slint::platform::Key;
+use crate::{Act, Entry, MainWindow, SettingsWindow, Words};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
@@ -17,73 +18,6 @@ use std::rc::Rc;
 use std::sync::mpsc::Receiver;
 use std::sync::Arc;
 use std::time::Duration;
-
-/// What a key does.
-#[derive(Clone, Copy, Debug, PartialEq)]
-enum Wish {
-    Act(Act),
-    Jump(f64),
-}
-
-/// The keys of VLC, as far as there is something for them.
-fn wish(text: &str, control: bool, shift: bool, alt: bool) -> Option<Wish> {
-    let is = |key: Key| text == SharedString::from(key).as_str();
-    let direction = if is(Key::LeftArrow) {
-        -1.0
-    } else if is(Key::RightArrow) {
-        1.0
-    } else {
-        0.0
-    };
-    if direction != 0.0 {
-        let seconds = match (control, shift, alt) {
-            (false, false, false) | (false, false, true) => 10.0,
-            (false, true, false) => 3.0,
-            (true, false, false) => 60.0,
-            (true, false, true) => 300.0,
-            _ => return None,
-        };
-        return Some(Wish::Jump(direction * seconds));
-    }
-    let act = match (text.to_lowercase().as_str(), control, alt) {
-        ("o", true, false) => Act::Open,
-        ("q", true, false) => Act::Quit,
-        ("h", true, false) => Act::OnlyVideo,
-        ("t", true, false) => Act::AskTime,
-        ("i", true, false) => Act::Information,
-        ("l", true, false) => Act::ShowList,
-        ("f", true, false) => Act::OpenFolder,
-        (_, true, _) | (_, _, true) => return None,
-        (" ", ..) => Act::Toggle,
-        ("s", ..) => Act::Stop,
-        ("m", ..) => Act::Mute,
-        ("f", ..) => Act::FullScreen,
-        ("b", ..) => Act::NextAudio,
-        ("j", ..) => Act::AudioEarlier,
-        ("k", ..) => Act::AudioLater,
-        ("v", ..) if shift => Act::ToggleSubtitles,
-        ("v", ..) => Act::NextSubtitle,
-        ("g", ..) => Act::SubtitleEarlier,
-        ("h", ..) => Act::SubtitleLater,
-        ("e", ..) if shift => Act::FrameBack,
-        ("e", ..) => Act::FrameForward,
-        ("n", ..) if shift => Act::NextChapter,
-        ("p", ..) if shift => Act::PreviousChapter,
-        ("n", ..) => Act::NextFile,
-        ("p", ..) => Act::PreviousFile,
-        ("r", ..) => Act::Shuffle,
-        ("l", ..) => Act::Repeat,
-        ("]" | "+", ..) => Act::Faster,
-        ("[" | "-", ..) => Act::Slower,
-        ("=", ..) => Act::NormalSpeed,
-        _ if is(Key::F11) => Act::FullScreen,
-        _ if is(Key::Escape) => Act::Leave,
-        _ if is(Key::UpArrow) => Act::Louder,
-        _ if is(Key::DownArrow) => Act::Quieter,
-        _ => return None,
-    };
-    Some(Wish::Act(act))
-}
 
 struct App {
     window: slint::Weak<MainWindow>,
@@ -93,6 +27,9 @@ struct App {
     settings: RefCell<Settings>,
     /// What the window shows now: its lists are only made anew when something is different.
     seen: RefCell<Option<State>>,
+    keys: RefCell<Keys>,
+    /// The settings window, once it was opened.
+    options: RefCell<Option<SettingsWindow>>,
     list: RefCell<Playlist>,
     recent: RefCell<Recent>,
     /// The files beside the one that was opened are being looked for.
@@ -152,6 +89,19 @@ impl App {
                 } else {
                     window.set_only_video(false);
                 }
+            }
+            Act::Settings => self.show_settings(),
+            Act::Boss => {
+                player.pause();
+                window.set_full(false);
+                window.window().set_minimized(true);
+                // (After `wake`, which the window calls when full screen ends.)
+                let weak = self.window.clone();
+                slint::Timer::single_shot(Duration::from_millis(60), move || {
+                    if let Some(window) = weak.upgrade() {
+                        window.set_hidden_name(true);
+                    }
+                });
             }
             Act::Quit => {
                 let _ = slint::quit_event_loop();
@@ -385,12 +335,13 @@ pub fn run(files: Vec<String>) -> Result<(), String> {
     let window = MainWindow::new().map_err(|err| err.to_string())?;
     picture::numbers_for_mpv();
     let settings = Settings::load();
+    let changed_keys = settings.keys.clone();
+    options::use_language_and_colours(&window, &settings);
     window.set_only_video(settings.only_video);
     window.set_volume(settings.volume as f32);
     window.set_passthrough(settings.passthrough);
     window.set_encode(settings.encode);
-    let language = window.global::<Words>().invoke_language().to_string();
-    let player = match Player::start(&settings, language) {
+    let player = match Player::start(&settings, options::language(&window)) {
         Ok(player) => player,
         Err(err) => {
             eprintln!("exomotion: mpv: {err}");
@@ -407,6 +358,8 @@ pub fn run(files: Vec<String>) -> Result<(), String> {
         folder: RefCell::default(),
         settings: RefCell::new(settings),
         seen: RefCell::default(),
+        keys: RefCell::new(Keys::new(changed_keys)),
+        options: RefCell::default(),
         list: RefCell::default(),
         recent: RefCell::new(Recent::load(settings::recent())),
         looking: RefCell::default(),
@@ -429,13 +382,22 @@ pub fn run(files: Vec<String>) -> Result<(), String> {
     window.on_act(move |what| on.act(what));
     let on = app.clone();
     window.on_key(move |text, control, shift, alt| {
-        match wish(&text, control, shift, alt) {
+        let name = keys::name(&text, control, shift, alt);
+        // (The keys may be changed by what they do: the settings window.)
+        let wish = name.and_then(|name| on.keys.borrow().find(&name)).map(|command| command.wish);
+        match wish {
             Some(Wish::Act(what)) => on.act(what),
             Some(Wish::Jump(seconds)) => on.player.jump(seconds),
             None => return false,
         }
         true
     });
+    let (on, weak) = (app.clone(), window.as_weak());
+    window.global::<crate::Keys>().on_of(move |id, _version| {
+        let language = weak.upgrade().map(|window| options::language(&window)).unwrap_or_default();
+        options::in_menu(&on.keys.borrow(), &id, &language).into()
+    });
+    app.show_keys();
     let on = app.clone();
     window.on_drag(move |to| on.player.drag(f64::from(to)));
     let on = app.clone();
@@ -505,39 +467,4 @@ pub fn run(files: Vec<String>) -> Result<(), String> {
     picture::detach();
     let hidden = window.hide();
     ended.and(hidden).map_err(|err| err.to_string())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn key(key: Key) -> SharedString {
-        key.into()
-    }
-
-    #[test]
-    fn arrows_jump_like_in_vlc() {
-        let right = key(Key::RightArrow);
-        let jump = |control, shift, alt| wish(&right, control, shift, alt);
-        assert_eq!(jump(false, false, false), Some(Wish::Jump(10.0)));
-        assert_eq!(jump(false, true, false), Some(Wish::Jump(3.0)));
-        assert_eq!(jump(false, false, true), Some(Wish::Jump(10.0)));
-        assert_eq!(jump(true, false, false), Some(Wish::Jump(60.0)));
-        assert_eq!(jump(true, false, true), Some(Wish::Jump(300.0)));
-        assert_eq!(wish(&key(Key::LeftArrow), true, false, false), Some(Wish::Jump(-60.0)));
-    }
-
-    #[test]
-    fn letters_with_ctrl_are_other_keys() {
-        assert_eq!(wish("s", false, false, false), Some(Wish::Act(Act::Stop)));
-        assert_eq!(wish("s", true, false, false), None);
-        assert_eq!(wish("F", false, true, false), Some(Wish::Act(Act::FullScreen)));
-        assert_eq!(wish("h", true, false, false), Some(Wish::Act(Act::OnlyVideo)));
-        assert_eq!(wish(&key(Key::Escape), false, false, false), Some(Wish::Act(Act::Leave)));
-        assert_eq!(wish("x", false, false, false), None);
-        assert_eq!(wish("V", false, true, false), Some(Wish::Act(Act::ToggleSubtitles)));
-        assert_eq!(wish("v", false, false, false), Some(Wish::Act(Act::NextSubtitle)));
-        assert_eq!(wish("n", false, false, false), Some(Wish::Act(Act::NextFile)));
-        assert_eq!(wish("N", false, true, false), Some(Wish::Act(Act::NextChapter)));
-    }
 }

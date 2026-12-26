@@ -1,0 +1,89 @@
+// Texts that the Rust side needs, and the keys that the menus show.
+export global Keys {
+    // Counted on when keys or the language are changed: then every title is asked for again.
+    in property <int> version;
+    // "  (Ctrl+O)", or nothing.
+    pure callback of(string, int) -> string;
+}
+
+export global Words {
+    pure public function cannot-play(name: string, reason: string) -> string {
+        return @tr("“{}” cannot be played: {}", name, reason);
+    }
+    pure public function no-mpv(windows: bool) -> string {
+        return windows
+            ? @tr("The file “libmpv-2.dll” is missing. Put it beside ExoMotion and start it again.")
+            : @tr("mpv is missing. Install the package “mpv” of your system and start ExoMotion again.");
+    }
+    pure public function language() -> string {
+        // The two letters of this language: which subtitles are taken first.
+        return @tr("en");
+    }
+    pure public function audio(name: string) -> string { return @tr("Sound: {}", name); }
+    pure public function subtitle(name: string) -> string { return @tr("Subtitles: {}", name); }
+    pure public function no-subtitles() -> string { return @tr("No subtitles"); }
+    pure public function audio-delay(ms: int) -> string { return @tr("Sound {} ms later", ms); }
+    pure public function audio-ahead(ms: int) -> string { return @tr("Sound {} ms earlier", ms); }
+    pure public function audio-in-time() -> string { return @tr("Sound as in the file"); }
+    pure public function subtitle-delay(ms: int) -> string { return @tr("Subtitles {} ms later", ms); }
+    pure public function subtitle-ahead(ms: int) -> string { return @tr("Subtitles {} ms earlier", ms); }
+    pure public function subtitle-in-time() -> string { return @tr("Subtitles as in the file"); }
+    pure public function at-amplifier() -> string { return @tr("The sound goes to the amplifier as it is: volume and speed cannot be changed here."); }
+    pure public function subtitle-files() -> string { return @tr("Subtitles"); }
+    pure public function audio-files() -> string { return @tr("Sound"); }
+    pure public function not-saved(reason: string) -> string { return @tr("The list could not be saved: {}", reason); }
+    pure public function videos() -> string { return @tr("Videos and music"); }
+    pure public function all-files() -> string { return @tr("All files"); }
+    // The commands of src/keys.rs.
+    pure public function command(id: string) -> string {
+        return id == "toggle" ? @tr("Play, pause")
+            : id == "stop" ? @tr("Stop")
+            : id == "next-file" ? @tr("Next file")
+            : id == "previous-file" ? @tr("Previous file")
+            : id == "back-3" ? @tr("3 seconds back")
+            : id == "forward-3" ? @tr("3 seconds forward")
+            : id == "back-10" ? @tr("10 seconds back")
+            : id == "forward-10" ? @tr("10 seconds forward")
+            : id == "back-60" ? @tr("1 minute back")
+            : id == "forward-60" ? @tr("1 minute forward")
+            : id == "back-300" ? @tr("5 minutes back")
+            : id == "forward-300" ? @tr("5 minutes forward")
+            : id == "ask-time" ? @tr("Go to a time…")
+            : id == "faster" ? @tr("Faster")
+            : id == "slower" ? @tr("Slower")
+            : id == "normal-speed" ? @tr("Normal speed")
+            : id == "frame-forward" ? @tr("One picture forward")
+            : id == "frame-back" ? @tr("One picture back")
+            : id == "next-chapter" ? @tr("Next chapter")
+            : id == "previous-chapter" ? @tr("Previous chapter")
+            : id == "shuffle" ? @tr("Shuffle")
+            : id == "repeat" ? @tr("Repeat")
+            : id == "louder" ? @tr("Louder")
+            : id == "quieter" ? @tr("Quieter")
+            : id == "mute" ? @tr("Mute")
+            : id == "next-audio" ? @tr("Next sound track")
+            : id == "audio-earlier" ? @tr("Sound earlier")
+            : id == "audio-later" ? @tr("Sound later")
+            : id == "audio-in-time" ? @tr("Sound as in the file")
+            : id == "next-subtitle" ? @tr("Next subtitles")
+            : id == "toggle-subtitles" ? @tr("Hide or show the subtitles")
+            : id == "subtitle-earlier" ? @tr("Subtitles earlier")
+            : id == "subtitle-later" ? @tr("Subtitles later")
+            : id == "subtitle-in-time" ? @tr("Subtitles as in the file")
+            : id == "full-screen" ? @tr("Full screen")
+            : id == "only-video" ? @tr("Only the video")
+            : id == "leave" ? @tr("Leave full screen or “Only the video”")
+            : id == "show-list" ? @tr("List")
+            : id == "information" ? @tr("File information")
+            : id == "boss" ? @tr("Boss key: stop and hide")
+            : id == "open" ? @tr("Open…")
+            : id == "open-folder" ? @tr("Open a folder…")
+            : id == "add-files" ? @tr("Add to the list…")
+            : id == "save-list" ? @tr("Save the list…")
+            : id == "add-subtitle" ? @tr("Add a subtitle file…")
+            : id == "add-audio" ? @tr("Add a sound file…")
+            : id == "settings" ? @tr("Settings…")
+            : id == "quit" ? @tr("Quit")
+            : id;
+    }
+}

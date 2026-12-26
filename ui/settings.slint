@@ -1,0 +1,174 @@
+// The settings: everything counts at once, there is nothing to confirm.
+import { Button, CheckBox, ComboBox, ListView, Palette, TabWidget } from "std-widgets.slint";
+import { IconButton } from "icon_button.slint";
+
+export struct KeyRow { id: string, name: string, keys: string }
+
+// The icons of the program, in the order of `ICONS` in src/settings.rs.
+export global AppIcons {
+    out property <[image]> all: [
+        @image-url("icons/app/viewfinder-record.svg"),
+        @image-url("icons/app/viewfinder-record-green.svg"),
+        @image-url("icons/app/viewfinder-record-dark.svg"),
+        @image-url("icons/app/viewfinder-play.svg"),
+        @image-url("icons/app/motion-trail.svg"),
+        @image-url("icons/app/speed-lines.svg"),
+        @image-url("icons/app/film-play.svg"),
+        @image-url("icons/app/ring-record.svg"),
+    ];
+    pure public function at(number: int) -> image { return all[number]; }
+}
+
+component Label inherits Text {
+    color: Palette.foreground;
+    vertical-alignment: center;
+    wrap: word-wrap;
+}
+
+component Hint inherits Text {
+    color: Palette.foreground.with-alpha(0.65);
+    font-size: 12px;
+    wrap: word-wrap;
+}
+
+export component SettingsWindow inherits Window {
+    title: @tr("Settings") + " – ExoMotion";
+    in property <image> app-icon;
+    icon: app-icon;
+    preferred-width: 620px;
+    preferred-height: 560px;
+    min-width: 460px;
+    min-height: 380px;
+    background: Palette.background;
+
+    in-out property <int> language;
+    in-out property <int> appearance;
+    in-out property <int> icon-number;
+    in-out property <bool> with-folder;
+    in-out property <int> subtitles;
+    in-out property <bool> passthrough;
+    in-out property <bool> encode;
+    in property <[KeyRow]> keys;
+    // The command that waits for its new key.
+    in-out property <string> waiting;
+    callback changed-something;
+    public function use-colours(choice: int) {
+        Palette.color-scheme = choice == 1 ? ColorScheme.light : choice == 2 ? ColorScheme.dark : ColorScheme.unknown;
+    }
+    // False: this is no key for a command.
+    callback new-key(string, string, bool, bool, bool) -> bool;
+    callback remove-key(string);
+    callback reset-keys;
+    callback done;
+
+    forward-focus: catcher;
+    catcher := FocusScope {
+        key-pressed(event) => {
+            if (root.waiting != "") {
+                if (event.text == Key.Escape) {
+                    root.waiting = "";
+                } else if (root.new-key(root.waiting, event.text, event.modifiers.control, event.modifiers.shift, event.modifiers.alt)) {
+                    root.waiting = "";
+                }
+                return accept;
+            }
+            if (event.text == Key.Escape) { root.done(); return accept; }
+            reject
+        }
+
+        VerticalLayout {
+            padding: 10px;
+            spacing: 8px;
+
+            TabWidget {
+                Tab {
+                    title: @tr("General");
+                    VerticalLayout {
+                        padding: 14px;
+                        spacing: 10px;
+                        alignment: start;
+                        Label { text: @tr("Language"); }
+                        ComboBox { model: [@tr("As the system"), "Magyar", "Deutsch", "English"]; current-index <=> root.language; selected => { root.changed-something(); } }
+                        Label { text: @tr("Appearance"); }
+                        ComboBox { model: [@tr("As the system"), @tr("Light"), @tr("Dark")]; current-index <=> root.appearance; selected => { root.changed-something(); } }
+                        Label { text: @tr("Icon of the program"); }
+                        for line in 2: HorizontalLayout {
+                            alignment: start;
+                            spacing: 8px;
+                            for column in 4: Rectangle {
+                                property <int> number: line * 4 + column;
+                                width: 84px;
+                                height: 84px;
+                                border-radius: 10px;
+                                border-width: root.icon-number == self.number ? 3px : 1px;
+                                border-color: root.icon-number == self.number ? Palette.accent-background : Palette.foreground.with-alpha(0.15);
+                                background: icon-area.has-hover ? Palette.foreground.with-alpha(0.08) : transparent;
+                                Image { width: 64px; height: 64px; source: AppIcons.at(parent.number); }
+                                icon-area := TouchArea { clicked => { root.icon-number = parent.number; root.changed-something(); } }
+                            }
+                        }
+                    }
+                }
+                Tab {
+                    title: @tr("Playback");
+                    VerticalLayout {
+                        padding: 14px;
+                        spacing: 10px;
+                        alignment: start;
+                        CheckBox { text: @tr("Take the rest of the folder into the list"); checked <=> root.with-folder; toggled => { root.changed-something(); } }
+                        Label { text: @tr("Subtitles that begin by themselves"); }
+                        ComboBox {
+                            model: [@tr("From a file beside the video"), @tr("Also those marked in the video"), @tr("Never")];
+                            current-index <=> root.subtitles;
+                            selected => { root.changed-something(); }
+                        }
+                        Rectangle { height: 6px; }
+                        Label { text: @tr("Amplifier (optical cable, HDMI)"); }
+                        CheckBox { text: @tr("Hand over Dolby Digital and DTS as they are"); checked <=> root.passthrough; toggled => { root.changed-something(); } }
+                        CheckBox { text: @tr("Turn other 5.1 sound into Dolby Digital"); checked <=> root.encode; toggled => { root.changed-something(); } }
+                        Hint { text: @tr("Volume and speed are then set at the amplifier. Choose its output in the menu Audio."); }
+                    }
+                }
+                Tab {
+                    title: @tr("Keys");
+                    VerticalLayout {
+                        padding: 8px;
+                        spacing: 6px;
+                        ListView {
+                            vertical-stretch: 1;
+                            for row in root.keys: Rectangle {
+                                height: 32px;
+                                background: root.waiting == row.id ? Palette.accent-background.with-alpha(0.25) : line-area.has-hover ? Palette.foreground.with-alpha(0.06) : transparent;
+                                line-area := TouchArea { double-clicked => { root.waiting = row.id; catcher.focus(); } }
+                                HorizontalLayout {
+                                    padding-left: 8px;
+                                    padding-right: 12px;
+                                    spacing: 8px;
+                                    Text { horizontal-stretch: 1; text: row.name; color: Palette.foreground; vertical-alignment: center; overflow: elide; }
+                                    Text {
+                                        width: 190px;
+                                        text: root.waiting == row.id ? @tr("Press the new key…") : row.keys == "" ? @tr("No key") : row.keys;
+                                        color: row.keys == "" || root.waiting == row.id ? Palette.foreground.with-alpha(0.6) : Palette.foreground;
+                                        font-weight: 600;
+                                        vertical-alignment: center;
+                                        overflow: elide;
+                                    }
+                                    IconButton { name: @tr("Change"); icon: @image-url("icons/pencil.svg"); clicked => { root.waiting = row.id; catcher.focus(); } }
+                                    IconButton { name: @tr("Take this key away"); enabled: row.keys != ""; icon: @image-url("icons/cross.svg"); clicked => { root.remove-key(row.id); } }
+                                }
+                            }
+                        }
+                        HorizontalLayout {
+                            alignment: start;
+                            Button { text: @tr("All keys as usual"); clicked => { root.waiting = ""; root.reset-keys(); } }
+                        }
+                    }
+                }
+            }
+            HorizontalLayout {
+                alignment: end;
+                Button { text: @tr("Close"); clicked => { root.done(); } }
+            }
+        }
+    }
+}

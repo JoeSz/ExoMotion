@@ -6,6 +6,7 @@
 mod app;
 mod files;
 mod info;
+mod keys;
 mod mpv;
 mod picture;
 mod player;

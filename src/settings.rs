@@ -1,7 +1,43 @@
 //! What the program remembers: `settings.toml` in the folder for settings of the user.
 use crate::playlist::Repeat;
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::path::PathBuf;
+
+pub const LANGUAGES: [&str; 3] = ["hu", "de", "en"];
+/// In the order of `AppIcons` in ui/settings.slint; the first one is the usual one.
+pub const ICONS: [&str; 8] = [
+    "viewfinder-record",
+    "viewfinder-record-green",
+    "viewfinder-record-dark",
+    "viewfinder-play",
+    "motion-trail",
+    "speed-lines",
+    "film-play",
+    "ring-record",
+];
+
+/// Which subtitles begin by themselves.
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Subtitles {
+    /// Those in a file beside the video. (The owner, 2026-12-26: as in VLC.)
+    #[default]
+    Beside,
+    /// Without such a file those that the video itself marks.
+    Marked,
+    Never,
+}
+
+impl From<i32> for Subtitles {
+    fn from(number: i32) -> Subtitles {
+        match number {
+            1 => Subtitles::Marked,
+            2 => Subtitles::Never,
+            _ => Subtitles::Beside,
+        }
+    }
+}
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(default)]
@@ -20,6 +56,15 @@ pub struct Settings {
     pub list_open: bool,
     pub shuffle: bool,
     pub repeat: Repeat,
+    /// Two letters; empty: the one of the system.
+    pub language: String,
+    /// 0 as the system, 1 light, 2 dark.
+    pub appearance: i32,
+    /// One of `ICONS`.
+    pub icon: String,
+    pub subtitles: Subtitles,
+    /// The keys that are not the usual ones. (The last one: in the file it is a table of its own.)
+    pub keys: BTreeMap<String, Vec<String>>,
 }
 
 impl Default for Settings {
@@ -34,6 +79,11 @@ impl Default for Settings {
             list_open: false,
             shuffle: false,
             repeat: Repeat::Off,
+            language: String::new(),
+            appearance: 0,
+            icon: ICONS[0].into(),
+            subtitles: Subtitles::Beside,
+            keys: BTreeMap::new(),
         }
     }
 }
@@ -61,6 +111,11 @@ impl Settings {
             eprintln!("exomotion: settings: {err}");
             Settings::default()
         })
+    }
+
+    /// Where the icon is in `ICONS`; one that is not there any more is the usual one.
+    pub fn icon_number(&self) -> usize {
+        ICONS.iter().position(|icon| *icon == self.icon).unwrap_or(0)
     }
 
     pub fn save(&self) {
@@ -92,5 +147,7 @@ mod tests {
         assert_eq!(settings, Settings { volume: 130.0, ..Settings::default() });
         let text = toml::to_string(&settings).unwrap();
         assert_eq!(toml::from_str::<Settings>(&text).unwrap(), settings);
+        let old = Settings { icon: "gone".into(), subtitles: 1.into(), ..settings };
+        assert_eq!((old.icon_number(), old.subtitles), (0, Subtitles::Marked));
     }
 }

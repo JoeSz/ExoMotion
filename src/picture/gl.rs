@@ -111,3 +111,6 @@ pub fn detach() {}
 
 /// (Slint's own window leaves the numbers as they are.)
 pub fn numbers_for_mpv() {}
+
+/// (Slint colours its own widgets, see `use-colours` in ui/main.slint.)
+pub fn set_colours(_choice: i32) {}

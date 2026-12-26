@@ -12,74 +12,71 @@ msgstr ""
 msgid "File"
 msgstr "Datei"
 
-msgid "Open… (Ctrl+O)"
-msgstr "Öffnen… (Strg+O)"
+msgid "Open…"
+msgstr "Öffnen…"
 
-msgid "Quit (Ctrl+Q)"
-msgstr "Beenden (Strg+Q)"
+msgid "Quit"
+msgstr "Beenden"
 
 msgid "Playback"
 msgstr "Wiedergabe"
 
-msgid "Pause (Space)"
-msgstr "Pause (Leertaste)"
+msgid "Pause"
+msgstr "Pause"
 
-msgid "Play (Space)"
-msgstr "Abspielen (Leertaste)"
+msgid "Play"
+msgstr "Abspielen"
 
-msgid "Stop (S)"
-msgstr "Stopp (S)"
+msgid "Stop"
+msgstr "Stopp"
 
-msgid "10 seconds back (←)"
-msgstr "10 Sekunden zurück (←)"
+msgid "10 seconds back"
+msgstr "10 Sekunden zurück"
 
-msgid "10 seconds forward (→)"
-msgstr "10 Sekunden vor (→)"
+msgid "10 seconds forward"
+msgstr "10 Sekunden vor"
 
-msgid "Faster (])"
-msgstr "Schneller (])"
+msgid "Faster"
+msgstr "Schneller"
 
-msgid "Slower ([)"
-msgstr "Langsamer ([)"
+msgid "Slower"
+msgstr "Langsamer"
 
-msgid "Normal speed (=)"
-msgstr "Normale Geschwindigkeit (=)"
+msgid "Normal speed"
+msgstr "Normale Geschwindigkeit"
 
 msgid "Audio"
 msgstr "Ton"
 
-msgid "Louder (↑)"
-msgstr "Lauter (↑)"
+msgid "Louder"
+msgstr "Lauter"
 
-msgid "Quieter (↓)"
-msgstr "Leiser (↓)"
+msgid "Quieter"
+msgstr "Leiser"
 
-msgid "Sound on (M)"
-msgstr "Ton an (M)"
+msgid "Sound on"
+msgstr "Ton an"
 
-msgid "Mute (M)"
-msgstr "Stumm (M)"
+msgid "Mute"
+msgstr "Stumm"
 
 msgid "View"
 msgstr "Ansicht"
 
-msgid "Only the video (Ctrl+H)"
-msgstr "Nur das Video (Strg+H)"
+msgid "Only the video"
+msgstr "Nur das Video"
 
-msgid "With menu and bars (Ctrl+H)"
-msgstr "Mit Menü und Leisten (Strg+H)"
+msgid "With menu and bars"
+msgstr "Mit Menü und Leisten"
 
-msgid "Full screen (F)"
-msgstr "Vollbild (F)"
+msgid "Full screen"
+msgstr "Vollbild"
 
-msgid "Leave full screen (F)"
-msgstr "Vollbild verlassen (F)"
+msgid "Leave full screen"
+msgstr "Vollbild verlassen"
 
 msgid "Open a video, or drop it here."
 msgstr "Öffnen Sie ein Video, oder ziehen Sie es hierher."
-
-msgid "Open…"
-msgstr "Öffnen…"
 
 msgid "“{}” cannot be played: {}"
 msgstr "„{}“ kann nicht abgespielt werden: {}"
@@ -102,29 +99,11 @@ msgstr "Position"
 msgid "Back"
 msgstr "Zurück"
 
-msgid "Pause"
-msgstr "Pause"
-
-msgid "Play"
-msgstr "Abspielen"
-
 msgid "Forward"
 msgstr "Vor"
 
-msgid "Stop"
-msgstr "Stopp"
-
-msgid "Mute"
-msgstr "Stumm"
-
 msgid "Volume"
 msgstr "Lautstärke"
-
-msgid "Only the video"
-msgstr "Nur das Video"
-
-msgid "Full screen"
-msgstr "Vollbild"
 
 msgid "en"
 msgstr "de"
@@ -165,23 +144,23 @@ msgstr "Untertitel"
 msgid "Sound"
 msgstr "Ton"
 
-msgid "One picture forward (E)"
-msgstr "Ein Bild vor (E)"
+msgid "One picture forward"
+msgstr "Ein Bild vor"
 
-msgid "One picture back (Shift+E)"
-msgstr "Ein Bild zurück (Umschalt+E)"
+msgid "One picture back"
+msgstr "Ein Bild zurück"
 
 msgid "Chapters"
 msgstr "Kapitel"
 
-msgid "Next chapter (Shift+N)"
-msgstr "Nächstes Kapitel (Umschalt+N)"
+msgid "Next chapter"
+msgstr "Nächstes Kapitel"
 
-msgid "Previous chapter (Shift+P)"
-msgstr "Vorheriges Kapitel (Umschalt+P)"
+msgid "Previous chapter"
+msgstr "Vorheriges Kapitel"
 
-msgid "Go to a time… (Ctrl+T)"
-msgstr "Zu einer Zeit springen… (Strg+T)"
+msgid "Go to a time…"
+msgstr "Zu einer Zeit springen…"
 
 msgid "Track"
 msgstr "Tonspur"
@@ -195,11 +174,11 @@ msgstr "Ausgabe"
 msgid "Add a sound file…"
 msgstr "Tondatei hinzufügen…"
 
-msgid "Sound later (K)"
-msgstr "Ton später (K)"
+msgid "Sound later"
+msgstr "Ton später"
 
-msgid "Sound earlier (J)"
-msgstr "Ton früher (J)"
+msgid "Sound earlier"
+msgstr "Ton früher"
 
 msgid "Amplifier (optical cable, HDMI)"
 msgstr "Verstärker (optisches Kabel, HDMI)"
@@ -213,17 +192,17 @@ msgstr "Anderen 5.1-Ton in Dolby Digital umwandeln"
 msgid "Add a subtitle file…"
 msgstr "Untertiteldatei hinzufügen…"
 
-msgid "Hide or show (Shift+V)"
-msgstr "Aus- oder einblenden (Umschalt+V)"
+msgid "Hide or show"
+msgstr "Aus- oder einblenden"
 
-msgid "Subtitles later (H)"
-msgstr "Untertitel später (H)"
+msgid "Subtitles later"
+msgstr "Untertitel später"
 
-msgid "Subtitles earlier (G)"
-msgstr "Untertitel früher (G)"
+msgid "Subtitles earlier"
+msgstr "Untertitel früher"
 
-msgid "File information (Ctrl+I)"
-msgstr "Dateiinformationen (Strg+I)"
+msgid "File information"
+msgstr "Dateiinformationen"
 
 msgid "Format"
 msgstr "Format"
@@ -294,8 +273,8 @@ msgstr "Liste"
 msgid "The list could not be saved: {}"
 msgstr "Die Liste konnte nicht gespeichert werden: {}"
 
-msgid "Open a folder… (Ctrl+F)"
-msgstr "Ordner öffnen… (Strg+F)"
+msgid "Open a folder…"
+msgstr "Ordner öffnen…"
 
 msgid "Opened last"
 msgstr "Zuletzt geöffnet"
@@ -315,23 +294,107 @@ msgstr "Liste leeren"
 msgid "Take the rest of the folder into the list"
 msgstr "Die übrigen Dateien des Ordners in die Liste aufnehmen"
 
-msgid "Next file (N)"
-msgstr "Nächste Datei (N)"
-
-msgid "Previous file (P)"
-msgstr "Vorherige Datei (P)"
-
-msgid "Repeat (L)"
-msgstr "Wiederholen (L)"
-
 msgid "The whole list"
 msgstr "Die ganze Liste"
 
 msgid "This file"
 msgstr "Diese Datei"
 
-msgid "Shuffle (R)"
-msgstr "Zufällige Reihenfolge (R)"
+msgid "Settings…"
+msgstr "Einstellungen…"
 
-msgid "List (Ctrl+L)"
-msgstr "Liste (Strg+L)"
+msgid "3 seconds back"
+msgstr "3 Sekunden zurück"
+
+msgid "3 seconds forward"
+msgstr "3 Sekunden vor"
+
+msgid "1 minute back"
+msgstr "1 Minute zurück"
+
+msgid "1 minute forward"
+msgstr "1 Minute vor"
+
+msgid "5 minutes back"
+msgstr "5 Minuten zurück"
+
+msgid "5 minutes forward"
+msgstr "5 Minuten vor"
+
+msgid "Play, pause"
+msgstr "Abspielen, Pause"
+
+msgid "Next sound track"
+msgstr "Nächste Tonspur"
+
+msgid "Next subtitles"
+msgstr "Nächste Untertitel"
+
+msgid "Leave full screen or “Only the video”"
+msgstr "Vollbild oder „Nur das Video“ verlassen"
+
+msgid "Boss key: stop and hide"
+msgstr "Chef-Taste: anhalten und verstecken"
+
+msgid "Settings"
+msgstr "Einstellungen"
+
+msgid "General"
+msgstr "Allgemein"
+
+msgid "Keys"
+msgstr "Tasten"
+
+msgid "Language"
+msgstr "Sprache"
+
+msgid "As the system"
+msgstr "Wie das System"
+
+msgid "Appearance"
+msgstr "Erscheinungsbild"
+
+msgid "Light"
+msgstr "Hell"
+
+msgid "Dark"
+msgstr "Dunkel"
+
+msgid "Icon of the program"
+msgstr "Symbol des Programms"
+
+msgid "Subtitles that begin by themselves"
+msgstr "Untertitel, die von selbst beginnen"
+
+msgid "From a file beside the video"
+msgstr "Aus einer Datei neben dem Video"
+
+msgid "Also those marked in the video"
+msgstr "Auch die im Video markierten"
+
+msgid "Never"
+msgstr "Nie"
+
+msgid "Volume and speed are then set at the amplifier. Choose its output in the menu Audio."
+msgstr "Lautstärke und Geschwindigkeit werden dann am Verstärker eingestellt. Wählen Sie seinen Ausgang im Menü Ton."
+
+msgid "Change"
+msgstr "Ändern"
+
+msgid "Press the new key…"
+msgstr "Neue Taste drücken…"
+
+msgid "No key"
+msgstr "Keine Taste"
+
+msgid "All keys as usual"
+msgstr "Alle Tasten zurücksetzen"
+
+msgid "Close"
+msgstr "Schließen"
+
+msgid "Take this key away"
+msgstr "Diese Taste entfernen"
+
+msgid "Hide or show the subtitles"
+msgstr "Untertitel aus- oder einblenden"

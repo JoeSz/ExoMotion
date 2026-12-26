@@ -1,6 +1,6 @@
 //! What is played and how: the state for the window, and the orders for mpv.
 use crate::mpv::{Event, Mpv};
-use crate::settings::Settings;
+use crate::settings::{self, Settings};
 use crate::tracks::{first_subtitle, list, Chapter, Kind, Output, Track};
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -225,8 +225,8 @@ pub struct Player {
     waiting: Mutex<Option<Option<String>>>,
     subtitles: Mutex<Subtitles>,
     amplifier: Mutex<Amplifier>,
-    /// Two letters, for the choice of subtitles.
-    language: String,
+    /// Which subtitles begin by themselves, and the two letters of the language that is preferred.
+    rule: Mutex<(settings::Subtitles, String)>,
     /// The last file, for playing again after "Stop".
     last: Mutex<Option<String>>,
 }
@@ -306,7 +306,7 @@ impl Player {
                 encode: settings.encode,
                 encoding,
             }),
-            language,
+            rule: Mutex::new((settings.subtitles, language)),
             last: Mutex::default(),
         });
         let listening = player.clone();
@@ -401,7 +401,8 @@ impl Player {
     /// Every file begins without subtitles (see `open`). mpv finds the files beside the video later than the tracks inside, and
     /// one after the other. So this is asked at every change of the list, until the user chooses himself.
     fn choose_subtitles(&self) {
-        let chosen = first_subtitle(&self.state().tracks, &self.language);
+        let (rule, language) = lock(&self.rule).clone();
+        let chosen = first_subtitle(&self.state().tracks, &language, rule);
         let mut subtitles = lock(&self.subtitles);
         if let (Subtitles::Automatic(taken), Some(id)) = (&mut *subtitles, chosen) {
             if *taken != Some(id) {
@@ -409,6 +410,11 @@ impl Player {
                 self.mpv.set("sid", &id.to_string());
             }
         }
+    }
+
+    /// Counts from the next file on.
+    pub fn set_subtitle_rule(&self, rule: settings::Subtitles, language: String) {
+        *lock(&self.rule) = (rule, language);
     }
 
     /// What the settings and the sound track ask of the sound for the amplifier.
@@ -517,6 +523,10 @@ impl Player {
 
     pub fn set_chapter(&self, number: usize) {
         self.mpv.set("chapter", &number.to_string());
+    }
+
+    pub fn pause(&self) {
+        self.mpv.set("pause", "yes");
     }
 
     pub fn stop(&self) {

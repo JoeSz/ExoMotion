@@ -1,6 +1,11 @@
 //! Linux: two children in the Qt window of Slint. A QOpenGLWidget into which mpv draws, and above it a widget that paints the
 //! content of Slint once more, so that the controls are seen over the picture. Neither of them takes the mouse: Slint gets
 //! everything as usual.
+// (The build script for the C++ would look for it beside this file.)
+#[path = "qt/colours.rs"]
+mod colours;
+pub use colours::set_colours;
+
 use super::Area;
 use crate::mpv::{Drawing, GetProcAddress};
 use crate::player::Player;

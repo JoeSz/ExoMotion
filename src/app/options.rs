@@ -1,0 +1,171 @@
+//! The settings window, and making the settings count.
+use super::App;
+use crate::keys::{shown, Keys, COMMANDS};
+use crate::picture;
+use crate::settings::{Settings, ICONS, LANGUAGES};
+use crate::{AppIcons, KeyRow, MainWindow, SettingsWindow, Words};
+use slint::{ComponentHandle, ModelRc, VecModel};
+use std::rc::Rc;
+
+/// The two letters of the language that the window is shown in.
+pub fn language(window: &MainWindow) -> String {
+    window.global::<Words>().invoke_language().into()
+}
+
+/// Before anything is written: the language and the colours.
+pub fn use_language_and_colours(window: &MainWindow, settings: &Settings) {
+    let system = sys_locale::get_locale().unwrap_or_default();
+    let code = if settings.language.is_empty() { system.as_str() } else { &settings.language };
+    let code = code.split(['-', '_', '.']).next().unwrap_or_default();
+    // (English is the language of the texts themselves.)
+    let code = if LANGUAGES.contains(&code) { code } else { "en" };
+    if let Err(err) = slint::select_bundled_translation(if code == "en" { "" } else { code }) {
+        eprintln!("exomotion: language {code}: {err}");
+    }
+    window.invoke_use_colours(settings.appearance);
+    picture::set_colours(settings.appearance);
+    window.set_app_icon(window.global::<AppIcons>().invoke_at(settings.icon_number() as i32));
+}
+
+impl App {
+    pub fn show_settings(self: &Rc<App>) {
+        if let Some(window) = &*self.options.borrow() {
+            let _ = window.show();
+            return;
+        }
+        match SettingsWindow::new() {
+            Ok(window) => {
+                self.connect_settings(&window);
+                self.fill_settings(&window);
+                let _ = window.show();
+                self.options.replace(Some(window));
+            }
+            Err(err) => eprintln!("exomotion: settings window: {err}"),
+        }
+    }
+
+    fn fill_settings(&self, window: &SettingsWindow) {
+        let settings = self.settings.borrow();
+        let language = LANGUAGES.iter().position(|code| *code == settings.language).map_or(0, |at| at + 1);
+        window.set_language(language as i32);
+        window.set_appearance(settings.appearance);
+        window.set_icon_number(settings.icon_number() as i32);
+        // (Every window has colours of its own.)
+        window.invoke_use_colours(settings.appearance);
+        window.set_app_icon(window.global::<AppIcons>().invoke_at(settings.icon_number() as i32));
+        window.set_with_folder(settings.with_folder);
+        window.set_subtitles(settings.subtitles as i32);
+        window.set_passthrough(settings.passthrough);
+        window.set_encode(settings.encode);
+        drop(settings);
+        self.fill_keys(window);
+    }
+
+    fn fill_keys(&self, window: &SettingsWindow) {
+        let Some(main) = self.window.upgrade() else { return };
+        let (language, words, keys) = (language(&main), main.global::<Words>(), self.keys.borrow());
+        let row = |id: &str| KeyRow {
+            id: id.into(),
+            name: words.invoke_command(id.into()),
+            keys: written(&keys, id, &language).into(),
+        };
+        let rows: Vec<KeyRow> = COMMANDS.iter().map(|command| row(command.id)).collect();
+        window.set_keys(ModelRc::new(VecModel::from(rows)));
+    }
+
+    fn connect_settings(self: &Rc<App>, window: &SettingsWindow) {
+        let (app, weak) = (self.clone(), window.as_weak());
+        window.on_changed_something(move || {
+            if let Some(window) = weak.upgrade() {
+                app.take_settings(&window);
+            }
+        });
+        let (app, weak) = (self.clone(), window.as_weak());
+        window.on_new_key(move |id, text, control, shift, alt| {
+            let Some(key) = crate::keys::name(&text, control, shift, alt) else { return false };
+            app.keys.borrow_mut().set(&id, Some(&key));
+            app.keys_changed(&weak);
+            true
+        });
+        let (app, weak) = (self.clone(), window.as_weak());
+        window.on_remove_key(move |id| {
+            app.keys.borrow_mut().set(&id, None);
+            app.keys_changed(&weak);
+        });
+        let (app, weak) = (self.clone(), window.as_weak());
+        window.on_reset_keys(move || {
+            app.keys.borrow_mut().reset();
+            app.keys_changed(&weak);
+        });
+        let weak = window.as_weak();
+        window.on_done(move || {
+            if let Some(window) = weak.upgrade() {
+                window.set_waiting("".into());
+                let _ = window.hide();
+            }
+        });
+    }
+
+    fn keys_changed(&self, window: &slint::Weak<SettingsWindow>) {
+        self.settings.borrow_mut().keys = self.keys.borrow().changed().clone();
+        self.settings.borrow().save();
+        self.show_keys();
+        if let Some(window) = window.upgrade() {
+            self.fill_keys(&window);
+        }
+    }
+
+    /// The menus ask for their keys again.
+    pub fn show_keys(&self) {
+        if let Some(window) = self.window.upgrade() {
+            let keys = window.global::<crate::Keys>();
+            keys.set_version(keys.get_version() + 1);
+        }
+    }
+
+    /// Something was changed in the window: it counts at once.
+    fn take_settings(&self, window: &SettingsWindow) {
+        let Some(main) = self.window.upgrade() else { return };
+        let before = self.settings.borrow().clone();
+        let mut new = before.clone();
+        new.language = match window.get_language() {
+            0 => String::new(),
+            at => LANGUAGES.get(at as usize - 1).copied().unwrap_or_default().into(),
+        };
+        new.appearance = window.get_appearance();
+        new.icon = ICONS[(window.get_icon_number() as usize).min(ICONS.len() - 1)].into();
+        new.with_folder = window.get_with_folder();
+        new.subtitles = window.get_subtitles().into();
+        new.passthrough = window.get_passthrough();
+        new.encode = window.get_encode();
+        self.settings.replace(new.clone());
+        new.save();
+        main.set_with_folder(new.with_folder);
+        main.set_passthrough(new.passthrough);
+        main.set_encode(new.encode);
+        if new.passthrough != before.passthrough {
+            self.player.set_passthrough(new.passthrough);
+        }
+        if new.encode != before.encode {
+            self.player.set_encode(new.encode);
+        }
+        if (&new.language, new.appearance, &new.icon) != (&before.language, before.appearance, &before.icon) {
+            use_language_and_colours(&main, &new);
+            window.invoke_use_colours(new.appearance);
+            window.set_app_icon(main.get_app_icon());
+            self.show_keys();
+            self.fill_keys(window);
+        }
+        self.player.set_subtitle_rule(new.subtitles, language(&main));
+    }
+}
+
+/// "Ctrl+O", "F, F11"
+fn written(keys: &Keys, id: &str, language: &str) -> String {
+    keys.of(id).iter().map(|key| shown(key, language)).collect::<Vec<_>>().join(", ")
+}
+
+/// Behind the title in a menu: the first key is enough there.
+pub fn in_menu(keys: &Keys, id: &str, language: &str) -> String {
+    keys.of(id).first().map(|key| format!("  ({})", shown(key, language))).unwrap_or_default()
+}

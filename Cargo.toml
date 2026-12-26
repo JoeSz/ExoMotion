@@ -1,6 +1,6 @@
 [package]
 name = "exomotion"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 description = "Video player with two modes, later also a screen recorder"
@@ -21,6 +21,8 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # "2" before "10" (already used by ExoImageViewer).
 natord = "1"
+# The language of the system.
+sys-locale = "0.3"
 toml = "1"
 directories = "6"
 

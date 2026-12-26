@@ -1175,7 +1175,7 @@ dependencies = [
 
 [[package]]
 name = "exomotion"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "cpp",
  "cpp_build",
@@ -1188,6 +1188,7 @@ dependencies = [
  "serde_json",
  "slint",
  "slint-build",
+ "sys-locale",
  "toml",
 ]
 

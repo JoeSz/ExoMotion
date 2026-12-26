@@ -3,12 +3,14 @@
 A video player with two modes: with menu and bars, or only the video, where the controls come with the mouse. Later it will
 record the screen, too. Written in Rust with Slint; the playing is done by [mpv](https://mpv.io) (libmpv).
 
-**It is young: it plays, with tracks, subtitles and a playlist, but much is still missing** (settings, packages).
+**It is young: the player is nearly complete, packages are still missing**, and the recorder is to come.
 
 - Linux with a native Qt window, Windows. macOS is meant to work, but nobody has tried it yet.
 - English, German and Hungarian.
 
 ## Keys
+
+All of them can be changed in the settings (Ctrl+P); language, colours, the icon and the subtitles are there, too.
 
 | Key | |
 |---|---|
@@ -27,6 +29,7 @@ record the screen, too. Written in Rust with Slint; the playing is done by [mpv]
 | F, F11, double click | full screen |
 | Ctrl+H | only the video |
 | Ctrl+O, Ctrl+F, Ctrl+Q | open files, open a folder, quit |
+| Ctrl+P, Ctrl+B | settings, boss key (stops and hides) |
 
 ## Building
 

@@ -2,41 +2,12 @@
 import { Button, LineEdit, Palette } from "std-widgets.slint";
 import { Act, Controls } from "controls.slint";
 import { Entry, PlaylistBar } from "playlist.slint";
-export { Act, Entry }
+import { Keys, Words } from "words.slint";
+import { AppIcons, KeyRow, SettingsWindow } from "settings.slint";
+export { Act, AppIcons, Entry, KeyRow, Keys, SettingsWindow, Words }
 
 export struct Info {
     file: string, container: string, video: string, colours: string, decoder: string, sound: string, untouched: bool, lost: string
-}
-
-// Texts that the Rust side needs.
-export global Words {
-    pure public function cannot-play(name: string, reason: string) -> string {
-        return @tr("“{}” cannot be played: {}", name, reason);
-    }
-    pure public function no-mpv(windows: bool) -> string {
-        return windows
-            ? @tr("The file “libmpv-2.dll” is missing. Put it beside ExoMotion and start it again.")
-            : @tr("mpv is missing. Install the package “mpv” of your system and start ExoMotion again.");
-    }
-    pure public function language() -> string {
-        // The two letters of this language: which subtitles are taken first.
-        return @tr("en");
-    }
-    pure public function audio(name: string) -> string { return @tr("Sound: {}", name); }
-    pure public function subtitle(name: string) -> string { return @tr("Subtitles: {}", name); }
-    pure public function no-subtitles() -> string { return @tr("No subtitles"); }
-    pure public function audio-delay(ms: int) -> string { return @tr("Sound {} ms later", ms); }
-    pure public function audio-ahead(ms: int) -> string { return @tr("Sound {} ms earlier", ms); }
-    pure public function audio-in-time() -> string { return @tr("Sound as in the file"); }
-    pure public function subtitle-delay(ms: int) -> string { return @tr("Subtitles {} ms later", ms); }
-    pure public function subtitle-ahead(ms: int) -> string { return @tr("Subtitles {} ms earlier", ms); }
-    pure public function subtitle-in-time() -> string { return @tr("Subtitles as in the file"); }
-    pure public function at-amplifier() -> string { return @tr("The sound goes to the amplifier as it is: volume and speed cannot be changed here."); }
-    pure public function subtitle-files() -> string { return @tr("Subtitles"); }
-    pure public function audio-files() -> string { return @tr("Sound"); }
-    pure public function not-saved(reason: string) -> string { return @tr("The list could not be saved: {}", reason); }
-    pure public function videos() -> string { return @tr("Videos and music"); }
-    pure public function all-files() -> string { return @tr("All files"); }
 }
 
 component InfoRow inherits HorizontalLayout {
@@ -51,8 +22,11 @@ component InfoRow inherits HorizontalLayout {
 
 export component MainWindow inherits Window {
     in property <string> file-name;
-    title: file-name == "" ? "ExoMotion" : file-name + " – ExoMotion";
-    icon: @image-url("icons/play.svg");
+    // After the boss key nobody reads there what was seen.
+    title: file-name == "" || hidden-name ? "ExoMotion" : file-name + " – ExoMotion";
+    in-out property <bool> hidden-name;
+    in property <image> app-icon;
+    icon: app-icon;
     preferred-width: 1100px;
     preferred-height: 720px;
     min-width: 480px;
@@ -148,9 +122,15 @@ export component MainWindow inherits Window {
     changed bare => { root.wake(); }
 
     function wake() {
+        root.hidden-name = false;
         root.shown = true;
         hide.restart();
     }
+    // 0 as the system, 1 light, 2 dark.
+    public function use-colours(choice: int) {
+        Palette.color-scheme = choice == 1 ? ColorScheme.light : choice == 2 ? ColorScheme.dark : ColorScheme.unknown;
+    }
+
     // A short message on the picture.
     property <string> note;
     public function show-note(text: string) {
@@ -171,8 +151,8 @@ export component MainWindow inherits Window {
         visible: !root.bare;
         Menu {
             title: @tr("File");
-            MenuItem { title: @tr("Open… (Ctrl+O)"); enabled: root.usable; activated => { root.act(Act.open); } }
-            MenuItem { title: @tr("Open a folder… (Ctrl+F)"); enabled: root.usable; activated => { root.act(Act.open-folder); } }
+            MenuItem { title: @tr("Open…") + Keys.of("open", Keys.version); enabled: root.usable; activated => { root.act(Act.open); } }
+            MenuItem { title: @tr("Open a folder…") + Keys.of("open-folder", Keys.version); enabled: root.usable; activated => { root.act(Act.open-folder); } }
             Menu {
                 title: @tr("Opened last");
                 enabled: root.recent.length > 0 && root.usable;
@@ -184,42 +164,44 @@ export component MainWindow inherits Window {
             MenuItem { title: @tr("Add to the list…"); enabled: root.usable; activated => { root.act(Act.add-files); } }
             MenuItem { title: @tr("Save the list…"); enabled: root.list-count > 0; activated => { root.act(Act.save-list); } }
             MenuItem { title: @tr("Empty the list"); enabled: root.list-count > 0; activated => { root.act(Act.clear-list); } }
+            MenuItem { title: @tr("Settings…") + Keys.of("settings", Keys.version); activated => { root.act(Act.settings); } }
+            MenuSeparator { }
             MenuItem { title: @tr("Take the rest of the folder into the list"); checkable: true; checked: root.with-folder; activated => { root.act(Act.with-folder); } }
             MenuSeparator { }
-            MenuItem { title: @tr("Quit (Ctrl+Q)"); activated => { root.act(Act.quit); } }
+            MenuItem { title: @tr("Quit") + Keys.of("quit", Keys.version); activated => { root.act(Act.quit); } }
         }
         Menu {
             title: @tr("Playback");
-            MenuItem { title: root.playing ? @tr("Pause (Space)") : @tr("Play (Space)"); enabled: root.usable; activated => { root.act(Act.toggle); } }
-            MenuItem { title: @tr("Stop (S)"); enabled: root.loaded; activated => { root.act(Act.stop); } }
-            MenuItem { title: @tr("Next file (N)"); enabled: root.can-next; activated => { root.act(Act.next-file); } }
-            MenuItem { title: @tr("Previous file (P)"); enabled: root.can-previous; activated => { root.act(Act.previous-file); } }
+            MenuItem { title: (root.playing ? @tr("Pause") : @tr("Play")) + Keys.of("toggle", Keys.version); enabled: root.usable; activated => { root.act(Act.toggle); } }
+            MenuItem { title: @tr("Stop") + Keys.of("stop", Keys.version); enabled: root.loaded; activated => { root.act(Act.stop); } }
+            MenuItem { title: @tr("Next file") + Keys.of("next-file", Keys.version); enabled: root.can-next; activated => { root.act(Act.next-file); } }
+            MenuItem { title: @tr("Previous file") + Keys.of("previous-file", Keys.version); enabled: root.can-previous; activated => { root.act(Act.previous-file); } }
             Menu {
-                title: @tr("Repeat (L)");
+                title: @tr("Repeat") + Keys.of("repeat", Keys.version);
                 MenuItem { title: @tr("The whole list"); checkable: true; checked: root.repeat == 1; activated => { root.set-repeat(1); } }
                 MenuItem { title: @tr("This file"); checkable: true; checked: root.repeat == 2; activated => { root.set-repeat(2); } }
             }
-            MenuItem { title: @tr("Shuffle (R)"); checkable: true; checked: root.shuffled; activated => { root.act(Act.shuffle); } }
+            MenuItem { title: @tr("Shuffle") + Keys.of("shuffle", Keys.version); checkable: true; checked: root.shuffled; activated => { root.act(Act.shuffle); } }
             MenuSeparator { }
-            MenuItem { title: @tr("10 seconds back (←)"); enabled: root.loaded; activated => { root.act(Act.back); } }
-            MenuItem { title: @tr("10 seconds forward (→)"); enabled: root.loaded; activated => { root.act(Act.forward); } }
+            MenuItem { title: @tr("10 seconds back") + Keys.of("back-10", Keys.version); enabled: root.loaded; activated => { root.act(Act.back); } }
+            MenuItem { title: @tr("10 seconds forward") + Keys.of("forward-10", Keys.version); enabled: root.loaded; activated => { root.act(Act.forward); } }
             MenuSeparator { }
-            MenuItem { title: @tr("Faster (])"); enabled: root.loaded; activated => { root.act(Act.faster); } }
-            MenuItem { title: @tr("Slower ([)"); enabled: root.loaded; activated => { root.act(Act.slower); } }
-            MenuItem { title: @tr("Normal speed (=)"); enabled: root.loaded; activated => { root.act(Act.normal-speed); } }
+            MenuItem { title: @tr("Faster") + Keys.of("faster", Keys.version); enabled: root.loaded; activated => { root.act(Act.faster); } }
+            MenuItem { title: @tr("Slower") + Keys.of("slower", Keys.version); enabled: root.loaded; activated => { root.act(Act.slower); } }
+            MenuItem { title: @tr("Normal speed") + Keys.of("normal-speed", Keys.version); enabled: root.loaded; activated => { root.act(Act.normal-speed); } }
             MenuSeparator { }
-            MenuItem { title: @tr("One picture forward (E)"); enabled: root.loaded; activated => { root.act(Act.frame-forward); } }
-            MenuItem { title: @tr("One picture back (Shift+E)"); enabled: root.loaded; activated => { root.act(Act.frame-back); } }
+            MenuItem { title: @tr("One picture forward") + Keys.of("frame-forward", Keys.version); enabled: root.loaded; activated => { root.act(Act.frame-forward); } }
+            MenuItem { title: @tr("One picture back") + Keys.of("frame-back", Keys.version); enabled: root.loaded; activated => { root.act(Act.frame-back); } }
             MenuSeparator { }
             Menu {
                 title: @tr("Chapters");
                 enabled: root.chapters.length > 0;
-                MenuItem { title: @tr("Next chapter (Shift+N)"); activated => { root.act(Act.next-chapter); } }
-                MenuItem { title: @tr("Previous chapter (Shift+P)"); activated => { root.act(Act.previous-chapter); } }
+                MenuItem { title: @tr("Next chapter") + Keys.of("next-chapter", Keys.version); activated => { root.act(Act.next-chapter); } }
+                MenuItem { title: @tr("Previous chapter") + Keys.of("previous-chapter", Keys.version); activated => { root.act(Act.previous-chapter); } }
                 MenuSeparator { }
                 for entry in root.chapters: MenuItem { title: entry.name; checkable: true; checked: entry.chosen; activated => { root.pick-chapter(entry.id); } }
             }
-            MenuItem { title: @tr("Go to a time… (Ctrl+T)"); enabled: root.loaded; activated => { root.act(Act.ask-time); } }
+            MenuItem { title: @tr("Go to a time…") + Keys.of("ask-time", Keys.version); enabled: root.loaded; activated => { root.act(Act.ask-time); } }
         }
         Menu {
             title: @tr("Audio");
@@ -234,12 +216,12 @@ export component MainWindow inherits Window {
             }
             MenuItem { title: @tr("Add a sound file…"); enabled: root.loaded; activated => { root.act(Act.add-audio); } }
             MenuSeparator { }
-            MenuItem { title: @tr("Louder (↑)"); enabled: root.usable; activated => { root.act(Act.louder); } }
-            MenuItem { title: @tr("Quieter (↓)"); enabled: root.usable; activated => { root.act(Act.quieter); } }
-            MenuItem { title: root.muted ? @tr("Sound on (M)") : @tr("Mute (M)"); enabled: root.usable; activated => { root.act(Act.mute); } }
+            MenuItem { title: @tr("Louder") + Keys.of("louder", Keys.version); enabled: root.usable; activated => { root.act(Act.louder); } }
+            MenuItem { title: @tr("Quieter") + Keys.of("quieter", Keys.version); enabled: root.usable; activated => { root.act(Act.quieter); } }
+            MenuItem { title: (root.muted ? @tr("Sound on") : @tr("Mute")) + Keys.of("mute", Keys.version); enabled: root.usable; activated => { root.act(Act.mute); } }
             MenuSeparator { }
-            MenuItem { title: @tr("Sound later (K)"); enabled: root.loaded; activated => { root.act(Act.audio-later); } }
-            MenuItem { title: @tr("Sound earlier (J)"); enabled: root.loaded; activated => { root.act(Act.audio-earlier); } }
+            MenuItem { title: @tr("Sound later") + Keys.of("audio-later", Keys.version); enabled: root.loaded; activated => { root.act(Act.audio-later); } }
+            MenuItem { title: @tr("Sound earlier") + Keys.of("audio-earlier", Keys.version); enabled: root.loaded; activated => { root.act(Act.audio-earlier); } }
             MenuItem { title: @tr("Sound as in the file"); enabled: root.loaded; activated => { root.act(Act.audio-in-time); } }
             MenuSeparator { }
             Menu {
@@ -255,19 +237,19 @@ export component MainWindow inherits Window {
             for entry in root.subtitle-tracks: MenuItem { title: entry.name; checkable: true; checked: entry.chosen; activated => { root.pick-subtitle(entry.id); } }
             MenuSeparator { }
             MenuItem { title: @tr("Add a subtitle file…"); enabled: root.loaded; activated => { root.act(Act.add-subtitle); } }
-            MenuItem { title: @tr("Hide or show (Shift+V)"); enabled: root.has-subtitle; activated => { root.act(Act.toggle-subtitles); } }
+            MenuItem { title: @tr("Hide or show") + Keys.of("toggle-subtitles", Keys.version); enabled: root.has-subtitle; activated => { root.act(Act.toggle-subtitles); } }
             MenuSeparator { }
-            MenuItem { title: @tr("Subtitles later (H)"); enabled: root.has-subtitle; activated => { root.act(Act.subtitle-later); } }
-            MenuItem { title: @tr("Subtitles earlier (G)"); enabled: root.has-subtitle; activated => { root.act(Act.subtitle-earlier); } }
+            MenuItem { title: @tr("Subtitles later") + Keys.of("subtitle-later", Keys.version); enabled: root.has-subtitle; activated => { root.act(Act.subtitle-later); } }
+            MenuItem { title: @tr("Subtitles earlier") + Keys.of("subtitle-earlier", Keys.version); enabled: root.has-subtitle; activated => { root.act(Act.subtitle-earlier); } }
             MenuItem { title: @tr("Subtitles as in the file"); enabled: root.has-subtitle; activated => { root.act(Act.subtitle-in-time); } }
         }
         Menu {
             title: @tr("View");
-            MenuItem { title: @tr("List (Ctrl+L)"); checkable: true; checked: root.list-open; activated => { root.act(Act.show-list); } }
-            MenuItem { title: @tr("Only the video (Ctrl+H)"); activated => { root.act(Act.only-video); } }
-            MenuItem { title: @tr("Full screen (F)"); activated => { root.act(Act.full-screen); } }
+            MenuItem { title: @tr("List") + Keys.of("show-list", Keys.version); checkable: true; checked: root.list-open; activated => { root.act(Act.show-list); } }
+            MenuItem { title: @tr("Only the video") + Keys.of("only-video", Keys.version); activated => { root.act(Act.only-video); } }
+            MenuItem { title: @tr("Full screen") + Keys.of("full-screen", Keys.version); activated => { root.act(Act.full-screen); } }
             MenuSeparator { }
-            MenuItem { title: @tr("File information (Ctrl+I)"); enabled: root.loaded; activated => { root.act(Act.information); } }
+            MenuItem { title: @tr("File information") + Keys.of("information", Keys.version); enabled: root.loaded; activated => { root.act(Act.information); } }
         }
     }
 
@@ -285,9 +267,9 @@ export component MainWindow inherits Window {
 
             ContextMenuArea {
                 Menu {
-                    MenuItem { title: root.playing ? @tr("Pause (Space)") : @tr("Play (Space)"); enabled: root.usable; activated => { root.act(Act.toggle); } }
-                    MenuItem { title: @tr("Stop (S)"); enabled: root.loaded; activated => { root.act(Act.stop); } }
-                    MenuItem { title: @tr("Open… (Ctrl+O)"); enabled: root.usable; activated => { root.act(Act.open); } }
+                    MenuItem { title: (root.playing ? @tr("Pause") : @tr("Play")) + Keys.of("toggle", Keys.version); enabled: root.usable; activated => { root.act(Act.toggle); } }
+                    MenuItem { title: @tr("Stop") + Keys.of("stop", Keys.version); enabled: root.loaded; activated => { root.act(Act.stop); } }
+                    MenuItem { title: @tr("Open…") + Keys.of("open", Keys.version); enabled: root.usable; activated => { root.act(Act.open); } }
                     MenuSeparator { }
                     Menu {
                         title: @tr("Sound track");
@@ -302,10 +284,11 @@ export component MainWindow inherits Window {
                         MenuItem { title: @tr("Add a subtitle file…"); activated => { root.act(Act.add-subtitle); } }
                     }
                     MenuSeparator { }
-                    MenuItem { title: root.only-video ? @tr("With menu and bars (Ctrl+H)") : @tr("Only the video (Ctrl+H)"); activated => { root.act(Act.only-video); } }
-                    MenuItem { title: root.full ? @tr("Leave full screen (F)") : @tr("Full screen (F)"); activated => { root.act(Act.full-screen); } }
+                    MenuItem { title: (root.only-video ? @tr("With menu and bars") : @tr("Only the video")) + Keys.of("only-video", Keys.version); activated => { root.act(Act.only-video); } }
+                    MenuItem { title: @tr("Settings…") + Keys.of("settings", Keys.version); activated => { root.act(Act.settings); } }
+                    MenuItem { title: (root.full ? @tr("Leave full screen") : @tr("Full screen")) + Keys.of("full-screen", Keys.version); activated => { root.act(Act.full-screen); } }
                     MenuSeparator { }
-                    MenuItem { title: @tr("Quit (Ctrl+Q)"); activated => { root.act(Act.quit); } }
+                    MenuItem { title: @tr("Quit") + Keys.of("quit", Keys.version); activated => { root.act(Act.quit); } }
                 }
 
                 over-picture := TouchArea {
