@@ -10,13 +10,18 @@ mod integrate;
 mod keys;
 #[cfg(windows)]
 mod load_mpv;
+mod look;
 mod media_keys;
+mod memory;
 mod mpv;
 mod one_instance;
 mod picture;
 mod player;
 mod playlist;
+mod preview;
 mod settings;
+mod sound;
+mod subtitles;
 mod tracks;
 
 use media_keys::Order;

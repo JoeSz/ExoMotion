@@ -1,0 +1,58 @@
+import { Slider } from "std-widgets.slint";
+
+// The slider of the system, but a click jumps to its place, as it should in a player. (That of Qt only follows when its knob is dragged.)
+export component JumpSlider inherits Rectangle {
+    in property <string> name;
+    in property <bool> enabled: true;
+    in property <bool> upright;
+    in property <float> minimum;
+    in property <float> maximum: 100;
+    in-out property <float> value;
+    // The mouse is over this value.
+    out property <bool> hovered: area.has-hover && enabled;
+    out property <float> hovered-value: upright
+        ? maximum - (maximum - minimum) * clamp((area.mouse-y - knob) / (self.height - 2 * knob), 0, 1)
+        : minimum + (maximum - minimum) * clamp((area.mouse-x - knob) / (self.width - 2 * knob), 0, 1);
+    out property <length> hovered-x: area.mouse-x;
+    out property <bool> pressed: area.pressed;
+    callback changed(float);
+    callback released(float);
+    // Half of it lies beyond the ends of the way.
+    property <length> knob: 8px;
+    preferred-height: upright ? 120px : slider.preferred-height;
+    min-height: upright ? 60px : slider.min-height;
+    vertical-stretch: 0;
+    horizontal-stretch: upright ? 0 : 1;
+    min-width: upright ? slider.min-width : 40px;
+
+    slider := Slider {
+        width: 100%;
+        height: 100%;
+        accessible-label: root.name;
+        orientation: root.upright ? vertical : horizontal;
+        enabled: root.enabled;
+        minimum: root.minimum;
+        maximum: root.maximum;
+        value <=> root.value;
+        // (With the keys of a screen reader.)
+        changed(to) => { root.changed(to); }
+        released(to) => { root.released(to); }
+    }
+    area := TouchArea {
+        enabled: root.enabled;
+        pointer-event(event) => {
+            if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
+                root.value = root.hovered-value;
+                root.changed(root.value);
+            } else if (event.button == PointerEventButton.left && event.kind == PointerEventKind.up) {
+                root.released(root.value);
+            }
+        }
+        moved => {
+            if (self.pressed) {
+                root.value = root.hovered-value;
+                root.changed(root.value);
+            }
+        }
+    }
+}

@@ -1,0 +1,167 @@
+//! The panels for the sound and the subtitles, the second subtitles, and the small picture over the slider.
+use super::App;
+use crate::player::{clock, State};
+use crate::preview::{Previews, Wish};
+use crate::sound::{Sound, CHANNELS, MOST, PRESETS};
+use crate::subtitles::SubtitleLook;
+use crate::tracks::Kind;
+use crate::{MainWindow, SoundValues, SubtitleValues, Words};
+use slint::{ComponentHandle, Image, Model};
+
+impl App {
+    // The sound
+
+    /// Shows the sound of this video in its panel. The player gets it with the next `fit_sound`.
+    pub fn show_sound(&self, window: &MainWindow) {
+        let watching = self.watching.borrow();
+        let sound = &watching.sound;
+        let bands = sound.own_bands.unwrap_or(self.settings.borrow().bands);
+        // (Only what is different: a slider that is being moved must not be made anew.)
+        for (at, gain) in bands.into_iter().enumerate() {
+            if self.bands.row_data(at) != Some(gain) {
+                self.bands.set_row_data(at, gain);
+            }
+        }
+        window.set_sound(SoundValues {
+            level: sound.level,
+            channels: CHANNELS.iter().position(|channels| *channels == sound.channels).unwrap_or(0) as i32,
+            own: sound.own_bands.is_some(),
+            preset: PRESETS.iter().position(|preset| *preset == bands).map_or(-1, |at| at as i32),
+        });
+    }
+
+    /// Ten times a second. Every change interrupts the sound for a moment, so it waits until the slider stands still.
+    pub fn fit_sound(&self) {
+        let now = (self.watching.borrow().sound.clone(), self.settings.borrow().bands);
+        if self.sound_before.replace(now.clone()) == now {
+            self.player.set_sound(&now.0, &now.1);
+        }
+    }
+
+    pub fn change_sound(&self, change: impl FnOnce(&mut Sound)) {
+        change(&mut self.watching.borrow_mut().sound);
+        if let Some(window) = self.window.upgrade() {
+            self.show_sound(&window);
+        }
+    }
+
+    /// The equalizer of this video, or the one for all.
+    fn change_bands(&self, change: impl FnOnce(&mut crate::sound::Bands)) {
+        match &mut self.watching.borrow_mut().sound.own_bands {
+            Some(own) => change(own),
+            None => change(&mut self.settings.borrow_mut().bands),
+        }
+        if let Some(window) = self.window.upgrade() {
+            self.show_sound(&window);
+        }
+    }
+
+    pub fn set_band(&self, at: i32, gain: i32) {
+        self.change_bands(|bands| {
+            if let Some(band) = bands.get_mut(at as usize) {
+                *band = gain.clamp(-MOST, MOST);
+            }
+        });
+    }
+
+    pub fn set_preset(&self, number: i32) {
+        if let Some(preset) = PRESETS.get(number as usize) {
+            self.change_bands(|bands| *bands = *preset);
+        }
+    }
+
+    pub fn take_sound(&self, values: &SoundValues) {
+        let all = self.settings.borrow().bands;
+        self.change_sound(|sound| {
+            sound.level = values.level;
+            sound.channels = CHANNELS.get(values.channels as usize).copied().unwrap_or_default();
+            // It begins with the one for all.
+            sound.own_bands = values.own.then(|| sound.own_bands.unwrap_or(all));
+        });
+    }
+
+    pub fn toggle_level(&self, window: &MainWindow) {
+        self.change_sound(|sound| sound.level = !sound.level);
+        window.invoke_show_note(window.global::<Words>().invoke_level(window.get_sound().level));
+    }
+
+    pub fn make_sound_usual(&self) {
+        let sound = self.watching.borrow().sound.for_all();
+        self.settings.borrow_mut().sound = sound;
+        self.settings.borrow().save();
+    }
+
+    // The subtitles
+
+    pub fn show_subtitle_look(&self, window: &MainWindow) {
+        let settings = self.settings.borrow();
+        let look = &settings.subtitle_look;
+        window.set_subtitle_look(SubtitleValues {
+            size: look.size,
+            place: look.place,
+            font: look.font.as_str().into(),
+            colour: look.colour,
+            outline: look.outline,
+            on_box: look.on_box,
+        });
+    }
+
+    pub fn take_subtitle_look(&self, values: &SubtitleValues) {
+        let look = SubtitleLook {
+            size: values.size,
+            place: values.place,
+            font: values.font.as_str().into(),
+            colour: values.colour,
+            outline: values.outline,
+            on_box: values.on_box,
+        };
+        self.player.set_subtitle_look(&look);
+        self.settings.borrow_mut().subtitle_look = look;
+    }
+
+    /// A sentence is heard now, or it is read now. After both the subtitles come in time.
+    pub fn mark(&self, window: &MainWindow, heard: bool) {
+        let state = self.player.state();
+        let words = window.global::<Words>();
+        if state.chosen(Kind::Subtitle).is_none() {
+            window.invoke_show_note(words.invoke_no_subtitles());
+            return;
+        }
+        let later = self.in_time.borrow_mut().mark(heard, state.position);
+        match later {
+            Some(later) => self.delay(window, Kind::Subtitle, Some(later)),
+            None => window.invoke_show_note(words.invoke_marked(heard)),
+        }
+    }
+
+    // The small picture over the slider
+
+    /// The mouse is over this place of the slider; negative: not any more.
+    pub fn preview_at(&self, window: &MainWindow, at: f64) {
+        if at < 0.0 {
+            window.set_has_preview(false);
+            window.set_preview_time("".into());
+            return;
+        }
+        window.set_preview_time(clock(at).into());
+        let state: State = self.player.state();
+        let Some(file) = state.file.clone().filter(|file| !file.contains("://") && !state.is_music()) else {
+            return;
+        };
+        let mut previews = self.previews.borrow_mut();
+        let previews = previews.get_or_insert_with(|| {
+            let weak = self.window.clone();
+            Previews::start(move |picture| {
+                let _ = weak.upgrade_in_event_loop(move |window| {
+                    // (The mouse may be gone already.)
+                    if !window.get_preview_time().is_empty() {
+                        window.set_preview(Image::from_rgba8(picture));
+                        window.set_has_preview(true);
+                    }
+                });
+            })
+        });
+        let number = |name: &str| state.detail(name).parse::<f64>().unwrap_or(0.0);
+        previews.wish(Wish { file, at, shape: number("dwidth") / number("dheight") });
+    }
+}

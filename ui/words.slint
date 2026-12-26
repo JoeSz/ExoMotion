@@ -36,6 +36,49 @@ export global Words {
     pure public function not-saved(reason: string) -> string { return @tr("The list could not be saved: {}", reason); }
     pure public function videos() -> string { return @tr("Videos and music"); }
     pure public function all-files() -> string { return @tr("All files"); }
+    pure public function go-on(time: string) -> string { return @tr("Go on at {}?", time); }
+    pure public function bookmark(time: string, there: bool) -> string {
+        return there ? @tr("Bookmark: {}", time) : @tr("Bookmark taken away: {}", time);
+    }
+    pure public function forgotten() -> string { return @tr("Forgotten."); }
+    pure public function private(on: bool) -> string {
+        return on ? @tr("From now on nothing is remembered.") : @tr("It is remembered again where you were.");
+    }
+    pure public function usual-now() -> string { return @tr("From now on this is how every video begins that has no settings of its own."); }
+    pure public function fit(number: int) -> string {
+        return number == 0 ? @tr("The whole picture")
+            : number == 1 ? @tr("Fill the window, cut off the rest")
+            : number == 2 ? @tr("As wide as the window")
+            : number == 3 ? @tr("As high as the window")
+            : @tr("Original size (1:1)");
+    }
+    pure public function zoom(percent: int) -> string { return @tr("Zoom: {} %", percent); }
+    pure public function bars(what: int) -> string {
+        return what == 0 ? @tr("The black bars are back.")
+            : what == 1 ? @tr("Looking for black bars…")
+            : what == 2 ? @tr("The black bars are cut off.")
+            : what == 3 ? @tr("Black bars are found while the video is played.")
+            : @tr("There are no black bars here.");
+    }
+    pure public function part(step: int, time: string) -> string {
+        return step == 0 ? @tr("The part begins at {}.", time)
+            : step == 1 ? @tr("The part up to {} is repeated.", time)
+            : @tr("The part is not repeated any more.");
+    }
+    pure public function preset(number: int) -> string {
+        return number == 0 ? @tr("Flat")
+            : number == 1 ? @tr("More bass")
+            : number == 2 ? @tr("More treble")
+            : number == 3 ? @tr("Clear speech")
+            : @tr("For a low volume");
+    }
+    pure public function level(on: bool) -> string {
+        return on ? @tr("Quiet and loud parts are brought nearer to each other.") : @tr("Quiet and loud parts as in the file.");
+    }
+    pure public function marked(heard: bool) -> string {
+        return heard ? @tr("Heard. Press the other key when you read it.") : @tr("Read. Press the other key when you hear it.");
+    }
+    pure public function saved(file: string) -> string { return @tr("Saved: {}", file); }
     // The commands of src/keys.rs.
     pure public function command(id: string) -> string {
         return id == "toggle" ? @tr("Play, pause")
@@ -85,6 +128,27 @@ export global Words {
             : id == "add-subtitle" ? @tr("Add a subtitle file…")
             : id == "add-audio" ? @tr("Add a sound file…")
             : id == "settings" ? @tr("Settings…")
+            : id == "sound" ? @tr("Equalizer and channels…")
+            : id == "level" ? @tr("Bring quiet and loud parts nearer to each other")
+            : id == "subtitle-look" ? @tr("Look of the subtitles")
+            : id == "heard-now" ? @tr("Subtitles in time: I hear the sentence now")
+            : id == "read-now" ? @tr("Subtitles in time: I read it now")
+            : id == "part" ? @tr("Repeat a part: beginning, end, off")
+            : id == "bookmark" ? @tr("Set or take away a bookmark")
+            : id == "next-fit" ? @tr("Size: the next one")
+            : id == "black-bars" ? @tr("Cut off black bars")
+            : id == "zoom-in" ? @tr("Zoom: larger")
+            : id == "zoom-out" ? @tr("Zoom: smaller")
+            : id == "zoom-normal" ? @tr("Without zoom")
+            : id == "turn-right" ? @tr("Turn to the right")
+            : id == "turn-left" ? @tr("Turn to the left")
+            : id == "mirror" ? @tr("Left and right swapped")
+            : id == "flip" ? @tr("Upside down")
+            : id == "picture" ? @tr("Brightness and colours…")
+            : id == "save-picture" ? @tr("Save this picture")
+            : id == "show-picture" ? @tr("Save and open in ExoImageViewer")
+            : id == "private" ? @tr("Remember nothing for now")
+            : id == "forget" ? @tr("Forget this video")
             : id == "quit" ? @tr("Quit")
             : id;
     }

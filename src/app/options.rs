@@ -58,6 +58,7 @@ impl App {
         window.set_passthrough(settings.passthrough);
         window.set_encode(settings.encode);
         window.set_one_window(settings.one_window);
+        window.set_go_on(settings.go_on as i32);
         drop(settings);
         self.show_integration(window);
         self.fill_keys(window);
@@ -83,6 +84,8 @@ impl App {
                 app.take_settings(&window);
             }
         });
+        let app = self.clone();
+        window.on_forget_all(move || app.forget(true));
         let (app, weak) = (self.clone(), window.as_weak());
         window.on_new_key(move |id, text, control, shift, alt| {
             let Some(key) = crate::keys::name(&text, control, shift, alt) else { return false };
@@ -142,6 +145,7 @@ impl App {
         new.passthrough = window.get_passthrough();
         new.encode = window.get_encode();
         new.one_window = window.get_one_window();
+        new.go_on = window.get_go_on().into();
         self.settings.replace(new.clone());
         new.save();
         main.set_with_folder(new.with_folder);

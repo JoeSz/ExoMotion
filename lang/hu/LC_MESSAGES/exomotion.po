@@ -434,3 +434,345 @@ msgstr "Legyen ott"
 
 msgid "Take it away"
 msgstr "Vedd ki onnan"
+
+msgid "3D for red and cyan glasses"
+msgstr "3D piros-kék szemüveghez"
+
+msgid "A video that was left in the middle"
+msgstr "Félbehagyott videó"
+
+msgid "As high as the window"
+msgstr "Az ablak magasságára"
+
+msgid "As usual"
+msgstr "Alapra állít"
+
+msgid "As wide as the window"
+msgstr "Az ablak szélességére"
+
+msgid "Ask whether to go on there"
+msgstr "Kérdezze meg, onnan folytassa-e"
+
+msgid "Begin at the beginning"
+msgstr "Induljon elölről"
+
+msgid "Black bars are found while the video is played."
+msgstr "A fekete sávokat lejátszás közben lehet megkeresni."
+
+msgid "Bookmark taken away: {}"
+msgstr "Könyvjelző törölve: {}"
+
+msgid "Bookmark: {}"
+msgstr "Könyvjelző: {}"
+
+msgid "Bookmarks"
+msgstr "Könyvjelzők"
+
+msgid "Brightness"
+msgstr "Fényerő"
+
+msgid "Brightness and colours…"
+msgstr "Fényerő és színek…"
+
+msgid "Contrast"
+msgstr "Kontraszt"
+
+msgid "Cut off black bars"
+msgstr "Fekete sávok levágása"
+
+msgid "Do not repeat the part any more"
+msgstr "Ne ismételje tovább a részt"
+
+msgid "Fill the window, cut off the rest"
+msgstr "Ablak kitöltése, a többi levágása"
+
+msgid "Forget all videos"
+msgstr "Minden videó elfelejtése"
+
+msgid "Forget this video"
+msgstr "Ennek a videónak az elfelejtése"
+
+msgid "Forgotten."
+msgstr "Elfelejtve."
+
+msgid "From now on nothing is remembered."
+msgstr "Mostantól semmit nem jegyez meg."
+
+msgid "From now on this is how every video begins that has no settings of its own."
+msgstr "Mostantól így indul minden videó, amelyiknek nincs saját beállítása."
+
+msgid "From the beginning (Esc)"
+msgstr "Elölről (Esc)"
+
+msgid "Gamma"
+msgstr "Gamma"
+
+msgid "Go on (Enter)"
+msgstr "Folytatás (Enter)"
+
+msgid "Go on at {}?"
+msgstr "Folytatod {}-től?"
+
+msgid "Go on there"
+msgstr "Folytassa onnan"
+
+msgid "Hue"
+msgstr "Árnyalat"
+
+msgid "It is remembered again where you were."
+msgstr "Újra megjegyzi, hol tartottál."
+
+msgid "Larger"
+msgstr "Nagyobb"
+
+msgid "Left and right swapped"
+msgstr "Tükrözés vízszintesen"
+
+msgid "Looking for black bars…"
+msgstr "Fekete sávok keresése…"
+
+msgid "Off"
+msgstr "Ki"
+
+msgid "Original size (1:1)"
+msgstr "Eredeti méret (1:1)"
+
+msgid "Picture"
+msgstr "Kép"
+
+msgid "Remember nothing for now"
+msgstr "Most ne jegyezzen meg semmit"
+
+msgid "Remembered for this video only."
+msgstr "Csak ennél a videónál jegyzi meg."
+
+msgid "Remove the combs of old television recordings"
+msgstr "Régi tévéfelvétel csíkozásának eltüntetése"
+
+msgid "Repeat a part: beginning, end, off"
+msgstr "Rész ismétlése: eleje, vége, ki"
+
+msgid "Repeat a part: from here"
+msgstr "Rész ismétlése: innen"
+
+msgid "Repeat a part: up to here"
+msgstr "Rész ismétlése: idáig"
+
+msgid "Saturation"
+msgstr "Telítettség"
+
+msgid "Save and open in ExoImageViewer"
+msgstr "Mentés és megnyitás az ExoImageViewerben"
+
+msgid "Save this picture"
+msgstr "A látott kép mentése"
+
+msgid "Saved: {}"
+msgstr "Elmentve: {}"
+
+msgid "Set here, or take away"
+msgstr "Legyen itt, vagy töröld"
+
+msgid "Set or take away a bookmark"
+msgstr "Könyvjelző ide, vagy törlése"
+
+msgid "Sharpness"
+msgstr "Élesség"
+
+msgid "Size"
+msgstr "Méret"
+
+msgid "Size: the next one"
+msgstr "Méret: a következő"
+
+msgid "Smaller"
+msgstr "Kisebb"
+
+msgid "Smooth bands in even colours"
+msgstr "Sávosodás elsimítása az egyenletes színekben"
+
+msgid "Swap left and right eye"
+msgstr "A két szem felcserélése"
+
+msgid "The black bars are back."
+msgstr "A fekete sávok újra látszanak."
+
+msgid "The black bars are cut off."
+msgstr "A fekete sávok le vannak vágva."
+
+msgid "The part begins at {}."
+msgstr "A rész eleje: {}."
+
+msgid "The part is not repeated any more."
+msgstr "A rész ismétlése kikapcsolva."
+
+msgid "The part up to {} is repeated."
+msgstr "Eddig ismétli: {}."
+
+msgid "The pictures lie one above the other"
+msgstr "A két kép egymás alatt van"
+
+msgid "The pictures lie side by side"
+msgstr "A két kép egymás mellett van"
+
+msgid "The whole picture"
+msgstr "A teljes kép"
+
+msgid "There are no black bars here."
+msgstr "Itt nincs fekete sáv."
+
+msgid "To the left"
+msgstr "Balra"
+
+msgid "To the right"
+msgstr "Jobbra"
+
+msgid "Turn"
+msgstr "Forgatás"
+
+msgid "Turn to the left"
+msgstr "Forgatás balra"
+
+msgid "Turn to the right"
+msgstr "Forgatás jobbra"
+
+msgid "Upside down"
+msgstr "Tükrözés függőlegesen"
+
+msgid "Usual for all videos"
+msgstr "Legyen ez az alap"
+
+msgid "Without zoom"
+msgstr "Nagyítás nélkül"
+
+msgid "Zoom"
+msgstr "Nagyítás"
+
+msgid "Zoom: larger"
+msgstr "Nagyítás: nagyobb"
+
+msgid "Zoom: smaller"
+msgstr "Nagyítás: kisebb"
+
+msgid "Zoom: {} %"
+msgstr "Nagyítás: {} %"
+
+msgid "Equalizer and channels…"
+msgstr "Hangszín és csatornák…"
+
+msgid "Bring quiet and loud parts nearer to each other"
+msgstr "Halk és hangos részek kiegyenlítése"
+
+msgid "Put them in time by ear"
+msgstr "Igazítás hallás után"
+
+msgid "I hear the sentence now"
+msgstr "Most hallom a mondatot"
+
+msgid "I read it now"
+msgstr "Most olvasom"
+
+msgid "Second subtitles (above)"
+msgstr "Második felirat (felül)"
+
+msgid "Look of the subtitles"
+msgstr "A felirat kinézete"
+
+msgid "Flat"
+msgstr "Semleges"
+
+msgid "More bass"
+msgstr "Több mély"
+
+msgid "More treble"
+msgstr "Több magas"
+
+msgid "Clear speech"
+msgstr "Tiszta beszéd"
+
+msgid "For a low volume"
+msgstr "Halk zenehallgatáshoz"
+
+msgid "Quiet and loud parts are brought nearer to each other."
+msgstr "A halk és hangos részek kiegyenlítése bekapcsolva."
+
+msgid "Quiet and loud parts as in the file."
+msgstr "A halk és hangos részek úgy szólnak, mint a fájlban."
+
+msgid "Heard. Press the other key when you read it."
+msgstr "Megvan a hang. Nyomd meg a másik billentyűt, amikor olvasod."
+
+msgid "Read. Press the other key when you hear it."
+msgstr "Megvan a felirat. Nyomd meg a másik billentyűt, amikor hallod."
+
+msgid "Subtitles in time: I hear the sentence now"
+msgstr "Felirat igazítása: most hallom a mondatot"
+
+msgid "Subtitles in time: I read it now"
+msgstr "Felirat igazítása: most olvasom"
+
+msgid "The sound goes to the amplifier as it is: this counts for other sound only."
+msgstr "A hang változatlanul megy az erősítőre: ez csak más hangnál számít."
+
+msgid "Equalizer"
+msgstr "Hangszín"
+
+msgid "Own"
+msgstr "Saját"
+
+msgid "This equalizer only for this video"
+msgstr "Ez a hangszín csak ennél a videónál"
+
+msgid "Channels"
+msgstr "Csatornák"
+
+msgid "As in the file"
+msgstr "Mint a fájlban"
+
+msgid "Mono"
+msgstr "Mono"
+
+msgid "Only left"
+msgstr "Csak a bal"
+
+msgid "Only right"
+msgstr "Csak a jobb"
+
+msgid "Apart from the equalizer, this is remembered for this video only."
+msgstr "A hangszínen kívül csak ennél a videónál jegyzi meg."
+
+msgid "Place"
+msgstr "Hely"
+
+msgid "Outline"
+msgstr "Körvonal"
+
+msgid "Colour"
+msgstr "Szín"
+
+msgid "White"
+msgstr "Fehér"
+
+msgid "Yellow"
+msgstr "Sárga"
+
+msgid "Light grey"
+msgstr "Világosszürke"
+
+msgid "Green"
+msgstr "Zöld"
+
+msgid "Font"
+msgstr "Betűtípus"
+
+msgid "The usual one"
+msgstr "A szokásos"
+
+msgid "On a dark box"
+msgstr "Sötét háttéren"
+
+msgid "Counts for all videos. Subtitles with a look of their own (.ass) keep it."
+msgstr "Minden videóra érvényes. A saját kinézetű (.ass) felirat megtartja a magáét."
+
+msgid "Left and right exchanged"
+msgstr "Bal és jobb felcserélve"

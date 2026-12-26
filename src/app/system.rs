@@ -18,7 +18,10 @@ impl App {
                 Order::Play => {}
                 Order::Pause => self.player.pause(),
                 Order::Toggle => self.player.toggle(),
-                Order::Stop => self.player.stop(),
+                Order::Stop => {
+                    self.end_watching();
+                    self.player.stop();
+                }
                 Order::Next => self.go_next(false),
                 Order::Previous => self.go_previous(),
                 Order::Jump(seconds) => self.player.jump(seconds),

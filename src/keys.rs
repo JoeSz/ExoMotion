@@ -28,7 +28,7 @@ const fn jump(id: &'static str, usual: &'static [&'static str], seconds: f64) ->
 }
 
 /// In the order of the settings window.
-pub const COMMANDS: [Command; 48] = [
+pub const COMMANDS: [Command; 69] = [
     act("toggle", &["Space"], Act::Toggle),
     act("stop", &["S"], Act::Stop),
     act("next-file", &["N"], Act::NextFile),
@@ -49,6 +49,8 @@ pub const COMMANDS: [Command; 48] = [
     act("frame-back", &["Shift+E"], Act::FrameBack),
     act("next-chapter", &["Shift+N"], Act::NextChapter),
     act("previous-chapter", &["Shift+P"], Act::PreviousChapter),
+    act("part", &["A"], Act::Part),
+    act("bookmark", &["D"], Act::Bookmark),
     act("shuffle", &["R"], Act::Shuffle),
     act("repeat", &["L"], Act::Repeat),
     act("louder", &["Up"], Act::Louder),
@@ -63,6 +65,23 @@ pub const COMMANDS: [Command; 48] = [
     act("subtitle-earlier", &["G"], Act::SubtitleEarlier),
     act("subtitle-later", &["H"], Act::SubtitleLater),
     act("subtitle-in-time", &[], Act::SubtitleInTime),
+    act("next-fit", &["Z"], Act::NextFit),
+    act("black-bars", &["C"], Act::BlackBars),
+    act("zoom-in", &["Ctrl++"], Act::ZoomIn),
+    act("zoom-out", &["Ctrl+-"], Act::ZoomOut),
+    act("zoom-normal", &["Ctrl+0"], Act::ZoomNormal),
+    act("turn-right", &["Ctrl+R"], Act::TurnRight),
+    act("turn-left", &["Ctrl+Shift+R"], Act::TurnLeft),
+    act("mirror", &[], Act::Mirror),
+    act("flip", &[], Act::Flip),
+    act("picture", &["Ctrl+E"], Act::Picture),
+    act("save-picture", &["Shift+S"], Act::SavePicture),
+    act("show-picture", &["Shift+O"], Act::ShowPicture),
+    act("sound", &["Ctrl+Shift+E"], Act::Sound),
+    act("level", &["Shift+L"], Act::Level),
+    act("subtitle-look", &["Ctrl+Alt+E"], Act::SubtitleLook),
+    act("heard-now", &["Shift+H"], Act::HeardNow),
+    act("read-now", &["Shift+J"], Act::ReadNow),
     act("full-screen", &["F", "F11"], Act::FullScreen),
     act("only-video", &["Ctrl+H"], Act::OnlyVideo),
     act("leave", &["Esc"], Act::Leave),
@@ -75,6 +94,8 @@ pub const COMMANDS: [Command; 48] = [
     act("save-list", &["Ctrl+S"], Act::SaveList),
     act("add-subtitle", &[], Act::AddSubtitle),
     act("add-audio", &[], Act::AddAudio),
+    act("private", &[], Act::Private),
+    act("forget", &[], Act::Forget),
     act("settings", &["Ctrl+P"], Act::Settings),
     act("quit", &["Ctrl+Q"], Act::Quit),
 ];

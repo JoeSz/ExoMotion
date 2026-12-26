@@ -1,16 +1,22 @@
 //! Connects the window with the player.
 mod list;
 mod options;
+mod panels;
 mod system;
+mod watching;
 
 use crate::files::{is_one_of, Recent, SOUND, SUBTITLES};
 use crate::info::info;
 use crate::keys::{self, Keys, Wish};
 use crate::media_keys::{MediaKeys, Order};
+use crate::memory::{self, Memory};
 use crate::picture::{self, Area};
 use crate::player::{clock, name, seconds, Player, State, DELAY, LOUDER};
 use crate::playlist::Playlist;
+use crate::preview::Previews;
 use crate::settings::{self, Settings};
+use crate::sound::{Bands, Sound};
+use crate::subtitles::InTime;
 use crate::tracks::Kind;
 use crate::{Act, Entry, MainWindow, SettingsWindow, Words};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
@@ -20,6 +26,7 @@ use std::rc::Rc;
 use std::sync::mpsc::{Receiver, Sender};
 use std::sync::Arc;
 use std::time::Duration;
+use watching::Watching;
 
 struct App {
     window: slint::Weak<MainWindow>,
@@ -43,6 +50,18 @@ struct App {
     by_itself: Cell<bool>,
     /// So many files one after the other could not be played.
     failed: Cell<usize>,
+    /// `None`: its file cannot be opened; then nothing is remembered.
+    memory: Option<Memory>,
+    watching: RefCell<Watching>,
+    /// Nothing is remembered for now.
+    private: Cell<bool>,
+    /// The equalizer in the panel; always the same model, its sliders stay.
+    bands: Rc<VecModel<i32>>,
+    /// The sound as it was wanted a moment ago.
+    sound_before: RefCell<(Sound, Bands)>,
+    in_time: RefCell<InTime>,
+    /// Once the mouse was over the slider.
+    previews: RefCell<Option<Previews>>,
 }
 
 impl App {
@@ -51,7 +70,10 @@ impl App {
         let (player, words) = (&self.player, window.global::<Words>());
         match what {
             Act::Toggle => player.toggle(),
-            Act::Stop => player.stop(),
+            Act::Stop => {
+                self.end_watching();
+                player.stop();
+            }
             Act::Open => self.ask_for_files(&window, false),
             Act::AddFiles => self.ask_for_files(&window, true),
             Act::OpenFolder => self.ask_for_folder(),
@@ -87,7 +109,9 @@ impl App {
             }
             Act::FullScreen => window.set_full(!window.get_full()),
             Act::Leave => {
-                if window.get_info_open() {
+                if window.get_panel() != 0 {
+                    window.set_panel(0);
+                } else if window.get_info_open() {
                     window.set_info_open(false);
                 } else if window.get_full() {
                     window.set_full(false);
@@ -112,11 +136,13 @@ impl App {
                 let _ = slint::quit_event_loop();
             }
             Act::NextAudio => {
+                self.chose_track(Kind::Audio);
                 if let Some(name) = player.next_track(Kind::Audio) {
                     window.invoke_show_note(words.invoke_audio(name.into()));
                 }
             }
             Act::NextSubtitle => {
+                self.chose_track(Kind::Subtitle);
                 let note = match player.next_track(Kind::Subtitle) {
                     Some(name) => words.invoke_subtitle(name.into()),
                     None => words.invoke_no_subtitles(),
@@ -154,6 +180,32 @@ impl App {
             Act::PreviousChapter => player.change_chapter(-1),
             Act::AskTime => window.set_asking_time(player.state().file.is_some()),
             Act::Information => window.set_info_open(!window.get_info_open()),
+            Act::NextFit => self.next_fit(&window),
+            Act::BlackBars => self.toggle_bars(&window, &player.state()),
+            Act::ZoomIn => self.zoom(&window, Some(true)),
+            Act::ZoomOut => self.zoom(&window, Some(false)),
+            Act::ZoomNormal => self.zoom(&window, None),
+            Act::TurnRight => self.change_look(|look| look.turn_by(90)),
+            Act::TurnLeft => self.change_look(|look| look.turn_by(-90)),
+            Act::Mirror => self.change_look(|look| look.mirror = !look.mirror),
+            Act::Flip => self.change_look(|look| look.flip = !look.flip),
+            Act::SwapEyes => self.change_look(|look| look.swap_eyes = !look.swap_eyes),
+            Act::Picture => toggle_panel(&window, 1),
+            Act::Sound => toggle_panel(&window, 2),
+            Act::SubtitleLook => toggle_panel(&window, 3),
+            Act::Level => self.toggle_level(&window),
+            Act::HeardNow => self.mark(&window, true),
+            Act::ReadNow => self.mark(&window, false),
+            Act::SavePicture => self.save_picture(&window, &player.state(), false),
+            Act::ShowPicture => self.save_picture(&window, &player.state(), true),
+            Act::Part => self.step_loop(&window, &player.state()),
+            Act::Bookmark => self.toggle_bookmark(&window),
+            Act::Private => {
+                self.private.set(!self.private.get());
+                window.set_private(self.private.get());
+                window.invoke_show_note(words.invoke_private(self.private.get()));
+            }
+            Act::Forget => self.forget(false),
         }
         self.refresh();
     }
@@ -198,6 +250,7 @@ impl App {
         let app = self.clone();
         later(async move {
             if let Some(file) = dialog.pick_file().await {
+                app.chose_track(kind);
                 app.player.add(kind, &file.path().to_string_lossy());
             }
         });
@@ -208,6 +261,7 @@ impl App {
         let (subtitles, others): (Vec<String>, Vec<String>) =
             files.into_iter().partition(|file| is_one_of(file, &SUBTITLES));
         if others.is_empty() && self.player.state().file.is_some() {
+            self.chose_track(Kind::Subtitle);
             subtitles.iter().for_each(|file| self.player.add(Kind::Subtitle, file));
         } else if add {
             self.add_to_list(others);
@@ -236,6 +290,10 @@ impl App {
             (true, false) => clock(position).into(),
             (true, true) => format!("{} / {}", clock(position), clock(state.duration)).into(),
         });
+        let set = |name: &str| !matches!(state.detail(name), "" | "no");
+        window.set_part(i32::from(set("ab-loop-a")) + i32::from(set("ab-loop-b")));
+        self.watch(&window, &state);
+        self.fit_sound();
         let normal = (state.speed - 1.0).abs() < 0.001;
         window.set_speed(if normal { SharedString::new() } else { format!("{}×", state.speed).into() });
         window.set_file_name(state.file.as_deref().map(name).unwrap_or_default().into());
@@ -259,12 +317,20 @@ impl App {
                 let entry = |track: &crate::tracks::Track| Entry {
                     name: track.name().into(),
                     id: track.id.to_string().into(),
-                    chosen: track.selected,
+                    chosen: track.is_main(),
                 };
                 entries(tracks.map(entry).collect())
             };
             window.set_audio_tracks(of(Kind::Audio));
             window.set_subtitle_tracks(of(Kind::Subtitle));
+            let subtitles = state.tracks.iter().filter(|track| track.is(Kind::Subtitle));
+            let second = |track: &crate::tracks::Track| Entry {
+                name: track.name().into(),
+                id: track.id.to_string().into(),
+                chosen: track.is_second(),
+            };
+            window.set_second_subtitles(entries(subtitles.map(second).collect()));
+            window.set_has_second(state.tracks.iter().any(crate::tracks::Track::is_second));
             window.set_has_subtitle(state.chosen(Kind::Subtitle).is_some());
         }
         if (&old.outputs, &old.output) != (&state.outputs, &state.output) {
@@ -330,6 +396,11 @@ impl App {
     }
 }
 
+/// Only one of the panels is open.
+fn toggle_panel(window: &MainWindow, number: i32) {
+    window.set_panel(if window.get_panel() == number { 0 } else { number });
+}
+
 /// Something that waits for an answer of the user, such as a file dialog; the window goes on meanwhile.
 fn later(what: impl std::future::Future<Output = ()> + 'static) {
     if let Err(err) = slint::spawn_local(what) {
@@ -376,6 +447,19 @@ pub fn run(
         looking: RefCell::default(),
         by_itself: Cell::default(),
         failed: Cell::default(),
+        memory: match Memory::open(memory::place().as_deref()) {
+            Ok(memory) => Some(memory),
+            Err(err) => {
+                eprintln!("exomotion: memory: {err}");
+                None
+            }
+        },
+        watching: RefCell::default(),
+        private: Cell::default(),
+        bands: Rc::new(VecModel::from(Bands::default().to_vec())),
+        sound_before: RefCell::default(),
+        in_time: RefCell::default(),
+        previews: RefCell::default(),
     });
     {
         let settings = app.settings.borrow();
@@ -385,6 +469,10 @@ pub fn run(
         window.set_with_folder(settings.with_folder);
         window.set_list_open(settings.list_open);
     }
+    window.set_bands(app.bands.clone().into());
+    app.watching.borrow_mut().sound = app.settings.borrow().sound.clone();
+    app.show_sound(&window);
+    app.show_subtitle_look(&window);
     app.show_list();
     app.show_recent();
     app.open(files);
@@ -438,9 +526,69 @@ pub fn run(
     let on = app.clone();
     window.on_open_recent(move |file| on.open(vec![file.to_string()]));
     let on = app.clone();
-    window.on_pick_audio(move |id| on.player.set_track(Kind::Audio, &id));
+    window.on_pick_audio(move |id| {
+        on.chose_track(Kind::Audio);
+        on.player.set_track(Kind::Audio, &id);
+    });
     let on = app.clone();
-    window.on_pick_subtitle(move |id| on.player.set_track(Kind::Subtitle, &id));
+    window.on_pick_subtitle(move |id| {
+        on.chose_track(Kind::Subtitle);
+        on.player.set_track(Kind::Subtitle, &id);
+    });
+    let on = app.clone();
+    window.on_answer(move |go_on| on.answer(go_on));
+    let on = app.clone();
+    window.on_pick_bookmark(move |time| on.player.go_to(time.parse().unwrap_or_default()));
+    let on = app.clone();
+    window.on_pick_look(move |id| on.pick_look(&id));
+    let on = app.clone();
+    window.on_pan(move |x, y| on.pan(f64::from(x), f64::from(y)));
+    let (on, weak) = (app.clone(), window.as_weak());
+    window.on_look_changed(move || {
+        if let Some(window) = weak.upgrade() {
+            on.take_look(&window.get_look());
+        }
+    });
+    let on = app.clone();
+    window.on_pick_second(move |id| on.pick_second(&id));
+    let (on, weak) = (app.clone(), window.as_weak());
+    window.on_preview_at(move |at| {
+        if let Some(window) = weak.upgrade() {
+            on.preview_at(&window, f64::from(at));
+        }
+    });
+    let (on, weak) = (app.clone(), window.as_weak());
+    window.on_sound_changed(move || {
+        if let Some(window) = weak.upgrade() {
+            on.take_sound(&window.get_sound());
+        }
+    });
+    let on = app.clone();
+    window.on_set_band(move |at, gain| on.set_band(at, gain));
+    let on = app.clone();
+    window.on_set_preset(move |number| on.set_preset(number));
+    let (on, weak) = (app.clone(), window.as_weak());
+    window.on_sound_for_all(move || {
+        on.make_sound_usual();
+        if let Some(window) = weak.upgrade() {
+            window.invoke_show_note(window.global::<Words>().invoke_usual_now());
+        }
+    });
+    let (on, weak) = (app.clone(), window.as_weak());
+    window.on_subtitle_look_changed(move || {
+        if let Some(window) = weak.upgrade() {
+            on.take_subtitle_look(&window.get_subtitle_look());
+        }
+    });
+    let on = app.clone();
+    window.on_usual_look(move || on.usual_look());
+    let (on, weak) = (app.clone(), window.as_weak());
+    window.on_look_for_all(move || {
+        on.make_look_usual();
+        if let Some(window) = weak.upgrade() {
+            window.invoke_show_note(window.global::<Words>().invoke_usual_now());
+        }
+    });
     let on = app.clone();
     window.on_pick_output(move |id| {
         on.settings.borrow_mut().audio_device = if id == "auto" { String::new() } else { id.to_string() };
@@ -477,6 +625,7 @@ pub fn run(
         }
     });
     let ended = slint::run_event_loop();
+    app.end_watching();
     // First what matters: the rest is only tidying up.
     let mut settings = app.settings.borrow().clone();
     settings.only_video = window.get_only_video();

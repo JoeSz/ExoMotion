@@ -47,7 +47,10 @@ impl App {
         if let Some(folder) = Path::new(file).parent().filter(|_| !file.contains("://")) {
             self.folder.replace(Some(folder.to_path_buf()));
         }
-        self.recent.borrow_mut().add(file);
+        if !self.private.get() {
+            self.recent.borrow_mut().add(file);
+        }
+        self.begin_watching(file, by_itself);
         self.player.open(file);
         self.show_list();
         self.show_recent();

@@ -1,6 +1,8 @@
 //! What is played and how: the state for the window, and the orders for mpv.
 use crate::mpv::{Event, Mpv};
 use crate::settings::{self, Settings};
+use crate::sound::{Bands, Sound};
+use crate::subtitles::SubtitleLook;
 use crate::tracks::{first_subtitle, list, Chapter, Kind, Output, Track};
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -12,8 +14,8 @@ pub const LOUDEST: f64 = 200.0;
 pub const LOUDER: f64 = 5.0;
 /// One step of the keys for sound or subtitles that come too early or too late, in seconds.
 pub const DELAY: f64 = 0.05;
-/// What "File information" tells, by the names of mpv.
-const DETAILS: [&str; 20] = [
+/// What "File information" tells and what the look of the picture needs, by the names of mpv.
+const DETAILS: [&str; 24] = [
     "metadata/by-key/title",
     "metadata/by-key/artist",
     "metadata/by-key/album",
@@ -34,7 +36,13 @@ const DETAILS: [&str; 20] = [
     "audio-bitrate",
     "audio-out-params/format",
     "frame-drop-count",
+    "dwidth",
+    "dheight",
+    "ab-loop-a",
+    "ab-loop-b",
 ];
+/// What was found about black bars. mpv only tells it when it is asked (`Mpv::ask`).
+pub const BARS: &str = "vf-metadata/exo-crop";
 const SPEEDS: [f64; 11] = [0.25, 0.5, 0.67, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 2.0, 4.0];
 
 #[derive(Clone, Debug, PartialEq)]
@@ -54,6 +62,8 @@ pub struct State {
     pub error: Option<String>,
     /// So many files could not be played until now.
     pub failures: usize,
+    /// So many files were opened until now.
+    pub loads: usize,
     pub tracks: Vec<Track>,
     pub chapters: Vec<Chapter>,
     /// The one that is played now.
@@ -81,6 +91,7 @@ impl Default for State {
             speed: 1.0,
             error: None,
             failures: 0,
+            loads: 0,
             tracks: Vec::new(),
             chapters: Vec::new(),
             chapter: None,
@@ -114,7 +125,7 @@ impl State {
     }
 
     pub fn chosen(&self, kind: Kind) -> Option<&Track> {
-        self.tracks.iter().find(|track| track.is(kind) && track.selected)
+        self.tracks.iter().find(|track| track.is(kind) && track.is_main())
     }
 
     /// Takes over what mpv tells.
@@ -137,7 +148,7 @@ impl State {
                 "chapter" => self.chapter = value.and_then(|value| value.parse().ok()),
                 "audio-device-list" => self.outputs = list(value.as_deref()),
                 "audio-device" => self.output = value.unwrap_or_default(),
-                name if DETAILS.contains(&name) => {
+                name if DETAILS.contains(&name) || name == BARS => {
                     match value {
                         Some(value) => self.details.insert(name.into(), value),
                         None => self.details.remove(name),
@@ -162,6 +173,7 @@ impl State {
                 _ => {}
             },
             Event::Started => self.error = None,
+            Event::Loaded => self.loads += 1,
             Event::Failed(reason) => {
                 self.error = Some(reason);
                 self.failures += 1;
@@ -199,13 +211,16 @@ impl Dragging {
     }
 }
 
-/// The sound for an amplifier with an optical or coaxial cable.
+/// What is done with the sound, also for an amplifier with an optical or coaxial cable.
 #[derive(Default)]
 struct Amplifier {
     passthrough: bool,
     encode: bool,
-    /// The encoder is at work. (It cannot take sound that is Dolby Digital or DTS already.)
-    encoding: bool,
+    sound: Sound,
+    /// The equalizer for all videos.
+    bands: Bands,
+    /// What mpv has been told.
+    filters: String,
 }
 
 /// Who chooses the subtitles of this file.
@@ -240,8 +255,16 @@ impl Player {
     pub fn start(settings: &Settings, language: String) -> Result<Arc<Player>, String> {
         let volume = settings.volume.clamp(0.0, LOUDEST).to_string();
         let loudest = LOUDEST.to_string();
-        // With both, the first track has to be known: see `fit_encoder`.
+        // With both, the first track has to be known: see `fit_sound`.
         let encoding = settings.encode && !settings.passthrough;
+        let filters = if settings.passthrough {
+            String::new()
+        } else {
+            settings.sound.filters(&settings.bands, encoding)
+        };
+        let subtitles = settings.subtitle_look.options();
+        // (For trials: "name=value name=value".)
+        let extra = std::env::var("EXOMOTION_MPV_OPTIONS").unwrap_or_default();
         let log = std::env::var("EXOMOTION_MPV_LOG").unwrap_or_default();
         let mut options = vec![
             // The own settings of the user for mpv are for his mpv.
@@ -280,8 +303,10 @@ impl Player {
             ),
             ("sid", "no"),
             ("audio-spdif", spdif(settings.passthrough)),
-            ("af", encoder(encoding)),
+            ("af", filters.as_str()),
         ];
+        options.extend(subtitles.iter().map(|(name, value)| (*name, value.as_str())));
+        options.extend(extra.split_whitespace().filter_map(|option| option.split_once('=')));
         if !settings.audio_device.is_empty() {
             options.push(("audio-device", &settings.audio_device));
         }
@@ -304,7 +329,9 @@ impl Player {
             amplifier: Mutex::new(Amplifier {
                 passthrough: settings.passthrough,
                 encode: settings.encode,
-                encoding,
+                sound: settings.sound.clone(),
+                bands: settings.bands,
+                filters: filters.clone(),
             }),
             rule: Mutex::new((settings.subtitles, language)),
             last: Mutex::default(),
@@ -331,7 +358,7 @@ impl Player {
                     match what.as_str() {
                         "track-list" => {
                             listening.choose_subtitles();
-                            listening.fit_encoder();
+                            listening.fit_sound();
                         }
                         "audio-device-list" | "audio-device" => listening.find_output(),
                         _ => {}
@@ -367,8 +394,8 @@ impl Player {
             return;
         }
         self.mpv.set("pause", "no");
-        // These four belong to one file, not to the next one.
-        let own = "sid=no,aid=auto,audio-delay=0,sub-delay=0";
+        // These belong to one file, not to the next one.
+        let own = "sid=no,secondary-sid=no,aid=auto,audio-delay=0,sub-delay=0,ab-loop-a=no,ab-loop-b=no";
         self.mpv.command(&["loadfile", file, "replace", "-1", own]);
     }
 
@@ -418,17 +445,44 @@ impl Player {
     }
 
     /// What the settings and the sound track ask of the sound for the amplifier.
-    fn fit_encoder(&self) {
+    fn fit_sound(&self) {
         let state = self.state();
         // (No sound track is chosen yet: wait for it.)
         let Some(track) = state.chosen(Kind::Audio) else { return };
         let ready = track.is_for_amplifier();
         let mut amplifier = lock(&self.amplifier);
-        let wanted = amplifier.encode && !(amplifier.passthrough && ready);
-        if amplifier.encoding != wanted {
-            amplifier.encoding = wanted;
-            self.mpv.set("af", encoder(wanted));
+        // What goes to the amplifier as it is cannot be changed on its way.
+        let wanted = if amplifier.passthrough && ready {
+            String::new()
+        } else {
+            amplifier.sound.filters(&amplifier.bands, amplifier.encode)
+        };
+        if amplifier.filters != wanted {
+            self.mpv.set("af", &wanted);
+            amplifier.filters = wanted;
         }
+    }
+
+    pub fn set_sound(&self, sound: &Sound, bands: &Bands) {
+        let mut amplifier = lock(&self.amplifier);
+        if amplifier.sound == *sound && amplifier.bands == *bands {
+            return;
+        }
+        (amplifier.sound, amplifier.bands) = (sound.clone(), *bands);
+        drop(amplifier);
+        self.fit_sound();
+    }
+
+    pub fn set_subtitle_look(&self, look: &SubtitleLook) {
+        for (name, value) in look.options() {
+            self.mpv.set(name, &value);
+        }
+    }
+
+    /// Subtitles in a second language, at the upper edge. `id`: the number of a track, or "no".
+    pub fn set_second_subtitle(&self, id: &str) {
+        self.mpv.set("secondary-sid", id);
+        self.mpv.set("secondary-sub-visibility", "yes");
     }
 
     /// The device of the settings is not there today (switched off, unplugged): then the one of the system, not silence.
@@ -457,7 +511,7 @@ impl Player {
     pub fn next_track(&self, kind: Kind) -> Option<String> {
         let state = self.state();
         let tracks: Vec<&Track> = state.tracks.iter().filter(|track| track.is(kind)).collect();
-        let next = match tracks.iter().position(|track| track.selected) {
+        let next = match tracks.iter().position(|track| track.is_main()) {
             Some(now) if now + 1 < tracks.len() => Some(tracks[now + 1]),
             Some(_) if kind == Kind::Subtitle => None,
             _ => tracks.first().copied(),
@@ -499,7 +553,7 @@ impl Player {
     pub fn set_passthrough(&self, on: bool) {
         lock(&self.amplifier).passthrough = on;
         self.mpv.set("audio-spdif", spdif(on));
-        self.fit_encoder();
+        self.fit_sound();
         let now = self.state().chosen(Kind::Audio).map(|track| track.id.to_string());
         if let Some(now) = now {
             self.mpv.set("aid", "no");
@@ -509,7 +563,7 @@ impl Player {
 
     pub fn set_encode(&self, on: bool) {
         lock(&self.amplifier).encode = on;
-        self.fit_encoder();
+        self.fit_sound();
     }
 
     /// One picture on or back; the video stands still then.
@@ -523,6 +577,10 @@ impl Player {
 
     pub fn set_chapter(&self, number: usize) {
         self.mpv.set("chapter", &number.to_string());
+    }
+
+    pub fn play(&self) {
+        self.mpv.set("pause", "no");
     }
 
     pub fn pause(&self) {
@@ -592,15 +650,6 @@ impl Player {
 fn spdif(on: bool) -> &'static str {
     if on {
         "ac3,dts"
-    } else {
-        ""
-    }
-}
-
-/// Sound with more than two channels as Dolby Digital: an optical cable has room for no more than two unpacked ones.
-fn encoder(on: bool) -> &'static str {
-    if on {
-        "lavcac3enc"
     } else {
         ""
     }
@@ -732,5 +781,7 @@ mod tests {
         // "Stop"
         state.take(Event::Text("path".into(), None));
         assert_eq!(state, State { failures: 1, ..State::default() });
+        state.take(Event::Loaded);
+        assert_eq!(state.loads, 1);
     }
 }

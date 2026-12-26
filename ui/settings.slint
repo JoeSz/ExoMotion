@@ -49,6 +49,8 @@ export component SettingsWindow inherits Window {
     in-out property <bool> passthrough;
     in-out property <bool> encode;
     in-out property <bool> one-window;
+    in-out property <int> go-on;
+    callback forget-all;
     in property <bool> can-integrate;
     in property <bool> integrated;
     // The menu entry is for a program at this place.
@@ -123,6 +125,17 @@ export component SettingsWindow inherits Window {
                         spacing: 10px;
                         alignment: start;
                         CheckBox { text: @tr("Take the rest of the folder into the list"); checked <=> root.with-folder; toggled => { root.changed-something(); } }
+                        Label { text: @tr("A video that was left in the middle"); }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            ComboBox {
+                                horizontal-stretch: 1;
+                                model: [@tr("Ask whether to go on there"), @tr("Go on there"), @tr("Begin at the beginning")];
+                                current-index <=> root.go-on;
+                                selected => { root.changed-something(); }
+                            }
+                            Button { text: @tr("Forget all videos"); clicked => { root.forget-all(); } }
+                        }
                         Label { text: @tr("Subtitles that begin by themselves"); }
                         ComboBox {
                             model: [@tr("From a file beside the video"), @tr("Also those marked in the video"), @tr("Never")];

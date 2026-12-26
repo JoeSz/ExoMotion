@@ -26,6 +26,14 @@ All of them can be changed in the settings (Ctrl+P); language, colours, the icon
 | Shift+N, Shift+P | next, previous chapter |
 | Ctrl+T, Ctrl+I | go to a time, file information |
 | [ ] = | slower, faster, normal speed |
+| A, D | repeat a part (beginning, end, off); bookmark |
+| Z, C | size of the picture: the next one; cut off black bars |
+| Ctrl + wheel, Ctrl++, Ctrl+-, Ctrl+0 | zoom; dragging moves the picture |
+| Ctrl+R, Ctrl+Shift+R, Ctrl+E | turn; brightness and colours |
+| Ctrl+Shift+E, Shift+L | equalizer and channels; bring quiet and loud parts nearer to each other |
+| Ctrl+Alt+E | look of the subtitles |
+| Shift+H, Shift+J | subtitles in time by ear: "I hear the sentence now", "I read it now" |
+| Shift+S, Shift+O | save this picture; and open it in ExoImageViewer |
 | F, F11, double click | full screen |
 | Ctrl+H | only the video |
 | Ctrl+O, Ctrl+F, Ctrl+Q | open files, open a folder, quit |
@@ -54,10 +62,27 @@ Rust 1.88 or later. `cargo build --release`
 - The list at the right side: double click plays, dragging moves, the search field finds. Lists are opened and saved as m3u.
 - Music shows its cover, title and artist.
 
+## Where was I
+
+- A video that was left in the middle asks whether to go on there (**Settings → Playback**: ask, go on, or begin at the beginning).
+- It is known by its content, so also under another name or in another folder. Its sound track, subtitles, picture settings and bookmarks are
+  remembered, too, for every video and without a limit. Everything stays on this computer (`memory.db` beside the settings).
+- **File → Remember nothing for now**, **Forget this video**, and "Forget all videos" in the settings.
+
+## Picture
+
+- Menu **Video**: size (whole picture, fill, width, height, 1:1), zoom, turning and mirroring, brightness and colours, sharpness, red-cyan 3D.
+- Nothing is ever cut off by itself: filling the window and cutting off black bars only happen when you ask for it.
+- The mouse over the slider shows a small picture of that place.
+- All of it counts for this video only; "Usual for all videos" makes it the beginning for the others.
+
 ## Subtitles and sound
 
 - A subtitle file beside the video (also in a folder `subs` or `subtitles`) is shown by itself, first the one in the language of the
   window. Subtitles inside the video are off until you choose them. Files can also be dropped on the video.
+- **Subtitles → Look of the subtitles**: size, place, font, colour, a dark box. A second language can be shown at the upper edge.
+- **Audio → Equalizer and channels**: the equalizer counts for all videos, or only for this one; quiet and loud parts can be brought nearer to
+  each other, for this video or for all.
 - With an amplifier on an optical cable or HDMI: menu **Audio → Amplifier**. Dolby Digital and DTS are handed over as they are; volume and
   speed are then set at the amplifier.
 

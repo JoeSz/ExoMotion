@@ -1,6 +1,7 @@
 // The slider and the buttons: below the picture in the normal mode, over it in the mode "Only the video".
-import { Palette, Slider } from "std-widgets.slint";
+import { Palette } from "std-widgets.slint";
 import { IconButton } from "icon_button.slint";
+import { JumpSlider } from "jump_slider.slint";
 
 export enum Act {
     toggle, stop, open, back, forward, louder, quieter, mute, faster, slower, normal-speed, only-video, full-screen, leave, quit,
@@ -8,7 +9,9 @@ export enum Act {
     next-subtitle, toggle-subtitles, subtitle-earlier, subtitle-later, subtitle-in-time, add-subtitle,
     frame-forward, frame-back, next-chapter, previous-chapter, ask-time, information,
     next-file, previous-file, add-files, open-folder, save-list, clear-list, clear-recent, with-folder, shuffle, repeat, show-list,
-    boss, settings
+    boss, settings,
+    next-fit, black-bars, zoom-in, zoom-out, zoom-normal, turn-right, turn-left, mirror, flip, swap-eyes, picture, save-picture, show-picture,
+    part, bookmark, private, forget, sound, level, subtitle-look, heard-now, read-now
 }
 
 export component Controls inherits Rectangle {
@@ -27,6 +30,9 @@ export component Controls inherits Rectangle {
     in property <string> speed;
     // The slider is in the hand of the user: nobody else moves it.
     out property <bool> dragging: false;
+    // Where the mouse is over the slider: this place of the file (negative: nowhere), and from the left edge.
+    out property <float> hovered: place.hovered ? place.hovered-value : -1;
+    out property <length> hovered-x: place.absolute-position.x - root.absolute-position.x + place.hovered-x;
     callback act(Act);
     callback drag(float);
     callback go-to(float);
@@ -42,10 +48,9 @@ export component Controls inherits Rectangle {
         HorizontalLayout {
             spacing: 10px;
 
-            Slider {
-                accessible-label: @tr("Position");
+            place := JumpSlider {
+                name: @tr("Position");
                 enabled: root.loaded && root.duration > 0;
-                minimum: 0;
                 maximum: max(1, root.duration);
                 value <=> root.position;
                 changed(to) => { root.dragging = true; root.drag(to); }
@@ -76,11 +81,10 @@ export component Controls inherits Rectangle {
                 icon: root.muted ? @image-url("icons/muted.svg") : @image-url("icons/volume.svg");
                 clicked => { root.act(Act.mute); }
             }
-            Slider {
-                accessible-label: @tr("Volume");
+            JumpSlider {
+                name: @tr("Volume");
                 enabled: !root.untouched;
                 width: 120px;
-                minimum: 0;
                 maximum: 200;
                 value <=> root.volume;
                 changed(to) => { root.set-volume(to); }

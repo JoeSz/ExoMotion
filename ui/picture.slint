@@ -1,0 +1,65 @@
+// The panel with the sliders for the picture.
+import { Button, CheckBox, Palette } from "std-widgets.slint";
+import { IconButton } from "icon_button.slint";
+import { JumpSlider } from "jump_slider.slint";
+
+export struct LookValues {
+    fit: int, eyes: int, swap-eyes: bool, mirror: bool, flip: bool, without-bars: bool, zoomed: bool,
+    brightness: int, contrast: int, saturation: int, gamma: int, hue: int, sharpness: int, smooth-bands: bool, deinterlace: bool
+}
+
+export component Row inherits HorizontalLayout {
+    in property <string> name;
+    in property <int> value;
+    in property <int> least: -100;
+    in property <int> most: 100;
+    callback moved(int);
+    spacing: 8px;
+    Text { width: 86px; text: root.name; color: Palette.foreground; vertical-alignment: center; overflow: elide; }
+    slider := JumpSlider {
+        name: root.name;
+        minimum: root.least;
+        maximum: root.most;
+        changed(to) => { root.moved(round(to)); }
+    }
+    Text { width: 34px; text: root.value; color: Palette.foreground; vertical-alignment: center; horizontal-alignment: right; }
+    // (No binding: the slider ends it with the first touch.)
+    init => { slider.value = root.value; }
+    changed value => { if (round(slider.value) != root.value) { slider.value = root.value; } }
+}
+
+export component PicturePanel inherits Rectangle {
+    in-out property <LookValues> look;
+    callback look-changed;
+    callback usual;
+    callback for-all;
+    callback done;
+    width: 360px;
+    height: rows.preferred-height;
+    border-radius: 8px;
+    background: Palette.background.with-alpha(0.93);
+    TouchArea { }
+
+    rows := VerticalLayout {
+        padding: 12px;
+        spacing: 4px;
+        HorizontalLayout {
+            Text { horizontal-stretch: 1; text: @tr("Picture"); color: Palette.foreground; font-weight: 600; vertical-alignment: center; }
+            IconButton { name: @tr("Close"); icon: @image-url("icons/cross.svg"); clicked => { root.done(); } }
+        }
+        Row { name: @tr("Brightness"); value: root.look.brightness; moved(to) => { root.look.brightness = to; root.look-changed(); } }
+        Row { name: @tr("Contrast"); value: root.look.contrast; moved(to) => { root.look.contrast = to; root.look-changed(); } }
+        Row { name: @tr("Saturation"); value: root.look.saturation; moved(to) => { root.look.saturation = to; root.look-changed(); } }
+        Row { name: @tr("Gamma"); value: root.look.gamma; moved(to) => { root.look.gamma = to; root.look-changed(); } }
+        Row { name: @tr("Hue"); value: root.look.hue; moved(to) => { root.look.hue = to; root.look-changed(); } }
+        Row { name: @tr("Sharpness"); least: 0; value: root.look.sharpness; moved(to) => { root.look.sharpness = to; root.look-changed(); } }
+        CheckBox { text: @tr("Smooth bands in even colours"); checked: root.look.smooth-bands; toggled => { root.look.smooth-bands = self.checked; root.look-changed(); } }
+        CheckBox { text: @tr("Remove the combs of old television recordings"); checked: root.look.deinterlace; toggled => { root.look.deinterlace = self.checked; root.look-changed(); } }
+        Text { text: @tr("Remembered for this video only."); color: Palette.foreground.with-alpha(0.65); font-size: 12px; wrap: word-wrap; }
+        HorizontalLayout {
+            spacing: 6px;
+            Button { text: @tr("As usual"); clicked => { root.usual(); } }
+            Button { text: @tr("Usual for all videos"); clicked => { root.for-all(); } }
+        }
+    }
+}

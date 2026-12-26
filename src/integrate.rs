@@ -180,6 +180,28 @@ fn quote(text: &str) -> String {
     format!("\"{escaped}\"")
 }
 
+/// Shows a picture: in ExoImageViewer when it is in the menu of this user, otherwise in the usual program for pictures.
+pub fn show_picture(file: &Path) {
+    #[cfg(windows)]
+    let (viewer, usual) = (windows_impl::viewer(), "explorer.exe");
+    #[cfg(not(windows))]
+    let (viewer, usual) = (
+        viewer_in(&data_home().unwrap_or_default()),
+        if cfg!(target_os = "macos") { "open" } else { "xdg-open" },
+    );
+    let program = viewer.filter(|viewer| viewer.is_file()).unwrap_or_else(|| usual.into());
+    if let Err(err) = std::process::Command::new(&program).arg(file).spawn() {
+        eprintln!("exomotion: {}: {err}", program.display());
+    }
+}
+
+/// ExoImageViewer as its own menu entry names it.
+fn viewer_in(data_home: &Path) -> Option<PathBuf> {
+    let text = fs::read_to_string(data_home.join("applications/exoimageviewer.desktop")).ok()?;
+    let program = text.lines().find_map(|line| line.strip_prefix("TryExec="))?;
+    Some(program.trim().replace("\\\\", "\\").into())
+}
+
 /// Tells the menus about the change (best effort: the tools may be missing, the files still work).
 fn refresh_menus(data_home: &Path) {
     let _ = std::process::Command::new("update-desktop-database")
@@ -313,6 +335,12 @@ mod windows_impl {
         unsafe {
             SHChangeNotify(SHCNE_ASSOCCHANGED as i32, SHCNF_IDLIST, std::ptr::null(), std::ptr::null())
         };
+    }
+
+    /// ExoImageViewer, if it is registered for this user.
+    pub fn viewer() -> Option<PathBuf> {
+        let command = get("ExoImageViewer.Image\\shell\\open\\command")?;
+        command.trim_start_matches('"').split('"').next().map(PathBuf::from)
     }
 
     pub fn state(exe: &Path) -> IntegrationState {

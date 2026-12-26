@@ -1,5 +1,8 @@
 //! What the program remembers: `settings.toml` in the folder for settings of the user.
+use crate::look::Look;
 use crate::playlist::Repeat;
+use crate::sound::{Bands, Sound};
+use crate::subtitles::SubtitleLook;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -39,6 +42,26 @@ impl From<i32> for Subtitles {
     }
 }
 
+/// A video was left in the middle: what happens when it is opened again. (The owner, 2026-12-26: it asks.)
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum GoOn {
+    #[default]
+    Ask,
+    ByItself,
+    Never,
+}
+
+impl From<i32> for GoOn {
+    fn from(number: i32) -> GoOn {
+        match number {
+            1 => GoOn::ByItself,
+            2 => GoOn::Never,
+            _ => GoOn::Ask,
+        }
+    }
+}
+
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(default)]
 pub struct Settings {
@@ -65,7 +88,15 @@ pub struct Settings {
     pub subtitles: Subtitles,
     /// A second start hands its files to the window that is there.
     pub one_window: bool,
-    /// The keys that are not the usual ones. (The last one: in the file it is a table of its own.)
+    pub go_on: GoOn,
+    /// The equalizer for all videos.
+    pub bands: Bands,
+    /// The sound of a video without settings of its own.
+    pub sound: Sound,
+    pub subtitle_look: SubtitleLook,
+    /// How a video without a look of its own is shown. (This and the keys are the last ones: tables of their own in the file.)
+    pub look: Look,
+    /// The keys that are not the usual ones.
     pub keys: BTreeMap<String, Vec<String>>,
 }
 
@@ -86,6 +117,11 @@ impl Default for Settings {
             icon: ICONS[0].into(),
             subtitles: Subtitles::Beside,
             one_window: true,
+            go_on: GoOn::Ask,
+            bands: Bands::default(),
+            sound: Sound::default(),
+            subtitle_look: SubtitleLook::default(),
+            look: Look::default(),
             keys: BTreeMap::new(),
         }
     }
@@ -150,6 +186,7 @@ mod tests {
         assert_eq!(settings, Settings { volume: 130.0, ..Settings::default() });
         let text = toml::to_string(&settings).unwrap();
         assert_eq!(toml::from_str::<Settings>(&text).unwrap(), settings);
+        assert!(text.contains("go_on = \"ask\"") && text.contains("[look]"), "{text}");
         let old = Settings { icon: "gone".into(), subtitles: 1.into(), ..settings };
         assert_eq!((old.icon_number(), old.subtitles), (0, Subtitles::Marked));
     }

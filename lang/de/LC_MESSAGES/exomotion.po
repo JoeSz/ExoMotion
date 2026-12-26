@@ -434,3 +434,345 @@ msgstr "Dort eintragen"
 
 msgid "Take it away"
 msgstr "Dort entfernen"
+
+msgid "3D for red and cyan glasses"
+msgstr "3D für Rot-Cyan-Brillen"
+
+msgid "A video that was left in the middle"
+msgstr "Ein Video, das mittendrin beendet wurde"
+
+msgid "As high as the window"
+msgstr "So hoch wie das Fenster"
+
+msgid "As usual"
+msgstr "Zurücksetzen"
+
+msgid "As wide as the window"
+msgstr "So breit wie das Fenster"
+
+msgid "Ask whether to go on there"
+msgstr "Fragen, ob dort fortgesetzt werden soll"
+
+msgid "Begin at the beginning"
+msgstr "Von vorne beginnen"
+
+msgid "Black bars are found while the video is played."
+msgstr "Schwarze Balken werden während der Wiedergabe gesucht."
+
+msgid "Bookmark taken away: {}"
+msgstr "Lesezeichen entfernt: {}"
+
+msgid "Bookmark: {}"
+msgstr "Lesezeichen: {}"
+
+msgid "Bookmarks"
+msgstr "Lesezeichen"
+
+msgid "Brightness"
+msgstr "Helligkeit"
+
+msgid "Brightness and colours…"
+msgstr "Helligkeit und Farben…"
+
+msgid "Contrast"
+msgstr "Kontrast"
+
+msgid "Cut off black bars"
+msgstr "Schwarze Balken abschneiden"
+
+msgid "Do not repeat the part any more"
+msgstr "Abschnitt nicht mehr wiederholen"
+
+msgid "Fill the window, cut off the rest"
+msgstr "Fenster füllen, den Rest abschneiden"
+
+msgid "Forget all videos"
+msgstr "Alle Videos vergessen"
+
+msgid "Forget this video"
+msgstr "Dieses Video vergessen"
+
+msgid "Forgotten."
+msgstr "Vergessen."
+
+msgid "From now on nothing is remembered."
+msgstr "Ab jetzt wird nichts gemerkt."
+
+msgid "From now on this is how every video begins that has no settings of its own."
+msgstr "Ab jetzt beginnt so jedes Video, das keine eigenen Einstellungen hat."
+
+msgid "From the beginning (Esc)"
+msgstr "Von vorne (Esc)"
+
+msgid "Gamma"
+msgstr "Gamma"
+
+msgid "Go on (Enter)"
+msgstr "Fortsetzen (Enter)"
+
+msgid "Go on at {}?"
+msgstr "Bei {} fortsetzen?"
+
+msgid "Go on there"
+msgstr "Dort fortsetzen"
+
+msgid "Hue"
+msgstr "Farbton"
+
+msgid "It is remembered again where you were."
+msgstr "Es wird wieder gemerkt, wo Sie waren."
+
+msgid "Larger"
+msgstr "Größer"
+
+msgid "Left and right swapped"
+msgstr "Horizontal spiegeln"
+
+msgid "Looking for black bars…"
+msgstr "Schwarze Balken werden gesucht…"
+
+msgid "Off"
+msgstr "Aus"
+
+msgid "Original size (1:1)"
+msgstr "Originalgröße (1:1)"
+
+msgid "Picture"
+msgstr "Bild"
+
+msgid "Remember nothing for now"
+msgstr "Vorerst nichts merken"
+
+msgid "Remembered for this video only."
+msgstr "Wird nur für dieses Video gemerkt."
+
+msgid "Remove the combs of old television recordings"
+msgstr "Streifen alter Fernsehaufnahmen entfernen"
+
+msgid "Repeat a part: beginning, end, off"
+msgstr "Abschnitt wiederholen: Anfang, Ende, aus"
+
+msgid "Repeat a part: from here"
+msgstr "Abschnitt wiederholen: ab hier"
+
+msgid "Repeat a part: up to here"
+msgstr "Abschnitt wiederholen: bis hier"
+
+msgid "Saturation"
+msgstr "Sättigung"
+
+msgid "Save and open in ExoImageViewer"
+msgstr "Speichern und in ExoImageViewer öffnen"
+
+msgid "Save this picture"
+msgstr "Dieses Bild speichern"
+
+msgid "Saved: {}"
+msgstr "Gespeichert: {}"
+
+msgid "Set here, or take away"
+msgstr "Hier setzen oder entfernen"
+
+msgid "Set or take away a bookmark"
+msgstr "Lesezeichen setzen oder entfernen"
+
+msgid "Sharpness"
+msgstr "Schärfe"
+
+msgid "Size"
+msgstr "Größe"
+
+msgid "Size: the next one"
+msgstr "Größe: die nächste"
+
+msgid "Smaller"
+msgstr "Kleiner"
+
+msgid "Smooth bands in even colours"
+msgstr "Farbabstufungen glätten"
+
+msgid "Swap left and right eye"
+msgstr "Linkes und rechtes Auge vertauschen"
+
+msgid "The black bars are back."
+msgstr "Die schwarzen Balken sind wieder da."
+
+msgid "The black bars are cut off."
+msgstr "Die schwarzen Balken sind abgeschnitten."
+
+msgid "The part begins at {}."
+msgstr "Der Abschnitt beginnt bei {}."
+
+msgid "The part is not repeated any more."
+msgstr "Der Abschnitt wird nicht mehr wiederholt."
+
+msgid "The part up to {} is repeated."
+msgstr "Der Abschnitt bis {} wird wiederholt."
+
+msgid "The pictures lie one above the other"
+msgstr "Die Bilder liegen übereinander"
+
+msgid "The pictures lie side by side"
+msgstr "Die Bilder liegen nebeneinander"
+
+msgid "The whole picture"
+msgstr "Das ganze Bild"
+
+msgid "There are no black bars here."
+msgstr "Hier gibt es keine schwarzen Balken."
+
+msgid "To the left"
+msgstr "Nach links"
+
+msgid "To the right"
+msgstr "Nach rechts"
+
+msgid "Turn"
+msgstr "Drehen"
+
+msgid "Turn to the left"
+msgstr "Nach links drehen"
+
+msgid "Turn to the right"
+msgstr "Nach rechts drehen"
+
+msgid "Upside down"
+msgstr "Vertikal spiegeln"
+
+msgid "Usual for all videos"
+msgstr "Als Standard verwenden"
+
+msgid "Without zoom"
+msgstr "Ohne Zoom"
+
+msgid "Zoom"
+msgstr "Zoom"
+
+msgid "Zoom: larger"
+msgstr "Zoom: größer"
+
+msgid "Zoom: smaller"
+msgstr "Zoom: kleiner"
+
+msgid "Zoom: {} %"
+msgstr "Zoom: {} %"
+
+msgid "Equalizer and channels…"
+msgstr "Equalizer und Kanäle…"
+
+msgid "Bring quiet and loud parts nearer to each other"
+msgstr "Leise und laute Stellen angleichen"
+
+msgid "Put them in time by ear"
+msgstr "Nach Gehör anpassen"
+
+msgid "I hear the sentence now"
+msgstr "Ich höre den Satz jetzt"
+
+msgid "I read it now"
+msgstr "Ich lese ihn jetzt"
+
+msgid "Second subtitles (above)"
+msgstr "Zweite Untertitel (oben)"
+
+msgid "Look of the subtitles"
+msgstr "Aussehen der Untertitel"
+
+msgid "Flat"
+msgstr "Neutral"
+
+msgid "More bass"
+msgstr "Mehr Bass"
+
+msgid "More treble"
+msgstr "Mehr Höhen"
+
+msgid "Clear speech"
+msgstr "Klare Sprache"
+
+msgid "For a low volume"
+msgstr "Für geringe Lautstärke"
+
+msgid "Quiet and loud parts are brought nearer to each other."
+msgstr "Leise und laute Stellen werden angeglichen."
+
+msgid "Quiet and loud parts as in the file."
+msgstr "Leise und laute Stellen wie in der Datei."
+
+msgid "Heard. Press the other key when you read it."
+msgstr "Gehört. Drücken Sie die andere Taste, wenn Sie ihn lesen."
+
+msgid "Read. Press the other key when you hear it."
+msgstr "Gelesen. Drücken Sie die andere Taste, wenn Sie ihn hören."
+
+msgid "Subtitles in time: I hear the sentence now"
+msgstr "Untertitel anpassen: Ich höre den Satz jetzt"
+
+msgid "Subtitles in time: I read it now"
+msgstr "Untertitel anpassen: Ich lese ihn jetzt"
+
+msgid "The sound goes to the amplifier as it is: this counts for other sound only."
+msgstr "Der Ton geht unverändert an den Verstärker: Dies gilt nur für anderen Ton."
+
+msgid "Equalizer"
+msgstr "Equalizer"
+
+msgid "Own"
+msgstr "Eigene"
+
+msgid "This equalizer only for this video"
+msgstr "Dieser Equalizer nur für dieses Video"
+
+msgid "Channels"
+msgstr "Kanäle"
+
+msgid "As in the file"
+msgstr "Wie in der Datei"
+
+msgid "Mono"
+msgstr "Mono"
+
+msgid "Only left"
+msgstr "Nur links"
+
+msgid "Only right"
+msgstr "Nur rechts"
+
+msgid "Apart from the equalizer, this is remembered for this video only."
+msgstr "Abgesehen vom Equalizer wird dies nur für dieses Video gemerkt."
+
+msgid "Place"
+msgstr "Position"
+
+msgid "Outline"
+msgstr "Kontur"
+
+msgid "Colour"
+msgstr "Farbe"
+
+msgid "White"
+msgstr "Weiß"
+
+msgid "Yellow"
+msgstr "Gelb"
+
+msgid "Light grey"
+msgstr "Hellgrau"
+
+msgid "Green"
+msgstr "Grün"
+
+msgid "Font"
+msgstr "Schriftart"
+
+msgid "The usual one"
+msgstr "Die übliche"
+
+msgid "On a dark box"
+msgstr "Auf dunklem Kasten"
+
+msgid "Counts for all videos. Subtitles with a look of their own (.ass) keep it."
+msgstr "Gilt für alle Videos. Untertitel mit eigenem Aussehen (.ass) behalten es."
+
+msgid "Left and right exchanged"
+msgstr "Links und rechts vertauscht"

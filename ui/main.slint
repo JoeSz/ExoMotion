@@ -1,10 +1,12 @@
 // The window. Where nothing is drawn, the picture of mpv is seen (src/picture).
 import { Button, LineEdit, Palette } from "std-widgets.slint";
 import { Act, Controls } from "controls.slint";
+import { SoundPanel, SoundValues, SubtitlePanel, SubtitleValues } from "panels.slint";
 import { Entry, PlaylistBar } from "playlist.slint";
+import { LookValues, PicturePanel } from "picture.slint";
 import { Keys, Words } from "words.slint";
 import { AppIcons, KeyRow, SettingsWindow } from "settings.slint";
-export { Act, AppIcons, Entry, KeyRow, Keys, SettingsWindow, Words }
+export { Act, AppIcons, Entry, KeyRow, Keys, LookValues, SettingsWindow, SoundValues, SubtitleValues, Words }
 
 export struct Info {
     file: string, container: string, video: string, colours: string, decoder: string, sound: string, untouched: bool, lost: string
@@ -65,6 +67,40 @@ export component MainWindow inherits Window {
     in property <Info> info;
     in-out property <bool> info-open;
     in-out property <bool> asking-time;
+    in-out property <LookValues> look;
+    // 0: none, 1: picture, 2: sound, 3: subtitles.
+    in-out property <int> panel;
+    in-out property <SoundValues> sound;
+    in property <[int]> bands;
+    in-out property <SubtitleValues> subtitle-look;
+    in property <[Entry]> second-subtitles;
+    in property <bool> has-second;
+    // The small picture over the slider.
+    in property <image> preview;
+    in-out property <bool> has-preview;
+    in-out property <string> preview-time;
+    callback preview-at(float);
+    callback sound-changed;
+    callback set-band(int, int);
+    callback set-preset(int);
+    callback sound-for-all;
+    callback subtitle-look-changed;
+    callback pick-second(string);
+    in property <[Entry]> bookmarks;
+    // How much of the part to repeat is set: its beginning, its end.
+    in property <int> part;
+    in property <bool> private;
+    // "Go on at 42:10?"
+    in-out property <string> question;
+    callback answer(bool);
+    callback pick-bookmark(string);
+    // "fit-1", "eyes-2"
+    callback pick-look(string);
+    // Moved by so many widths and heights of the picture.
+    callback pan(float, float);
+    callback look-changed;
+    callback usual-look;
+    callback look-for-all;
     in property <float> duration;
     in-out property <float> position;
     in-out property <float> volume: 100;
@@ -140,6 +176,7 @@ export component MainWindow inherits Window {
         note-end.restart();
     }
     note-end := Timer { interval: 1.8s; running: root.note != ""; triggered => { root.note = ""; } }
+    public function focus-keys() { keys.focus(); }
     function close-time() { root.asking-time = false; keys.focus(); }
     init => { keys.focus(); }
 
@@ -169,6 +206,8 @@ export component MainWindow inherits Window {
             MenuItem { title: @tr("Settings…") + Keys.of("settings", Keys.version); activated => { root.act(Act.settings); } }
             MenuSeparator { }
             MenuItem { title: @tr("Take the rest of the folder into the list"); checkable: true; checked: root.with-folder; activated => { root.act(Act.with-folder); } }
+            MenuItem { title: @tr("Remember nothing for now") + Keys.of("private", Keys.version); checkable: true; checked: root.private; activated => { root.act(Act.private); } }
+            MenuItem { title: @tr("Forget this video") + Keys.of("forget", Keys.version); enabled: root.loaded; activated => { root.act(Act.forget); } }
             MenuSeparator { }
             MenuItem { title: @tr("Quit") + Keys.of("quit", Keys.version); activated => { root.act(Act.quit); } }
         }
@@ -203,7 +242,55 @@ export component MainWindow inherits Window {
                 MenuSeparator { }
                 for entry in root.chapters: MenuItem { title: entry.name; checkable: true; checked: entry.chosen; activated => { root.pick-chapter(entry.id); } }
             }
+            Menu {
+                title: @tr("Bookmarks");
+                enabled: root.loaded;
+                MenuItem { title: @tr("Set here, or take away") + Keys.of("bookmark", Keys.version); activated => { root.act(Act.bookmark); } }
+                MenuSeparator { }
+                for entry in root.bookmarks: MenuItem { title: entry.name; activated => { root.pick-bookmark(entry.id); } }
+            }
             MenuItem { title: @tr("Go to a time…") + Keys.of("ask-time", Keys.version); enabled: root.loaded; activated => { root.act(Act.ask-time); } }
+            MenuItem {
+                title: (root.part == 0 ? @tr("Repeat a part: from here") : root.part == 1 ? @tr("Repeat a part: up to here") : @tr("Do not repeat the part any more")) + Keys.of("part", Keys.version);
+                enabled: root.loaded;
+                activated => { root.act(Act.part); }
+            }
+        }
+        Menu {
+            title: @tr("Video");
+            Menu {
+                title: @tr("Size") + Keys.of("next-fit", Keys.version);
+                enabled: root.usable;
+                for number in 5: MenuItem { title: Words.fit(number); checkable: true; checked: root.look.fit == number; activated => { root.pick-look("fit-" + number); } }
+            }
+            MenuItem { title: @tr("Cut off black bars") + Keys.of("black-bars", Keys.version); checkable: true; checked: root.look.without-bars; enabled: root.loaded && !root.music; activated => { root.act(Act.black-bars); } }
+            Menu {
+                title: @tr("Zoom");
+                enabled: root.loaded;
+                MenuItem { title: @tr("Larger") + Keys.of("zoom-in", Keys.version); activated => { root.act(Act.zoom-in); } }
+                MenuItem { title: @tr("Smaller") + Keys.of("zoom-out", Keys.version); activated => { root.act(Act.zoom-out); } }
+                MenuItem { title: @tr("Without zoom") + Keys.of("zoom-normal", Keys.version); activated => { root.act(Act.zoom-normal); } }
+            }
+            Menu {
+                title: @tr("Turn");
+                enabled: root.loaded;
+                MenuItem { title: @tr("To the right") + Keys.of("turn-right", Keys.version); activated => { root.act(Act.turn-right); } }
+                MenuItem { title: @tr("To the left") + Keys.of("turn-left", Keys.version); activated => { root.act(Act.turn-left); } }
+                MenuItem { title: @tr("Left and right swapped") + Keys.of("mirror", Keys.version); checkable: true; checked: root.look.mirror; activated => { root.act(Act.mirror); } }
+                MenuItem { title: @tr("Upside down") + Keys.of("flip", Keys.version); checkable: true; checked: root.look.flip; activated => { root.act(Act.flip); } }
+            }
+            Menu {
+                title: @tr("3D for red and cyan glasses");
+                enabled: root.loaded;
+                MenuItem { title: @tr("Off"); checkable: true; checked: root.look.eyes == 0; activated => { root.pick-look("eyes-0"); } }
+                MenuItem { title: @tr("The pictures lie side by side"); checkable: true; checked: root.look.eyes == 1; activated => { root.pick-look("eyes-1"); } }
+                MenuItem { title: @tr("The pictures lie one above the other"); checkable: true; checked: root.look.eyes == 2; activated => { root.pick-look("eyes-2"); } }
+                MenuItem { title: @tr("Swap left and right eye"); checkable: true; checked: root.look.swap-eyes; enabled: root.look.eyes != 0; activated => { root.act(Act.swap-eyes); } }
+            }
+            MenuItem { title: @tr("Brightness and colours…") + Keys.of("picture", Keys.version); enabled: root.loaded; activated => { root.act(Act.picture); } }
+            MenuSeparator { }
+            MenuItem { title: @tr("Save this picture") + Keys.of("save-picture", Keys.version); enabled: root.loaded && !root.music; activated => { root.act(Act.save-picture); } }
+            MenuItem { title: @tr("Save and open in ExoImageViewer") + Keys.of("show-picture", Keys.version); enabled: root.loaded && !root.music; activated => { root.act(Act.show-picture); } }
         }
         Menu {
             title: @tr("Audio");
@@ -221,6 +308,9 @@ export component MainWindow inherits Window {
             MenuItem { title: @tr("Louder") + Keys.of("louder", Keys.version); enabled: root.usable; activated => { root.act(Act.louder); } }
             MenuItem { title: @tr("Quieter") + Keys.of("quieter", Keys.version); enabled: root.usable; activated => { root.act(Act.quieter); } }
             MenuItem { title: (root.muted ? @tr("Sound on") : @tr("Mute")) + Keys.of("mute", Keys.version); enabled: root.usable; activated => { root.act(Act.mute); } }
+            MenuSeparator { }
+            MenuItem { title: @tr("Equalizer and channels…") + Keys.of("sound", Keys.version); enabled: root.usable; activated => { root.act(Act.sound); } }
+            MenuItem { title: @tr("Bring quiet and loud parts nearer to each other") + Keys.of("level", Keys.version); checkable: true; checked: root.sound.level; enabled: root.loaded; activated => { root.act(Act.level); } }
             MenuSeparator { }
             MenuItem { title: @tr("Sound later") + Keys.of("audio-later", Keys.version); enabled: root.loaded; activated => { root.act(Act.audio-later); } }
             MenuItem { title: @tr("Sound earlier") + Keys.of("audio-earlier", Keys.version); enabled: root.loaded; activated => { root.act(Act.audio-earlier); } }
@@ -244,6 +334,20 @@ export component MainWindow inherits Window {
             MenuItem { title: @tr("Subtitles later") + Keys.of("subtitle-later", Keys.version); enabled: root.has-subtitle; activated => { root.act(Act.subtitle-later); } }
             MenuItem { title: @tr("Subtitles earlier") + Keys.of("subtitle-earlier", Keys.version); enabled: root.has-subtitle; activated => { root.act(Act.subtitle-earlier); } }
             MenuItem { title: @tr("Subtitles as in the file"); enabled: root.has-subtitle; activated => { root.act(Act.subtitle-in-time); } }
+            Menu {
+                title: @tr("Put them in time by ear");
+                enabled: root.has-subtitle;
+                MenuItem { title: @tr("I hear the sentence now") + Keys.of("heard-now", Keys.version); activated => { root.act(Act.heard-now); } }
+                MenuItem { title: @tr("I read it now") + Keys.of("read-now", Keys.version); activated => { root.act(Act.read-now); } }
+            }
+            MenuSeparator { }
+            Menu {
+                title: @tr("Second subtitles (above)");
+                enabled: root.second-subtitles.length > 0;
+                MenuItem { title: @tr("No subtitles"); checkable: true; checked: !root.has-second; activated => { root.pick-second("no"); } }
+                for entry in root.second-subtitles: MenuItem { title: entry.name; checkable: true; checked: entry.chosen; activated => { root.pick-second(entry.id); } }
+            }
+            MenuItem { title: @tr("Look of the subtitles") + "…" + Keys.of("subtitle-look", Keys.version); enabled: root.usable; activated => { root.act(Act.subtitle-look); } }
         }
         Menu {
             title: @tr("View");
@@ -257,6 +361,10 @@ export component MainWindow inherits Window {
 
     keys := FocusScope {
         key-pressed(event) => {
+            if (root.question != "" && (event.text == Key.Return || event.text == " " || event.text == Key.Escape)) {
+                root.answer(event.text != Key.Escape);
+                return accept;
+            }
             return root.key(event.text, event.modifiers.control, event.modifiers.shift, event.modifiers.alt) ? accept : reject;
         }
 
@@ -295,12 +403,29 @@ export component MainWindow inherits Window {
 
                 over-picture := TouchArea {
                     mouse-cursor: root.shown || !root.bare || !root.loaded ? default : none;
-                    moved => { root.wake(); }
+                    // Dragging moves the picture, when it is larger than the window.
+                    property <length> from-x;
+                    property <length> from-y;
+                    pointer-event(event) => {
+                        if (event.kind == PointerEventKind.down) { self.from-x = self.mouse-x; self.from-y = self.mouse-y; }
+                    }
+                    moved => {
+                        root.wake();
+                        if (self.pressed && root.look.zoomed) {
+                            root.pan((self.mouse-x - self.from-x) / root.picture-width, (self.mouse-y - self.from-y) / root.picture-height);
+                            self.from-x = self.mouse-x;
+                            self.from-y = self.mouse-y;
+                        }
+                    }
                     changed mouse-x => { root.wake(); }
                     changed mouse-y => { root.wake(); }
                     double-clicked => { root.act(Act.full-screen); }
                     scroll-event(event) => {
-                        root.wheel(event.delta-y / 1px);
+                        if (event.modifiers.control) {
+                            if (event.delta-y != 0) { root.act(event.delta-y > 0 ? Act.zoom-in : Act.zoom-out); }
+                        } else {
+                            root.wheel(event.delta-y / 1px);
+                        }
                         accept
                     }
                 }
@@ -361,9 +486,10 @@ export component MainWindow inherits Window {
 
         // A short message.
         if root.note != "": Rectangle {
-            x: 16px;
+            // (Beside a panel that is open.)
+            x: root.panel == 0 ? 16px : root.panel == 2 ? 448px : 392px;
             y: root.picture-y + 16px;
-            width: min(note-text.preferred-width + 24px, root.width - 32px);
+            width: min(note-text.preferred-width + 24px, root.width - self.x - 16px);
             height: note-text.preferred-height + 14px;
             border-radius: 6px;
             background: #000000b8;
@@ -389,6 +515,72 @@ export component MainWindow inherits Window {
                 InfoRow { name: @tr("Sound"); value: root.info.sound; }
                 InfoRow { name: @tr("To the amplifier"); value: root.info.untouched ? @tr("as it is (S/PDIF)") : ""; }
                 InfoRow { name: @tr("Lost pictures"); value: root.info.lost; }
+            }
+        }
+
+        if root.panel == 1 && root.loaded: PicturePanel {
+            x: 16px;
+            y: root.picture-y + 16px;
+            look <=> root.look;
+            look-changed => { root.look-changed(); }
+            usual => { root.usual-look(); }
+            for-all => { root.look-for-all(); }
+            done => { root.act(Act.picture); keys.focus(); }
+        }
+
+        if root.panel == 2: SoundPanel {
+            x: 16px;
+            y: root.picture-y + 16px;
+            sound <=> root.sound;
+            bands: root.bands;
+            untouched: root.untouched;
+            sound-changed => { root.sound-changed(); }
+            band(number, gain) => { root.set-band(number, gain); }
+            preset(number) => { root.set-preset(number); }
+            for-all => { root.sound-for-all(); }
+            done => { root.act(Act.sound); keys.focus(); }
+        }
+
+        if root.panel == 3: SubtitlePanel {
+            x: 16px;
+            y: root.picture-y + 16px;
+            look <=> root.subtitle-look;
+            look-changed => { root.subtitle-look-changed(); }
+            done => { root.act(Act.subtitle-look); keys.focus(); }
+        }
+
+        // Which scene is there?
+        if root.preview-time != "": Rectangle {
+            property <length> picture-w: root.has-preview ? root.preview.width * 1px : 0px;
+            property <length> picture-h: root.has-preview ? root.preview.height * 1px : 0px;
+            width: max(picture-w, time-there.preferred-width + 10px) + 6px;
+            height: picture-h + time-there.preferred-height + 8px;
+            x: clamp(controls-place.x + controls.hovered-x - self.width / 2, 4px, max(4px, root.width - self.width - 4px));
+            y: controls-place.y - self.height - 4px;
+            border-radius: 5px;
+            background: #000000d8;
+            if root.has-preview: Image { x: 3px + (parent.width - 6px - self.width) / 2; y: 3px; width: parent.picture-w; height: parent.picture-h; source: root.preview; }
+            time-there := Text { y: parent.height - self.height - 3px; text: root.preview-time; color: white; font-size: 12px; }
+        }
+
+        if root.question != "": Rectangle {
+            x: (root.picture-width - self.width) / 2;
+            y: root.picture-y + root.picture-height / 3;
+            width: min(root.picture-width - 32px, 420px);
+            height: ask-to-go-on.preferred-height;
+            border-radius: 8px;
+            background: Palette.background;
+            TouchArea { }
+            ask-to-go-on := VerticalLayout {
+                padding: 18px;
+                spacing: 14px;
+                Text { text: root.question; color: Palette.foreground; font-size: 17px; horizontal-alignment: center; wrap: word-wrap; }
+                HorizontalLayout {
+                    alignment: center;
+                    spacing: 8px;
+                    Button { text: @tr("Go on (Enter)"); primary: true; clicked => { root.answer(true); } }
+                    Button { text: @tr("From the beginning (Esc)"); clicked => { root.answer(false); } }
+                }
             }
         }
 
@@ -461,12 +653,13 @@ export component MainWindow inherits Window {
                 duration: root.duration;
                 position <=> root.position;
                 volume <=> root.volume;
-                times: root.times;
+                times: (root.part == 0 ? "" : root.part == 1 ? "A…  " : "A-B  ") + root.times;
                 speed: root.speed;
                 act(what) => { root.act(what); keys.focus(); }
                 drag(to) => { root.drag(to); }
                 go-to(to) => { root.go-to(to); keys.focus(); }
                 set-volume(to) => { root.set-volume(to); keys.focus(); }
+                changed hovered => { root.preview-at(self.hovered); }
             }
         }
     }

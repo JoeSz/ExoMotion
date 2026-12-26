@@ -22,10 +22,13 @@ pub struct Track {
     albumart: bool,
     /// From a file of its own.
     pub external: bool,
+    external_filename: Option<String>,
     /// The file says that this one is meant to be seen.
     default: bool,
     forced: bool,
     pub selected: bool,
+    /// Of two that are chosen: 1 is the second one (subtitles).
+    main_selection: Option<i64>,
 }
 
 #[derive(Clone, Debug, Default, Deserialize, PartialEq)]
@@ -52,6 +55,20 @@ pub fn list<T: for<'a> Deserialize<'a>>(json: Option<&str>) -> Vec<T> {
 impl Track {
     pub fn is(&self, kind: Kind) -> bool {
         self.kind == if kind == Kind::Audio { "audio" } else { "sub" }
+    }
+
+    /// The one that is seen or heard, not the second one.
+    pub fn is_main(&self) -> bool {
+        self.selected && self.main_selection != Some(1)
+    }
+
+    pub fn is_second(&self) -> bool {
+        self.selected && self.main_selection == Some(1)
+    }
+
+    /// The file of its own that it comes from.
+    pub fn file(&self) -> Option<&str> {
+        self.external_filename.as_deref().filter(|_| self.external)
     }
 
     pub fn is_film(&self) -> bool {

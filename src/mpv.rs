@@ -20,6 +20,10 @@ impl Param {
     pub const OPENGL_FBO: c_int = 3;
     pub const FLIP_Y: c_int = 4;
     pub const BLOCK_FOR_TARGET_TIME: c_int = 12;
+    pub const SW_SIZE: c_int = 17;
+    pub const SW_FORMAT: c_int = 18;
+    pub const SW_STRIDE: c_int = 19;
+    pub const SW_POINTER: c_int = 20;
     const END: Param = Param { kind: 0, data: std::ptr::null_mut() };
 
     fn new<T>(kind: c_int, data: &mut T) -> Param {
@@ -80,6 +84,8 @@ pub enum Event {
     Flag(String, Option<bool>),
     /// It begins with a file.
     Started,
+    /// The file is open: its tracks and its length are known.
+    Loaded,
     /// A file could not be played; the reason in English.
     Failed(String),
     /// The first picture after opening or jumping is there.
@@ -94,8 +100,10 @@ pub struct Mpv {
     command: unsafe extern "C" fn(Handle, u64, *const *const c_char) -> c_int,
     set: unsafe extern "C" fn(Handle, u64, *const c_char, c_int, *mut c_void) -> c_int,
     observe: unsafe extern "C" fn(Handle, u64, *const c_char, c_int) -> c_int,
+    get: unsafe extern "C" fn(Handle, u64, *const c_char, c_int) -> c_int,
     wait: unsafe extern "C" fn(Handle, f64) -> *mut RawEvent,
     error: unsafe extern "C" fn(c_int) -> *const c_char,
+    destroy: unsafe extern "C" fn(Handle),
     render_create: unsafe extern "C" fn(*mut Handle, Handle, *mut Param) -> c_int,
     render_on_update: unsafe extern "C" fn(Handle, unsafe extern "C" fn(*mut c_void), *mut c_void),
     render_update: unsafe extern "C" fn(Handle) -> u64,
@@ -166,8 +174,10 @@ impl Mpv {
                 command: find!("mpv_command_async"),
                 set: find!("mpv_set_property_async"),
                 observe: find!("mpv_observe_property"),
+                get: find!("mpv_get_property_async"),
                 wait: find!("mpv_wait_event"),
                 error: find!("mpv_error_string"),
+                destroy: find!("mpv_terminate_destroy"),
                 render_create: find!("mpv_render_context_create"),
                 render_on_update: find!("mpv_render_context_set_update_callback"),
                 render_update: find!("mpv_render_context_update"),
@@ -224,11 +234,22 @@ impl Mpv {
         }
     }
 
+    /// `wait` tells this value once, as a text. For what mpv does not tell by itself.
+    pub fn ask(&self, name: &str) {
+        // SAFETY: mpv copies the name.
+        unsafe { (self.get)(self.handle, 0, c_string(name).as_ptr(), FORMAT_STRING) };
+    }
+
     /// Waits for the next event. Only for one thread, which does nothing else.
     pub fn wait(&self) -> Event {
+        self.wait_for(-1.0)
+    }
+
+    /// Waits no longer than so many seconds; then it is `Event::Other`.
+    pub fn wait_for(&self, seconds: f64) -> Event {
         // SAFETY: an event is valid until the next call; the types of its data are those of client.h.
         unsafe {
-            let event = &*(self.wait)(self.handle, -1.0);
+            let event = &*(self.wait)(self.handle, seconds);
             match event.id {
                 1 => Event::Over,
                 6 => Event::Started,
@@ -240,11 +261,15 @@ impl Mpv {
                         Event::Other
                     }
                 }
+                8 => Event::Loaded,
                 21 => Event::Shown,
-                22 => {
+                // The answer to `ask`, or an observed one has changed.
+                3 | 22 => {
                     let property = &*event.data.cast::<RawProperty>();
                     let name = CStr::from_ptr(property.name).to_string_lossy().into_owned();
                     match property.format {
+                        // (An answer to `ask` for something that has no value has the format all the same.)
+                        _ if event.error < 0 || property.data.is_null() => Event::Text(name, None),
                         FORMAT_STRING => {
                             let text = CStr::from_ptr(*property.data.cast::<*const c_char>());
                             Event::Text(name, Some(text.to_string_lossy().into_owned()))
@@ -258,6 +283,71 @@ impl Mpv {
                 _ => Event::Other,
             }
         }
+    }
+}
+
+impl Mpv {
+    /// Ends this mpv and gives everything back. Its drawing has to be ended before.
+    pub fn end(self) {
+        // SAFETY: `self` is gone after this, so nobody uses the handle any more.
+        unsafe { (self.destroy)(self.handle) };
+    }
+}
+
+/// The drawing of mpv by the processor, into memory: for small pictures.
+pub struct SmallDrawing {
+    context: Handle,
+}
+
+impl SmallDrawing {
+    /// Before a file is opened.
+    pub fn new(mpv: &Mpv) -> Result<SmallDrawing, String> {
+        let mut params = [Param { kind: Param::API_TYPE, data: c"sw".as_ptr() as *mut c_void }, Param::END];
+        let mut context: Handle = std::ptr::null_mut();
+        // SAFETY: the list ends with 0 and lives during the call.
+        match unsafe { (mpv.render_create)(&mut context, mpv.handle, params.as_mut_ptr()) } {
+            code if code < 0 => Err(mpv.reason(code)),
+            _ => Ok(SmallDrawing { context }),
+        }
+    }
+
+    /// Draws a new picture, if there is one. `target`: four bytes for each pixel.
+    pub fn draw(&self, mpv: &Mpv, target: &mut [u8], width: u32, height: u32) -> bool {
+        assert!(target.len() >= width as usize * height as usize * 4);
+        // SAFETY: the context lives as long as `self`.
+        if unsafe { (mpv.render_update)(self.context) } & 1 == 0 {
+            return false;
+        }
+        // (mpv may write a little behind the last line, so not into `target` itself.)
+        let line = (width as usize * 4).next_multiple_of(64);
+        let mut lines = vec![0_u64; line * (height as usize + 1) / 8];
+        let (mut size, mut stride, mut wait) = ([width as c_int, height as c_int], line, 0 as c_int);
+        let mut params = [
+            Param::new(Param::SW_SIZE, &mut size),
+            Param { kind: Param::SW_FORMAT, data: c"rgb0".as_ptr() as *mut c_void },
+            Param::new(Param::SW_STRIDE, &mut stride),
+            Param { kind: Param::SW_POINTER, data: lines.as_mut_ptr().cast() },
+            Param::new(Param::BLOCK_FOR_TARGET_TIME, &mut wait),
+            Param::END,
+        ];
+        // SAFETY: the parameters and the memory they point to live during the call, with one line more than asked for.
+        if unsafe { (mpv.render)(self.context, params.as_mut_ptr()) } < 0 {
+            return false;
+        }
+        for (y, row) in target.chunks_exact_mut(width as usize * 4).take(height as usize).enumerate() {
+            for (x, pixel) in row.as_chunks_mut::<4>().0.iter_mut().enumerate() {
+                let at = y * line + x * 4;
+                let bytes = lines[at / 8].to_ne_bytes();
+                pixel[..3].copy_from_slice(&bytes[at % 8..at % 8 + 3]);
+                pixel[3] = 255;
+            }
+        }
+        true
+    }
+
+    pub fn end(self, mpv: &Mpv) {
+        // SAFETY: `self` is gone after this.
+        unsafe { (mpv.render_free)(self.context) };
     }
 }
 
