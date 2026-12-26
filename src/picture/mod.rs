@@ -1,0 +1,24 @@
+//! Where the picture of mpv is in the window: always below the controls, drawn by the graphics card.
+//!
+//! Linux has the Qt window of Slint (native look), the other systems its own window with OpenGL. Both have the same
+//! functions: `prepare` before the window is made, `numbers_for_mpv` before mpv starts, `attach` before the window is seen for the first time, `place`, and `detach` at the end.
+
+#[cfg(target_os = "linux")]
+mod qt;
+#[cfg(target_os = "linux")]
+pub use qt::{attach, detach, numbers_for_mpv, place, prepare};
+
+#[cfg(not(target_os = "linux"))]
+mod gl;
+#[cfg(not(target_os = "linux"))]
+pub use gl::{attach, detach, numbers_for_mpv, place, prepare};
+
+/// The part of the window that belongs to the picture, in logical pixels from the upper edge of the window.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Area {
+    pub y: f32,
+    pub height: f32,
+    /// The whole window.
+    pub window_width: f32,
+    pub window_height: f32,
+}

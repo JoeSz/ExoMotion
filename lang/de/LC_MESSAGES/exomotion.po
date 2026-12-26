@@ -1,0 +1,127 @@
+# ExoMotion: Deutsch
+# Licensed under the GNU GPL, version 3 or later.
+msgid ""
+msgstr ""
+"Project-Id-Version: exomotion 0.1.0\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "File"
+msgstr "Datei"
+
+msgid "Open… (Ctrl+O)"
+msgstr "Öffnen… (Strg+O)"
+
+msgid "Quit (Ctrl+Q)"
+msgstr "Beenden (Strg+Q)"
+
+msgid "Playback"
+msgstr "Wiedergabe"
+
+msgid "Pause (Space)"
+msgstr "Pause (Leertaste)"
+
+msgid "Play (Space)"
+msgstr "Abspielen (Leertaste)"
+
+msgid "Stop (S)"
+msgstr "Stopp (S)"
+
+msgid "10 seconds back (←)"
+msgstr "10 Sekunden zurück (←)"
+
+msgid "10 seconds forward (→)"
+msgstr "10 Sekunden vor (→)"
+
+msgid "Faster (])"
+msgstr "Schneller (])"
+
+msgid "Slower ([)"
+msgstr "Langsamer ([)"
+
+msgid "Normal speed (=)"
+msgstr "Normale Geschwindigkeit (=)"
+
+msgid "Audio"
+msgstr "Ton"
+
+msgid "Louder (↑)"
+msgstr "Lauter (↑)"
+
+msgid "Quieter (↓)"
+msgstr "Leiser (↓)"
+
+msgid "Sound on (M)"
+msgstr "Ton an (M)"
+
+msgid "Mute (M)"
+msgstr "Stumm (M)"
+
+msgid "View"
+msgstr "Ansicht"
+
+msgid "Only the video (Ctrl+H)"
+msgstr "Nur das Video (Strg+H)"
+
+msgid "With menu and bars (Ctrl+H)"
+msgstr "Mit Menü und Leisten (Strg+H)"
+
+msgid "Full screen (F)"
+msgstr "Vollbild (F)"
+
+msgid "Leave full screen (F)"
+msgstr "Vollbild verlassen (F)"
+
+msgid "Open a video, or drop it here."
+msgstr "Öffnen Sie ein Video, oder ziehen Sie es hierher."
+
+msgid "Open…"
+msgstr "Öffnen…"
+
+msgid "“{}” cannot be played: {}"
+msgstr "„{}“ kann nicht abgespielt werden: {}"
+
+msgid "The file “libmpv-2.dll” is missing. Put it beside ExoMotion and start it again."
+msgstr "Die Datei „libmpv-2.dll“ fehlt. Legen Sie sie neben ExoMotion und starten Sie es neu."
+
+msgid "mpv is missing. Install the package “mpv” of your system and start ExoMotion again."
+msgstr "mpv fehlt. Installieren Sie das Paket „mpv“ Ihres Systems und starten Sie ExoMotion neu."
+
+msgid "Videos and music"
+msgstr "Videos und Musik"
+
+msgid "All files"
+msgstr "Alle Dateien"
+
+msgid "Position"
+msgstr "Position"
+
+msgid "Back"
+msgstr "Zurück"
+
+msgid "Pause"
+msgstr "Pause"
+
+msgid "Play"
+msgstr "Abspielen"
+
+msgid "Forward"
+msgstr "Vor"
+
+msgid "Stop"
+msgstr "Stopp"
+
+msgid "Mute"
+msgstr "Stumm"
+
+msgid "Volume"
+msgstr "Lautstärke"
+
+msgid "Only the video"
+msgstr "Nur das Video"
+
+msgid "Full screen"
+msgstr "Vollbild"

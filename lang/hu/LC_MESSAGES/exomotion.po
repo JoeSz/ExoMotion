@@ -1,0 +1,127 @@
+# ExoMotion: magyar
+# Licensed under the GNU GPL, version 3 or later.
+msgid ""
+msgstr ""
+"Project-Id-Version: exomotion 0.1.0\n"
+"Language: hu\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "File"
+msgstr "Fájl"
+
+msgid "Open… (Ctrl+O)"
+msgstr "Megnyitás… (Ctrl+O)"
+
+msgid "Quit (Ctrl+Q)"
+msgstr "Kilépés (Ctrl+Q)"
+
+msgid "Playback"
+msgstr "Lejátszás"
+
+msgid "Pause (Space)"
+msgstr "Szünet (Szóköz)"
+
+msgid "Play (Space)"
+msgstr "Lejátszás (Szóköz)"
+
+msgid "Stop (S)"
+msgstr "Leállítás (S)"
+
+msgid "10 seconds back (←)"
+msgstr "10 másodperccel vissza (←)"
+
+msgid "10 seconds forward (→)"
+msgstr "10 másodperccel előre (→)"
+
+msgid "Faster (])"
+msgstr "Gyorsabban (])"
+
+msgid "Slower ([)"
+msgstr "Lassabban ([)"
+
+msgid "Normal speed (=)"
+msgstr "Normál sebesség (=)"
+
+msgid "Audio"
+msgstr "Hang"
+
+msgid "Louder (↑)"
+msgstr "Hangosabban (↑)"
+
+msgid "Quieter (↓)"
+msgstr "Halkabban (↓)"
+
+msgid "Sound on (M)"
+msgstr "Hang be (M)"
+
+msgid "Mute (M)"
+msgstr "Némítás (M)"
+
+msgid "View"
+msgstr "Nézet"
+
+msgid "Only the video (Ctrl+H)"
+msgstr "Csak a videó (Ctrl+H)"
+
+msgid "With menu and bars (Ctrl+H)"
+msgstr "Menüvel és sávokkal (Ctrl+H)"
+
+msgid "Full screen (F)"
+msgstr "Teljes képernyő (F)"
+
+msgid "Leave full screen (F)"
+msgstr "Kilépés a teljes képernyőből (F)"
+
+msgid "Open a video, or drop it here."
+msgstr "Nyiss meg egy videót, vagy húzd ide."
+
+msgid "Open…"
+msgstr "Megnyitás…"
+
+msgid "“{}” cannot be played: {}"
+msgstr "Ez nem játszható le: „{}”. Ok: {}"
+
+msgid "The file “libmpv-2.dll” is missing. Put it beside ExoMotion and start it again."
+msgstr "Hiányzik a „libmpv-2.dll” fájl. Tedd az ExoMotion mellé, és indítsd újra."
+
+msgid "mpv is missing. Install the package “mpv” of your system and start ExoMotion again."
+msgstr "Hiányzik az mpv. Telepítsd a rendszered „mpv” csomagját, és indítsd újra az ExoMotiont."
+
+msgid "Videos and music"
+msgstr "Videók és zene"
+
+msgid "All files"
+msgstr "Minden fájl"
+
+msgid "Position"
+msgstr "Pozíció"
+
+msgid "Back"
+msgstr "Vissza"
+
+msgid "Pause"
+msgstr "Szünet"
+
+msgid "Play"
+msgstr "Lejátszás"
+
+msgid "Forward"
+msgstr "Előre"
+
+msgid "Stop"
+msgstr "Leállítás"
+
+msgid "Mute"
+msgstr "Némítás"
+
+msgid "Volume"
+msgstr "Hangerő"
+
+msgid "Only the video"
+msgstr "Csak a videó"
+
+msgid "Full screen"
+msgstr "Teljes képernyő"

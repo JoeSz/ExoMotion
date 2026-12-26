@@ -1,0 +1,39 @@
+//! Turns the .slint files into Rust, puts the translations in, and on Linux compiles the few lines of C++ for Qt.
+
+fn main() {
+    let system = std::env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
+    let style = match system.as_str() {
+        "linux" => "qt",
+        "macos" => "cupertino",
+        _ => "fluent",
+    };
+    let config = slint_build::CompilerConfiguration::new()
+        .with_style(style.into())
+        .with_bundled_translations("lang")
+        // The .po files have no msgctxt: one English text has one translation everywhere.
+        .with_default_translation_context(slint_build::DefaultTranslationContext::None);
+    slint_build::compile_with_config("ui/main.slint", config).expect("the window does not compile");
+    if system == "linux" {
+        build_qt_part();
+    }
+}
+
+/// The C++ in src/picture/qt.rs, with the Qt that Slint uses (its place comes from the crate qttypes).
+fn build_qt_part() {
+    println!("cargo:rerun-if-changed=src/picture/qt.rs");
+    let mut config = cpp_build::Config::new();
+    for flag in std::env::var("DEP_QT_COMPILE_FLAGS").unwrap_or_default().split_terminator(';') {
+        config.flag(flag);
+    }
+    config.flag_if_supported("-std=c++17");
+    if let Ok(path) = std::env::var("DEP_QT_INCLUDE_PATH") {
+        config.include(path);
+    }
+    config.build("src/picture/qt.rs");
+    if let Ok(path) = std::env::var("DEP_QT_LIBRARY_PATH") {
+        println!("cargo:rustc-link-search={path}");
+    }
+    for library in ["Qt6OpenGLWidgets", "Qt6OpenGL", "Qt6Widgets", "Qt6Gui", "Qt6Core"] {
+        println!("cargo:rustc-link-lib={library}");
+    }
+}

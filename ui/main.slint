@@ -1,0 +1,206 @@
+// The window. Where nothing is drawn, the picture of mpv is seen (src/picture).
+import { Button, Palette } from "std-widgets.slint";
+import { Act, Controls } from "controls.slint";
+export { Act }
+
+// Texts that the Rust side needs.
+export global Words {
+    pure public function cannot-play(name: string, reason: string) -> string {
+        return @tr("“{}” cannot be played: {}", name, reason);
+    }
+    pure public function no-mpv(windows: bool) -> string {
+        return windows
+            ? @tr("The file “libmpv-2.dll” is missing. Put it beside ExoMotion and start it again.")
+            : @tr("mpv is missing. Install the package “mpv” of your system and start ExoMotion again.");
+    }
+    pure public function videos() -> string { return @tr("Videos and music"); }
+    pure public function all-files() -> string { return @tr("All files"); }
+}
+
+export component MainWindow inherits Window {
+    in property <string> file-name;
+    title: file-name == "" ? "ExoMotion" : file-name + " – ExoMotion";
+    icon: @image-url("icons/play.svg");
+    preferred-width: 1100px;
+    preferred-height: 720px;
+    min-width: 480px;
+    min-height: 300px;
+    background: Palette.background;
+    full-screen: full;
+
+    in-out property <bool> only-video;
+    in-out property <bool> full;
+    in property <bool> loaded;
+    in property <bool> playing;
+    in property <bool> muted;
+    in property <float> duration;
+    in-out property <float> position;
+    in-out property <float> volume: 100;
+    in property <string> times;
+    in property <string> speed;
+    // Why there is nothing to see.
+    in property <string> message;
+    // Without mpv nothing can be opened.
+    in property <bool> usable: true;
+    out property <bool> dragging: controls.dragging;
+
+    callback act(Act);
+    callback key(string, bool, bool, bool) -> bool;
+    callback drag(float);
+    callback go-to(float);
+    callback set-volume(float);
+    callback wheel(float);
+    callback dropped(data-transfer);
+    callback area-changed;
+
+    // No bars: the controls lie over the picture and come with the mouse.
+    property <bool> bare: only-video || full;
+    property <bool> shown: true;
+    out property <length> picture-y: 0px;
+    out property <length> picture-height: root.height - (bare ? 0px : controls-place.height);
+    out property <length> content-height: root.height;
+    out property <length> content-width: root.width;
+    changed picture-height => { root.area-changed(); }
+    changed content-width => { root.area-changed(); }
+    changed content-height => { root.area-changed(); }
+    changed bare => { root.wake(); }
+
+    function wake() {
+        root.shown = true;
+        hide.restart();
+    }
+    public function focus-keys() { keys.focus(); }
+    init => { keys.focus(); }
+
+    hide := Timer {
+        interval: 2s;
+        running: root.bare && root.shown && root.loaded && !over-controls.has-hover && !controls.dragging;
+        triggered => { root.shown = false; }
+    }
+
+    MenuBar {
+        visible: !root.bare;
+        Menu {
+            title: @tr("File");
+            MenuItem { title: @tr("Open… (Ctrl+O)"); enabled: root.usable; activated => { root.act(Act.open); } }
+            MenuSeparator { }
+            MenuItem { title: @tr("Quit (Ctrl+Q)"); activated => { root.act(Act.quit); } }
+        }
+        Menu {
+            title: @tr("Playback");
+            MenuItem { title: root.playing ? @tr("Pause (Space)") : @tr("Play (Space)"); enabled: root.usable; activated => { root.act(Act.toggle); } }
+            MenuItem { title: @tr("Stop (S)"); enabled: root.loaded; activated => { root.act(Act.stop); } }
+            MenuSeparator { }
+            MenuItem { title: @tr("10 seconds back (←)"); enabled: root.loaded; activated => { root.act(Act.back); } }
+            MenuItem { title: @tr("10 seconds forward (→)"); enabled: root.loaded; activated => { root.act(Act.forward); } }
+            MenuSeparator { }
+            MenuItem { title: @tr("Faster (])"); enabled: root.loaded; activated => { root.act(Act.faster); } }
+            MenuItem { title: @tr("Slower ([)"); enabled: root.loaded; activated => { root.act(Act.slower); } }
+            MenuItem { title: @tr("Normal speed (=)"); enabled: root.loaded; activated => { root.act(Act.normal-speed); } }
+        }
+        Menu {
+            title: @tr("Audio");
+            MenuItem { title: @tr("Louder (↑)"); enabled: root.usable; activated => { root.act(Act.louder); } }
+            MenuItem { title: @tr("Quieter (↓)"); enabled: root.usable; activated => { root.act(Act.quieter); } }
+            MenuItem { title: root.muted ? @tr("Sound on (M)") : @tr("Mute (M)"); enabled: root.usable; activated => { root.act(Act.mute); } }
+        }
+        Menu {
+            title: @tr("View");
+            MenuItem { title: @tr("Only the video (Ctrl+H)"); activated => { root.act(Act.only-video); } }
+            MenuItem { title: @tr("Full screen (F)"); activated => { root.act(Act.full-screen); } }
+        }
+    }
+
+    keys := FocusScope {
+        key-pressed(event) => {
+            return root.key(event.text, event.modifiers.control, event.modifiers.shift, event.modifiers.alt) ? accept : reject;
+        }
+
+        DropArea {
+            can-drop(event) => { return root.usable ? event.proposed-action : DragAction.none; }
+            dropped(event) => {
+                root.dropped(event.data);
+                return event.proposed-action;
+            }
+
+            ContextMenuArea {
+                Menu {
+                    MenuItem { title: root.playing ? @tr("Pause (Space)") : @tr("Play (Space)"); enabled: root.usable; activated => { root.act(Act.toggle); } }
+                    MenuItem { title: @tr("Stop (S)"); enabled: root.loaded; activated => { root.act(Act.stop); } }
+                    MenuItem { title: @tr("Open… (Ctrl+O)"); enabled: root.usable; activated => { root.act(Act.open); } }
+                    MenuSeparator { }
+                    MenuItem { title: root.only-video ? @tr("With menu and bars (Ctrl+H)") : @tr("Only the video (Ctrl+H)"); activated => { root.act(Act.only-video); } }
+                    MenuItem { title: root.full ? @tr("Leave full screen (F)") : @tr("Full screen (F)"); activated => { root.act(Act.full-screen); } }
+                    MenuSeparator { }
+                    MenuItem { title: @tr("Quit (Ctrl+Q)"); activated => { root.act(Act.quit); } }
+                }
+
+                over-picture := TouchArea {
+                    mouse-cursor: root.shown || !root.bare || !root.loaded ? default : none;
+                    moved => { root.wake(); }
+                    changed mouse-x => { root.wake(); }
+                    changed mouse-y => { root.wake(); }
+                    double-clicked => { root.act(Act.full-screen); }
+                    scroll-event(event) => {
+                        root.wheel(event.delta-y / 1px);
+                        accept
+                    }
+                }
+            }
+        }
+
+        // Nothing is open. (mpv leaves its last picture standing.)
+        if !root.loaded: Rectangle { y: root.picture-y; height: root.picture-height; background: black; }
+        if !root.loaded: VerticalLayout {
+            y: root.picture-y;
+            height: root.picture-height;
+            alignment: center;
+            spacing: 14px;
+            Text {
+                text: root.message != "" ? root.message : @tr("Open a video, or drop it here.");
+                color: #d8d8d8;
+                font-size: 16px;
+                wrap: word-wrap;
+                horizontal-alignment: center;
+            }
+            HorizontalLayout {
+                alignment: center;
+                if root.usable: Button {
+                    text: @tr("Open…");
+                    icon: @image-url("icons/open.svg");
+                    colorize-icon: true;
+                    clicked => { root.act(Act.open); keys.focus(); }
+                }
+            }
+        }
+
+        controls-place := Rectangle {
+            x: (parent.width - self.width) / 2;
+            y: parent.height - self.height - (root.bare ? 20px : 0px);
+            width: root.bare ? min(parent.width - 32px, 820px) : parent.width;
+            height: controls.height;
+            border-radius: root.bare ? 10px : 0px;
+            background: root.bare ? Palette.background.with-alpha(0.86) : Palette.background;
+            visible: !root.bare || root.shown || !root.loaded;
+
+            // A click between the buttons is not one on the picture.
+            over-controls := TouchArea { }
+
+            controls := Controls {
+                width: 100%;
+                playing: root.playing;
+                loaded: root.loaded;
+                muted: root.muted;
+                duration: root.duration;
+                position <=> root.position;
+                volume <=> root.volume;
+                times: root.times;
+                speed: root.speed;
+                act(what) => { root.act(what); keys.focus(); }
+                drag(to) => { root.drag(to); }
+                go-to(to) => { root.go-to(to); keys.focus(); }
+                set-volume(to) => { root.set-volume(to); keys.focus(); }
+            }
+        }
+    }
+}

@@ -1,0 +1,3 @@
+# The shell scripts run in Linux: one kind of line ends everywhere.
+* text=auto eol=lf
+*.png binary

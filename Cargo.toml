@@ -1,0 +1,39 @@
+[package]
+name = "exomotion"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Video player with two modes, later also a screen recorder"
+publish = false
+
+[workspace]
+exclude = ["spikes"]
+
+[dependencies]
+# What draws the window is chosen per system below.
+slint = { version = "1.19", default-features = false, features = ["std", "accessibility", "compat-1-2"] }
+# Loads libmpv while running, so that the program can start and tell what is missing.
+libloading = "0.8"
+# The system's own file dialog (KDE: through the XDG desktop portal).
+rfd = "0.18"
+serde = { version = "1", features = ["derive"] }
+toml = "1"
+directories = "6"
+
+# Windows and macOS: Slint's own window with OpenGL; mpv draws into the same picture, below the controls.
+[target.'cfg(not(target_os = "linux"))'.dependencies]
+slint = { version = "1.19", default-features = false, features = ["backend-winit", "renderer-femtovg"] }
+
+# Linux: the Qt window gives the native look; mpv draws into a QOpenGLWidget (src/picture/qt.rs).
+[target.'cfg(target_os = "linux")'.dependencies]
+slint = { version = "1.19", default-features = false, features = ["backend-qt"] }
+cpp = "0.5"
+# (Only tells the build script where Qt is.)
+qttypes = { version = "0.2", default-features = false }
+
+[build-dependencies]
+slint-build = "1.19"
+cpp_build = "0.5"
+
+[profile.release]
+strip = true
