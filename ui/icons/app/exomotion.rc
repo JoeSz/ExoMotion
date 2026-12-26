@@ -1,2 +1,9 @@
-// The icon of the exe (Explorer, Start menu, taskbar).
-1 ICON "exomotion.ico"
+// The icons of the exe, in the order of ICONS in src/settings.rs: the first one is what Explorer shows.
+1 ICON "viewfinder-record.ico"
+2 ICON "viewfinder-record-green.ico"
+3 ICON "viewfinder-record-dark.ico"
+4 ICON "viewfinder-play.ico"
+5 ICON "motion-trail.ico"
+6 ICON "speed-lines.ico"
+7 ICON "film-play.ico"
+8 ICON "ring-record.ico"

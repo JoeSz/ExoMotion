@@ -57,7 +57,9 @@ impl App {
         window.set_subtitles(settings.subtitles as i32);
         window.set_passthrough(settings.passthrough);
         window.set_encode(settings.encode);
+        window.set_one_window(settings.one_window);
         drop(settings);
+        self.show_integration(window);
         self.fill_keys(window);
     }
 
@@ -74,6 +76,7 @@ impl App {
     }
 
     fn connect_settings(self: &Rc<App>, window: &SettingsWindow) {
+        self.connect_integration(window);
         let (app, weak) = (self.clone(), window.as_weak());
         window.on_changed_something(move || {
             if let Some(window) = weak.upgrade() {
@@ -138,6 +141,7 @@ impl App {
         new.subtitles = window.get_subtitles().into();
         new.passthrough = window.get_passthrough();
         new.encode = window.get_encode();
+        new.one_window = window.get_one_window();
         self.settings.replace(new.clone());
         new.save();
         main.set_with_folder(new.with_folder);
@@ -155,6 +159,7 @@ impl App {
             window.set_app_icon(main.get_app_icon());
             self.show_keys();
             self.fill_keys(window);
+            self.new_icon_for_menu();
         }
         self.player.set_subtitle_rule(new.subtitles, language(&main));
     }

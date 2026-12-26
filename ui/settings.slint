@@ -48,6 +48,12 @@ export component SettingsWindow inherits Window {
     in-out property <int> subtitles;
     in-out property <bool> passthrough;
     in-out property <bool> encode;
+    in-out property <bool> one-window;
+    in property <bool> can-integrate;
+    in property <bool> integrated;
+    // The menu entry is for a program at this place.
+    in property <string> integrated-elsewhere;
+    in property <string> integration-error;
     in property <[KeyRow]> keys;
     // The command that waits for its new key.
     in-out property <string> waiting;
@@ -60,6 +66,7 @@ export component SettingsWindow inherits Window {
     callback remove-key(string);
     callback reset-keys;
     callback done;
+    callback integrate(bool);
 
     forward-focus: catcher;
     catcher := FocusScope {
@@ -127,6 +134,30 @@ export component SettingsWindow inherits Window {
                         CheckBox { text: @tr("Hand over Dolby Digital and DTS as they are"); checked <=> root.passthrough; toggled => { root.changed-something(); } }
                         CheckBox { text: @tr("Turn other 5.1 sound into Dolby Digital"); checked <=> root.encode; toggled => { root.changed-something(); } }
                         Hint { text: @tr("Volume and speed are then set at the amplifier. Choose its output in the menu Audio."); }
+                    }
+                }
+                Tab {
+                    title: @tr("System");
+                    VerticalLayout {
+                        padding: 14px;
+                        spacing: 10px;
+                        alignment: start;
+                        CheckBox { text: @tr("One window: another file opens in it"); checked <=> root.one-window; toggled => { root.changed-something(); } }
+                        Hint { text: @tr("Counts from the next start on."); }
+                        Rectangle { height: 6px; }
+                        if root.can-integrate: Label { text: @tr("Menu of the desktop and “Open with”"); }
+                        if root.can-integrate: Hint {
+                            text: root.integrated ? @tr("ExoMotion is there, with the icon you chose.")
+                                : root.integrated-elsewhere != "" ? @tr("The entry there is for another copy: {}", root.integrated-elsewhere)
+                                : @tr("ExoMotion is not there yet. Only entries for you are made, nothing is installed.");
+                        }
+                        if root.can-integrate: HorizontalLayout {
+                            alignment: start;
+                            spacing: 8px;
+                            if !root.integrated: Button { text: @tr("Put it there"); clicked => { root.integrate(true); } }
+                            if root.integrated || root.integrated-elsewhere != "": Button { text: @tr("Take it away"); clicked => { root.integrate(false); } }
+                        }
+                        if root.integration-error != "": Label { text: root.integration-error; color: #d04040; }
                     }
                 }
                 Tab {

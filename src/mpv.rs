@@ -126,8 +126,21 @@ fn library() -> PathBuf {
     };
     let program = std::env::current_exe().unwrap_or_default();
     let folder = program.parent().unwrap_or(Path::new(""));
-    let beside = [folder.join(name), folder.join("mpv").join(name)];
-    beside.into_iter().find(|file| file.is_file()).unwrap_or_else(|| name.into())
+    #[cfg(windows)]
+    let loaded = crate::load_mpv::folder().map(|folder| folder.join(name));
+    #[cfg(not(windows))]
+    let loaded = None;
+    [Some(folder.join(name)), Some(folder.join("mpv").join(name)), loaded]
+        .into_iter()
+        .flatten()
+        .find(|file| file.is_file())
+        .unwrap_or_else(|| name.into())
+}
+
+/// Whether libmpv is there; it is not started.
+pub fn is_there() -> bool {
+    // SAFETY: loading it runs only what every program does that is linked with it.
+    unsafe { libloading::Library::new(library()) }.is_ok()
 }
 
 impl Mpv {

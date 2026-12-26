@@ -11,7 +11,8 @@ mod smtc;
 #[cfg(windows)]
 pub use smtc::MediaKeys;
 
-/// What the desktop asks for.
+/// What the desktop asks for. (Windows has fewer wishes than MPRIS.)
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 #[derive(Clone, Debug, PartialEq)]
 pub enum Order {
     Play,
@@ -25,7 +26,7 @@ pub enum Order {
     GoTo(f64),
     /// 1.0 is 100 %.
     Volume(f64),
-    Open(String),
+    Open(Vec<String>),
     Show,
     Quit,
 }
@@ -52,7 +53,10 @@ pub struct MediaKeys;
 
 #[cfg(not(any(target_os = "linux", windows)))]
 impl MediaKeys {
-    pub fn start(_window: &slint::Window, _orders: std::sync::mpsc::Sender<Order>) -> Result<MediaKeys, String> {
+    pub fn start(
+        _window: &slint::Window,
+        _orders: std::sync::mpsc::Sender<Order>,
+    ) -> Result<MediaKeys, String> {
         Ok(MediaKeys)
     }
 

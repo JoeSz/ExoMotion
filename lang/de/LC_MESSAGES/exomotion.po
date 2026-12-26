@@ -81,9 +81,6 @@ msgstr "Öffnen Sie ein Video, oder ziehen Sie es hierher."
 msgid "“{}” cannot be played: {}"
 msgstr "„{}“ kann nicht abgespielt werden: {}"
 
-msgid "The file “libmpv-2.dll” is missing. Put it beside ExoMotion and start it again."
-msgstr "Die Datei „libmpv-2.dll“ fehlt. Legen Sie sie neben ExoMotion und starten Sie es neu."
-
 msgid "mpv is missing. Install the package “mpv” of your system and start ExoMotion again."
 msgstr "mpv fehlt. Installieren Sie das Paket „mpv“ Ihres Systems und starten Sie ExoMotion neu."
 
@@ -398,3 +395,42 @@ msgstr "Diese Taste entfernen"
 
 msgid "Hide or show the subtitles"
 msgstr "Untertitel aus- oder einblenden"
+
+msgid "ExoMotion plays with mpv, and that is missing. It can be loaded from the page of the mpv project, or put “libmpv-2.dll” beside ExoMotion."
+msgstr "ExoMotion spielt mit mpv ab, und das fehlt. Es kann von der Seite des mpv-Projekts geladen werden, oder legen Sie „libmpv-2.dll“ neben ExoMotion."
+
+msgid "Loading mpv: {} %"
+msgstr "mpv wird geladen: {} %"
+
+msgid "mpv could not be loaded: {}"
+msgstr "mpv konnte nicht geladen werden: {}"
+
+msgid "Load mpv (55 MB)"
+msgstr "mpv laden (55 MB)"
+
+msgid "System"
+msgstr "System"
+
+msgid "One window: another file opens in it"
+msgstr "Ein Fenster: weitere Dateien öffnen sich darin"
+
+msgid "Counts from the next start on."
+msgstr "Gilt ab dem nächsten Start."
+
+msgid "Menu of the desktop and “Open with”"
+msgstr "Menü der Arbeitsfläche und „Öffnen mit“"
+
+msgid "ExoMotion is there, with the icon you chose."
+msgstr "ExoMotion ist dort, mit dem gewählten Symbol."
+
+msgid "The entry there is for another copy: {}"
+msgstr "Der Eintrag dort gehört zu einer anderen Kopie: {}"
+
+msgid "ExoMotion is not there yet. Only entries for you are made, nothing is installed."
+msgstr "ExoMotion ist noch nicht dort. Es werden nur Einträge für Sie angelegt, nichts wird installiert."
+
+msgid "Put it there"
+msgstr "Dort eintragen"
+
+msgid "Take it away"
+msgstr "Dort entfernen"

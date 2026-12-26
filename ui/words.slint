@@ -12,7 +12,7 @@ export global Words {
     }
     pure public function no-mpv(windows: bool) -> string {
         return windows
-            ? @tr("The file “libmpv-2.dll” is missing. Put it beside ExoMotion and start it again.")
+            ? @tr("ExoMotion plays with mpv, and that is missing. It can be loaded from the page of the mpv project, or put “libmpv-2.dll” beside ExoMotion.")
             : @tr("mpv is missing. Install the package “mpv” of your system and start ExoMotion again.");
     }
     pure public function language() -> string {
@@ -31,6 +31,8 @@ export global Words {
     pure public function at-amplifier() -> string { return @tr("The sound goes to the amplifier as it is: volume and speed cannot be changed here."); }
     pure public function subtitle-files() -> string { return @tr("Subtitles"); }
     pure public function audio-files() -> string { return @tr("Sound"); }
+    pure public function loading-mpv(percent: int) -> string { return @tr("Loading mpv: {} %", percent); }
+    pure public function mpv-failed(reason: string) -> string { return @tr("mpv could not be loaded: {}", reason); }
     pure public function not-saved(reason: string) -> string { return @tr("The list could not be saved: {}", reason); }
     pure public function videos() -> string { return @tr("Videos and music"); }
     pure public function all-files() -> string { return @tr("All files"); }

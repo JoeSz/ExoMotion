@@ -74,6 +74,8 @@ export component MainWindow inherits Window {
     in property <string> message;
     // Without mpv nothing can be opened.
     in property <bool> usable: true;
+    in property <bool> can-load-mpv;
+    callback load-mpv;
     out property <bool> dragging: controls.dragging;
 
     callback act(Act);
@@ -347,6 +349,7 @@ export component MainWindow inherits Window {
             }
             HorizontalLayout {
                 alignment: center;
+                if root.can-load-mpv: Button { text: @tr("Load mpv (55 MB)"); clicked => { root.load-mpv(); } }
                 if root.usable: Button {
                     text: @tr("Open…");
                     icon: @image-url("icons/open.svg");

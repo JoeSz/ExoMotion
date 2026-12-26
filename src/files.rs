@@ -41,6 +41,27 @@ pub fn beside(file: &str) -> Vec<String> {
     }
 }
 
+/// "file:///a%20b.mkv" as a path; other addresses stay as they are.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+pub fn from_uri(uri: &str) -> String {
+    let Some(path) = uri.strip_prefix("file://") else { return uri.into() };
+    let (mut bytes, mut rest) = (Vec::new(), path.as_bytes());
+    while let [first, after @ ..] = rest {
+        let code = after.get(..2).filter(|_| *first == b'%').and_then(|two| std::str::from_utf8(two).ok());
+        match code.and_then(|two| u8::from_str_radix(two, 16).ok()) {
+            Some(byte) => {
+                bytes.push(byte);
+                rest = &after[2..];
+            }
+            None => {
+                bytes.push(*first);
+                rest = after;
+            }
+        }
+    }
+    String::from_utf8_lossy(&bytes).into_owned()
+}
+
 /// What was given, folders and playlists opened: the files to play.
 pub fn unfold(given: &[String]) -> Vec<String> {
     let mut files = Vec::new();
@@ -169,6 +190,12 @@ mod tests {
             let moved = parse_list(&text, Path::new("/new")).unwrap();
             assert_eq!(moved, ["/new/a/1.mkv", "/other/ő.mkv", "https://example.org/x"]);
         }
+    }
+
+    #[test]
+    fn files_can_come_as_addresses() {
+        assert_eq!(from_uri("file:///a/%C5%90szi%20film%20100%.mkv"), "/a/Őszi film 100%.mkv");
+        assert_eq!(from_uri("https://example.org/a%20b"), "https://example.org/a%20b");
     }
 
     #[test]

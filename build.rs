@@ -20,9 +20,9 @@ fn main() {
     }
 }
 
-/// The icon into the exe. (tools/ico.py makes the .ico out of the .svg.)
+/// The icon into the exe. (tools/ico.py makes each .ico out of its .svg.)
 fn embed_icon() {
-    println!("cargo:rerun-if-changed=ui/icons/app/exomotion.ico");
+    println!("cargo:rerun-if-changed=ui/icons/app");
     let out = std::path::PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR")).join("icon.o");
     let windres = if cfg!(windows) { "windres" } else { "x86_64-w64-mingw32-windres" };
     let mut command = std::process::Command::new(windres);

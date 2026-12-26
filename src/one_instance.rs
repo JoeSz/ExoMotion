@@ -27,7 +27,7 @@ fn message(files: &[String]) -> String {
 }
 
 /// The files of a message; an empty list: only show the window. `None`: not one of ours.
-pub fn parse(line: &str) -> Option<Vec<String>> {
+fn parse(line: &str) -> Option<Vec<String>> {
     let mut words = line.trim_end_matches(['\r', '\n']).split('\t');
     match words.next() {
         Some("show") => Some(Vec::new()),
@@ -73,7 +73,7 @@ mod imp {
     }
 
     impl Listener {
-        pub fn incoming(self, mut handle: impl FnMut(String)) {
+        pub(super) fn incoming(self, mut handle: impl FnMut(String)) {
             for stream in self.listener.incoming().flatten() {
                 if let Some(line) = read_message(stream) {
                     handle(line);
@@ -119,7 +119,7 @@ mod imp {
         }) {
             let addr = SocketAddr::from(([127, 0, 0, 1], port));
             if let Ok(mut stream) = TcpStream::connect_timeout(&addr, Duration::from_millis(300)) {
-                super::super::integrate::let_others_come_forward();
+                crate::integrate::let_others_come_forward();
                 if stream.write_all(format!("{token}\t{}", message(files)).as_bytes()).is_ok() {
                     return Claim::Handed;
                 }
@@ -137,7 +137,7 @@ mod imp {
     }
 
     impl Listener {
-        pub fn incoming(self, mut handle: impl FnMut(String)) {
+        pub(super) fn incoming(self, mut handle: impl FnMut(String)) {
             for stream in self.listener.incoming().flatten() {
                 let Some(line) = read_message(stream) else { continue };
                 // Only starts of this user know the token.
@@ -157,18 +157,15 @@ pub fn claim(files: &[String]) -> Claim {
 }
 
 impl Listener {
-    /// Serves later starts on a background thread: `on_start` gets the file of each (None = no file given).
-    pub fn serve(self, on_start: impl Fn(Option<PathBuf>) + Send + 'static) {
-        let spawned = std::thread::Builder::new().name("single-instance".into()).spawn(move || {
+    /// Tells of every later start: its files, or none when only the window is wanted.
+    pub fn serve(self, on_start: impl Fn(Vec<String>) + Send + 'static) {
+        std::thread::spawn(move || {
             self.incoming(|line| {
-                if let Some(file) = parse(&line) {
-                    on_start(file);
+                if let Some(files) = parse(&line) {
+                    on_start(files);
                 }
-            })
+            });
         });
-        if let Err(err) = spawned {
-            eprintln!("exomotion: cannot listen for other starts: {err}");
-        }
     }
 }
 

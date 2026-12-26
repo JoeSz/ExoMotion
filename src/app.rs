@@ -1,10 +1,12 @@
 //! Connects the window with the player.
 mod list;
 mod options;
+mod system;
 
 use crate::files::{is_one_of, Recent, SOUND, SUBTITLES};
 use crate::info::info;
 use crate::keys::{self, Keys, Wish};
+use crate::media_keys::{MediaKeys, Order};
 use crate::picture::{self, Area};
 use crate::player::{clock, name, seconds, Player, State, DELAY, LOUDER};
 use crate::playlist::Playlist;
@@ -15,7 +17,7 @@ use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::rc::Rc;
-use std::sync::mpsc::Receiver;
+use std::sync::mpsc::{Receiver, Sender};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -30,6 +32,9 @@ struct App {
     keys: RefCell<Keys>,
     /// The settings window, once it was opened.
     options: RefCell<Option<SettingsWindow>>,
+    /// `None`: this desktop has none.
+    media_keys: RefCell<Option<MediaKeys>>,
+    orders: Receiver<Order>,
     list: RefCell<Playlist>,
     recent: RefCell<Recent>,
     /// The files beside the one that was opened are being looked for.
@@ -214,6 +219,7 @@ impl App {
     /// Shows the state of the player.
     fn refresh(&self) {
         self.look_for_folder();
+        self.take_orders();
         let Some(window) = self.window.upgrade() else { return };
         let state = self.player.state();
         window.set_loaded(state.file.is_some());
@@ -278,6 +284,7 @@ impl App {
             window.set_chapters(entries(state.chapters.iter().enumerate().map(entry).collect()));
         }
         window.set_untouched(state.untouched_sound());
+        self.tell_desktop(window, &state);
         let music = state.is_music();
         window.set_music(music);
         if music {
@@ -330,11 +337,15 @@ fn later(what: impl std::future::Future<Output = ()> + 'static) {
     }
 }
 
-pub fn run(files: Vec<String>) -> Result<(), String> {
+pub fn run(
+    files: Vec<String>,
+    settings: Settings,
+    send: Sender<Order>,
+    orders: Receiver<Order>,
+) -> Result<(), String> {
     picture::prepare()?;
     let window = MainWindow::new().map_err(|err| err.to_string())?;
     picture::numbers_for_mpv();
-    let settings = Settings::load();
     let changed_keys = settings.keys.clone();
     options::use_language_and_colours(&window, &settings);
     window.set_only_video(settings.only_video);
@@ -345,9 +356,7 @@ pub fn run(files: Vec<String>) -> Result<(), String> {
         Ok(player) => player,
         Err(err) => {
             eprintln!("exomotion: mpv: {err}");
-            window.set_usable(false);
-            window.set_only_video(false);
-            window.set_message(window.global::<Words>().invoke_no_mpv(cfg!(windows)));
+            system::without_mpv(&window, files);
             return window.run().map_err(|err| err.to_string());
         }
     };
@@ -360,6 +369,8 @@ pub fn run(files: Vec<String>) -> Result<(), String> {
         seen: RefCell::default(),
         keys: RefCell::new(Keys::new(changed_keys)),
         options: RefCell::default(),
+        media_keys: RefCell::default(),
+        orders,
         list: RefCell::default(),
         recent: RefCell::new(Recent::load(settings::recent())),
         looking: RefCell::default(),
@@ -456,6 +467,15 @@ pub fn run(files: Vec<String>) -> Result<(), String> {
     slint::Timer::single_shot(Duration::from_millis(1), move || on.place());
 
     window.show().map_err(|err| err.to_string())?;
+    // Once the window is there: Windows wants to know which one it is.
+    let on = app.clone();
+    slint::Timer::single_shot(Duration::from_millis(300), move || {
+        let Some(window) = on.window.upgrade() else { return };
+        match MediaKeys::start(window.window(), send) {
+            Ok(keys) => drop(on.media_keys.replace(Some(keys))),
+            Err(err) => eprintln!("exomotion: media keys: {err}"),
+        }
+    });
     let ended = slint::run_event_loop();
     // First what matters: the rest is only tidying up.
     let mut settings = app.settings.borrow().clone();

@@ -12,7 +12,8 @@ use std::path::{Path, PathBuf};
 const DESKTOP_FILE: &str = "applications/exomotion.desktop";
 const ICON_FILE: &str = "icons/hicolor/scalable/apps/exomotion.svg";
 /// What "Open with" offers.
-pub const MIME_TYPES: &str = "video/x-matroska;video/webm;video/mp4;video/x-m4v;video/quicktime;video/x-msvideo;video/mpeg;\
+pub const MIME_TYPES: &str =
+    "video/x-matroska;video/webm;video/mp4;video/x-m4v;video/quicktime;video/x-msvideo;video/mpeg;\
 video/mp2t;video/x-ms-wmv;video/x-ms-asf;video/x-flv;video/3gpp;video/ogg;video/x-ogm+ogg;\
 application/mxf;video/vnd.rn-realvideo;audio/mpeg;audio/flac;audio/ogg;audio/x-vorbis+ogg;\
 audio/x-opus+ogg;audio/mp4;audio/aac;audio/x-wav;audio/vnd.wave;audio/x-ms-wma;audio/ac3;\
@@ -214,9 +215,7 @@ mod windows_impl {
     }
 
     fn exe_name(exe: &Path) -> String {
-        exe.file_name()
-            .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or_else(|| "exomotion.exe".into())
+        exe.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "exomotion.exe".into())
     }
 
     fn command(exe: &Path) -> String {
@@ -415,7 +414,9 @@ mod tests {
         let other = Path::new("/other/exomotion");
         assert_eq!(state_in(&home, other), IntegrationState::OtherLocation(program.into()));
         let entry = fs::read_to_string(home.join(DESKTOP_FILE)).unwrap();
-        assert!(entry.contains("Exec=\"/opt/my programs/exomotion\" %F\n") && entry.contains("video/x-matroska;"));
+        assert!(
+            entry.contains("Exec=\"/opt/my programs/exomotion\" %F\n") && entry.contains("video/x-matroska;")
+        );
         assert_eq!(fs::read(home.join(ICON_FILE)).unwrap(), ICONS[6]);
         remove_in(&home).unwrap();
         assert!(!home.join(DESKTOP_FILE).exists() && !home.join(ICON_FILE).exists());

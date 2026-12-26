@@ -3,7 +3,7 @@
 A video player with two modes: with menu and bars, or only the video, where the controls come with the mouse. Later it will
 record the screen, too. Written in Rust with Slint; the playing is done by [mpv](https://mpv.io) (libmpv).
 
-**It is young: the player is nearly complete, packages are still missing**, and the recorder is to come.
+**It is young: the player is nearly complete**, the recorder is to come.
 
 - Linux with a native Qt window, Windows. macOS is meant to work, but nobody has tried it yet.
 - English, German and Hungarian.
@@ -31,12 +31,22 @@ All of them can be changed in the settings (Ctrl+P); language, colours, the icon
 | Ctrl+O, Ctrl+F, Ctrl+Q | open files, open a folder, quit |
 | Ctrl+P, Ctrl+B | settings, boss key (stops and hides) |
 
+## Installing
+
+Nothing has to be installed: unpack it anywhere and start it. **Settings → System** puts it into the menu of the desktop and into "Open with", and
+takes it away again.
+
+- Linux: needs Qt 6 and the package `mpv` of the system.
+- Windows: ExoMotion offers to load mpv when it is missing, or put `libmpv-2.dll` beside it.
+
+The media keys of keyboards and headphones work, also when another window is in front.
+
 ## Building
 
 Rust 1.88 or later. `cargo build --release`
 
 - Linux: Qt 6 with its headers (qmake6) and a C++ compiler for building, libmpv (package `mpv`) for running.
-- Windows: put `libmpv-2.dll` from a [release of mpv](https://github.com/mpv-player/mpv/releases) beside the program.
+- Windows: MinGW (windres) for the icons.
 
 ## Playlist and music
 

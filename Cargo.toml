@@ -1,6 +1,6 @@
 [package]
 name = "exomotion"
-version = "0.4.0"
+version = "0.5.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 description = "Video player with two modes, later also a screen recorder"
@@ -28,14 +28,25 @@ directories = "6"
 
 # Windows and macOS: Slint's own window with OpenGL; mpv draws into the same picture, below the controls.
 [target.'cfg(not(target_os = "linux"))'.dependencies]
-slint = { version = "1.19", default-features = false, features = ["backend-winit", "renderer-femtovg"] }
+slint = { version = "1.19", default-features = false, features = ["backend-winit", "renderer-femtovg", "raw-window-handle-06"] }
+raw-window-handle = "0.6"
 
 # Linux: the Qt window gives the native look; mpv draws into a QOpenGLWidget (src/picture/qt.rs).
 [target.'cfg(target_os = "linux")'.dependencies]
 slint = { version = "1.19", default-features = false, features = ["backend-qt"] }
 cpp = "0.5"
+# D-Bus (pure Rust): the media keys.
+zbus = "5"
 # (Only tells the build script where Qt is.)
 qttypes = { version = "0.2", default-features = false }
+
+# Windows: media keys, the Start menu and "Open with", loading libmpv (the packed part of a .zip, with its checksum).
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Foundation", "Media", "Win32_Foundation", "Win32_System_Com", "Win32_System_WinRT", "Win32_UI_Shell"] }
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Security", "Win32_System_Registry", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+ureq = "3"
+flate2 = "1"
+ring = "0.17"
 
 [build-dependencies]
 slint-build = "1.19"

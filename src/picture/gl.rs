@@ -114,3 +114,19 @@ pub fn numbers_for_mpv() {}
 
 /// (Slint colours its own widgets, see `use-colours` in ui/main.slint.)
 pub fn set_colours(_choice: i32) {}
+
+/// The window in front of the others, also when it was minimized.
+pub fn come_forward(window: &MainWindow) {
+    window.window().set_minimized(false);
+    #[cfg(windows)]
+    {
+        use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+        let handle = window.window().window_handle();
+        if let Ok(RawWindowHandle::Win32(handle)) = handle.window_handle().map(|handle| handle.as_raw()) {
+            // SAFETY: the window of this program, which is there.
+            unsafe {
+                windows_sys::Win32::UI::WindowsAndMessaging::SetForegroundWindow(handle.hwnd.get() as *mut _)
+            };
+        }
+    }
+}

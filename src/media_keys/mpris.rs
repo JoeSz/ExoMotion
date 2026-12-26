@@ -109,7 +109,7 @@ impl Player {
     }
 
     fn open_uri(&self, uri: String) {
-        self.send(Order::Open(uri));
+        self.send(Order::Open(vec![crate::files::from_uri(&uri)]));
     }
 
     #[zbus(signal)]
@@ -133,7 +133,8 @@ impl Player {
                 data.insert(name.into(), value);
             }
         };
-        let track = if now.loaded { "/org/exomotion/now" } else { "/org/mpris/MediaPlayer2/TrackList/NoTrack" };
+        let track =
+            if now.loaded { "/org/exomotion/now" } else { "/org/mpris/MediaPlayer2/TrackList/NoTrack" };
         put("mpris:trackid", Value::from(ObjectPath::from_static_str_unchecked(track)));
         if now.loaded {
             put("xesam:title", Value::from(now.title.as_str()));
@@ -241,7 +242,8 @@ impl MediaKeys {
         }
         let Ok(place) = self.connection.object_server().interface::<_, Player>(PLACE) else { return };
         place.get_mut().now = now.clone();
-        let (old, emitter) = (std::mem::replace(&mut self.shown, now.clone()), place.signal_emitter().clone());
+        let (old, emitter) =
+            (std::mem::replace(&mut self.shown, now.clone()), place.signal_emitter().clone());
         let player = place.get();
         // (Whatever goes wrong here is no reason to disturb the film.)
         let _ = zbus::block_on(async {

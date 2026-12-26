@@ -6,12 +6,12 @@
 #[cfg(target_os = "linux")]
 mod qt;
 #[cfg(target_os = "linux")]
-pub use qt::{attach, detach, numbers_for_mpv, place, prepare, set_colours};
+pub use qt::{attach, come_forward, detach, numbers_for_mpv, place, prepare, set_colours};
 
 #[cfg(not(target_os = "linux"))]
 mod gl;
 #[cfg(not(target_os = "linux"))]
-pub use gl::{attach, detach, numbers_for_mpv, place, prepare, set_colours};
+pub use gl::{attach, come_forward, detach, numbers_for_mpv, place, prepare, set_colours};
 
 /// The part of the window that belongs to the picture, in logical pixels from the upper edge of the window.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]

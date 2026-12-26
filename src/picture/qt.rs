@@ -121,6 +121,17 @@ pub fn attach(_window: &MainWindow, player: &Arc<Player>) -> Result<(), String> 
     }
 }
 
+/// The window in front of the others, also when it was minimized. (Wayland decides itself; then it calls for attention.)
+pub fn come_forward(_window: &MainWindow) {
+    cpp!(unsafe [] {
+        if (!exo_picture) return;
+        QWidget *window = exo_picture->window();
+        window->setWindowState((window->windowState() & ~Qt::WindowMinimized) | Qt::WindowActive);
+        window->raise();
+        window->activateWindow();
+    });
+}
+
 /// Before the window goes: mpv gives back what it has on the graphics card.
 pub fn detach() {
     let shown = SHOWN.take();
@@ -134,7 +145,11 @@ pub fn detach() {
 
 /// Qt sets the numbers of the language of the user, but mpv does not start without the dot. (Call it when Qt is there.)
 pub fn numbers_for_mpv() {
-    cpp!(unsafe [] { std::setlocale(LC_NUMERIC, "C"); });
+    cpp!(unsafe [] {
+        std::setlocale(LC_NUMERIC, "C");
+        // Under this name Wayland looks for the icon (src/integrate.rs).
+        QGuiApplication::setDesktopFileName(QStringLiteral("exomotion"));
+    });
 }
 
 unsafe extern "C" fn picture_ready(_: *mut c_void) {

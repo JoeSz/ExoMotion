@@ -1,6 +1,5 @@
 //! Windows: loads libmpv from the release of the mpv project itself, when the user presses the button. (From ExoImageViewer,
 //! src/models.rs and src/video.rs.) Elsewhere it comes with the packages of the system.
-#![cfg_attr(not(windows), allow(dead_code))]
 
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -33,10 +32,6 @@ const MPV: File = File {
 
 pub const NAME: &str = "libmpv-2.dll";
 
-pub fn is_possible() -> bool {
-    cfg!(all(windows, target_arch = "x86_64"))
-}
-
 /// Beside the settings, because it can always be written there.
 pub fn folder() -> Option<PathBuf> {
     Some(crate::settings::recent()?.with_file_name("mpv"))
@@ -51,7 +46,8 @@ pub fn load(report: &dyn Fn(f32), stop: &AtomicBool) -> Result<(), String> {
     // Under another name until it is complete and checked.
     let trial = folder.join(format!("{NAME}.part"));
     let share = |loaded: u64| report(loaded as f32 / MPV.part.size as f32);
-    let result = fetch(&MPV, &trial, &share, stop).and_then(|()| std::fs::rename(&trial, &place).map_err(said));
+    let result =
+        fetch(&MPV, &trial, &share, stop).and_then(|()| std::fs::rename(&trial, &place).map_err(said));
     if result.is_err() {
         let _ = std::fs::remove_file(&trial);
     }

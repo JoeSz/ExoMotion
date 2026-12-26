@@ -63,6 +63,8 @@ pub struct Settings {
     /// One of `ICONS`.
     pub icon: String,
     pub subtitles: Subtitles,
+    /// A second start hands its files to the window that is there.
+    pub one_window: bool,
     /// The keys that are not the usual ones. (The last one: in the file it is a table of its own.)
     pub keys: BTreeMap<String, Vec<String>>,
 }
@@ -83,6 +85,7 @@ impl Default for Settings {
             appearance: 0,
             icon: ICONS[0].into(),
             subtitles: Subtitles::Beside,
+            one_window: true,
             keys: BTreeMap::new(),
         }
     }

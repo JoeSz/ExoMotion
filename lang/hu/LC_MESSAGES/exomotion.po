@@ -81,9 +81,6 @@ msgstr "Nyiss meg egy videót, vagy húzd ide."
 msgid "“{}” cannot be played: {}"
 msgstr "Ez nem játszható le: „{}”. Ok: {}"
 
-msgid "The file “libmpv-2.dll” is missing. Put it beside ExoMotion and start it again."
-msgstr "Hiányzik a „libmpv-2.dll” fájl. Tedd az ExoMotion mellé, és indítsd újra."
-
 msgid "mpv is missing. Install the package “mpv” of your system and start ExoMotion again."
 msgstr "Hiányzik az mpv. Telepítsd a rendszered „mpv” csomagját, és indítsd újra az ExoMotiont."
 
@@ -398,3 +395,42 @@ msgstr "A billentyű törlése"
 
 msgid "Hide or show the subtitles"
 msgstr "A felirat elrejtése vagy mutatása"
+
+msgid "ExoMotion plays with mpv, and that is missing. It can be loaded from the page of the mpv project, or put “libmpv-2.dll” beside ExoMotion."
+msgstr "Az ExoMotion az mpv-vel játszik le, és az hiányzik. Letöltheted az mpv projekt oldaláról, vagy tedd a „libmpv-2.dll” fájlt az ExoMotion mellé."
+
+msgid "Loading mpv: {} %"
+msgstr "Az mpv letöltése: {} %"
+
+msgid "mpv could not be loaded: {}"
+msgstr "Az mpv-t nem sikerült letölteni: {}"
+
+msgid "Load mpv (55 MB)"
+msgstr "Az mpv letöltése (55 MB)"
+
+msgid "System"
+msgstr "Rendszer"
+
+msgid "One window: another file opens in it"
+msgstr "Egy ablak: a másik fájl is ebben nyílik meg"
+
+msgid "Counts from the next start on."
+msgstr "A következő indítástól érvényes."
+
+msgid "Menu of the desktop and “Open with”"
+msgstr "Az asztal menüje és a „Megnyitás ezzel”"
+
+msgid "ExoMotion is there, with the icon you chose."
+msgstr "Az ExoMotion ott van, a választott ikonnal."
+
+msgid "The entry there is for another copy: {}"
+msgstr "Az ottani bejegyzés egy másik példányra mutat: {}"
+
+msgid "ExoMotion is not there yet. Only entries for you are made, nothing is installed."
+msgstr "Az ExoMotion még nincs ott. Csak a te felhasználódnál jön létre bejegyzés, semmi nem települ."
+
+msgid "Put it there"
+msgstr "Legyen ott"
+
+msgid "Take it away"
+msgstr "Vedd ki onnan"
