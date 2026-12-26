@@ -19,16 +19,36 @@ mod picture;
 mod player;
 mod playlist;
 mod preview;
+mod recorder;
 mod settings;
 mod sound;
 mod subtitles;
 mod tracks;
+#[cfg(any(windows, test))]
+mod unzip;
+mod web;
 
 use media_keys::Order;
 
 slint::include_modules!();
 
+/// A mistake in the program itself: what and where is written beside the settings. (On Windows it would be seen nowhere.)
+fn write_down_crashes() {
+    let usual = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |what| {
+        if let Some(place) = settings::recent().map(|recent| recent.with_file_name("crash.txt")) {
+            let thread = std::thread::current().name().unwrap_or("?").to_string();
+            let trace = std::backtrace::Backtrace::force_capture();
+            let version = env!("CARGO_PKG_VERSION");
+            let _ =
+                std::fs::write(place, format!("ExoMotion {version}, thread {thread}: {what}\n\n{trace}\n"));
+        }
+        usual(what);
+    }));
+}
+
 fn main() {
+    write_down_crashes();
     let files: Vec<String> =
         std::env::args_os().skip(1).map(|arg| arg.to_string_lossy().into_owned()).collect();
     if files.iter().any(|arg| arg == "--version") {

@@ -15,7 +15,7 @@ pub const LOUDER: f64 = 5.0;
 /// One step of the keys for sound or subtitles that come too early or too late, in seconds.
 pub const DELAY: f64 = 0.05;
 /// What "File information" tells and what the look of the picture needs, by the names of mpv.
-const DETAILS: [&str; 24] = [
+const DETAILS: [&str; 27] = [
     "metadata/by-key/title",
     "metadata/by-key/artist",
     "metadata/by-key/album",
@@ -40,9 +40,16 @@ const DETAILS: [&str; 24] = [
     "dheight",
     "ab-loop-a",
     "ab-loop-b",
+    "media-title",
+    "paused-for-cache",
+    "cache-buffering-state",
 ];
 /// What was found about black bars. mpv only tells it when it is asked (`Mpv::ask`).
 pub const BARS: &str = "vf-metadata/exo-crop";
+/// What yt-dlp has told about a page. mpv does not always give the title in it to `media-title`.
+const PAGE: &str = "user-data/mpv/ytdl/json-subprocess-result/stdout";
+/// Asked for by the page "Status".
+const VERSIONS: [&str; 2] = ["mpv-version", "ffmpeg-version"];
 const SPEEDS: [f64; 11] = [0.25, 0.5, 0.67, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 2.0, 4.0];
 
 #[derive(Clone, Debug, PartialEq)]
@@ -64,6 +71,10 @@ pub struct State {
     pub failures: usize,
     /// So many files were opened until now.
     pub loads: usize,
+    /// It has begun with a file, but does not know yet what is in it.
+    pub opening: bool,
+    /// The title that a page gives its video.
+    pub page_title: Option<String>,
     pub tracks: Vec<Track>,
     pub chapters: Vec<Chapter>,
     /// The one that is played now.
@@ -92,6 +103,8 @@ impl Default for State {
             error: None,
             failures: 0,
             loads: 0,
+            opening: false,
+            page_title: None,
             tracks: Vec::new(),
             chapters: Vec::new(),
             chapter: None,
@@ -134,6 +147,7 @@ impl State {
             Event::Text(name, value) => match name.as_str() {
                 "path" => {
                     if value.is_none() {
+                        (self.opening, self.page_title) = (false, None);
                         (self.position, self.duration, self.ended) = (0.0, 0.0, false);
                     }
                     self.file = value;
@@ -142,13 +156,14 @@ impl State {
                 "time-pos" => self.position = 0.0,
                 "duration" => self.duration = 0.0,
                 "eof-reached" => self.ended = false,
+                PAGE => self.page_title = value.as_deref().and_then(title_of_page),
                 "track-list" => self.tracks = list(value.as_deref()),
                 "chapter-list" => self.chapters = list(value.as_deref()),
                 // (-1: before the first one.)
                 "chapter" => self.chapter = value.and_then(|value| value.parse().ok()),
                 "audio-device-list" => self.outputs = list(value.as_deref()),
                 "audio-device" => self.output = value.unwrap_or_default(),
-                name if DETAILS.contains(&name) || name == BARS => {
+                name if DETAILS.contains(&name) || VERSIONS.contains(&name) || name == BARS => {
                     match value {
                         Some(value) => self.details.insert(name.into(), value),
                         None => self.details.remove(name),
@@ -172,9 +187,13 @@ impl State {
                 "eof-reached" => self.ended = value,
                 _ => {}
             },
-            Event::Started => self.error = None,
-            Event::Loaded => self.loads += 1,
+            Event::Started => (self.error, self.opening, self.page_title) = (None, true, None),
+            Event::Loaded => {
+                self.loads += 1;
+                self.opening = false;
+            }
             Event::Failed(reason) => {
+                self.opening = false;
                 self.error = Some(reason);
                 self.failures += 1;
             }
@@ -302,6 +321,8 @@ impl Player {
                 },
             ),
             ("sid", "no"),
+            // Pages of video sites, with the yt-dlp of the system (src/web.rs).
+            ("ytdl", "yes"),
             ("audio-spdif", spdif(settings.passthrough)),
             ("af", filters.as_str()),
         ];
@@ -354,7 +375,11 @@ impl Player {
                         Event::Text(name, Some(_)) => name.clone(),
                         _ => String::new(),
                     };
+                    let loaded = event == Event::Loaded;
                     lock(&listening.state).take(event);
+                    if loaded && listening.state().file.is_some_and(|file| crate::web::is_page(&file)) {
+                        listening.mpv.ask(PAGE);
+                    }
                     match what.as_str() {
                         "track-list" => {
                             listening.choose_subtitles();
@@ -388,6 +413,11 @@ impl Player {
     }
 
     pub fn open(&self, file: &str) {
+        self.open_at(file, 0.0);
+    }
+
+    /// `at`: in seconds.
+    pub fn open_at(&self, file: &str, at: f64) {
         *lock(&self.last) = Some(file.into());
         if let Some(waiting) = &mut *lock(&self.waiting) {
             *waiting = Some(file.into());
@@ -396,7 +426,8 @@ impl Player {
         self.mpv.set("pause", "no");
         // These belong to one file, not to the next one.
         let own = "sid=no,secondary-sid=no,aid=auto,audio-delay=0,sub-delay=0,ab-loop-a=no,ab-loop-b=no";
-        self.mpv.command(&["loadfile", file, "replace", "-1", own]);
+        let own = if at > 0.0 { format!("{own},start={at:.1}") } else { own.into() };
+        self.mpv.command(&["loadfile", file, "replace", "-1", &own]);
     }
 
     /// The same once more from the beginning.
@@ -655,6 +686,16 @@ fn spdif(on: bool) -> &'static str {
     }
 }
 
+/// The title in what yt-dlp has told (JSON; perhaps once more packed as a text).
+fn title_of_page(json: &str) -> Option<String> {
+    let mut told: serde_json::Value = serde_json::from_str(json).ok()?;
+    if let Some(inside) = told.as_str() {
+        told = serde_json::from_str(inside).ok()?;
+    }
+    let title = told.get("title")?.as_str()?.trim();
+    (!title.is_empty()).then(|| title.to_string())
+}
+
 fn next_speed(now: f64, faster: bool) -> f64 {
     let next = if faster {
         SPEEDS.into_iter().find(|speed| *speed > now + 0.001)
@@ -690,6 +731,19 @@ pub fn seconds(text: &str) -> Option<f64> {
         all = all * 60.0 + number;
     }
     Some(all)
+}
+
+impl State {
+    /// What is played, for people: the name of the file, or the title that a page gives its video.
+    pub fn title(&self) -> String {
+        let file = self.file.as_deref().unwrap_or_default();
+        let title = self.page_title.as_deref().unwrap_or(self.detail("media-title"));
+        if crate::web::is_address(file) && !title.is_empty() {
+            title.into()
+        } else {
+            name(file)
+        }
+    }
 }
 
 /// The name for the title bar: of a file its name, of an address the address.
@@ -783,5 +837,15 @@ mod tests {
         assert_eq!(state, State { failures: 1, ..State::default() });
         state.take(Event::Loaded);
         assert_eq!(state.loads, 1);
+        state.take(Event::Text("path".into(), Some("https://example.org/v?x=1".into())));
+        assert_eq!(state.title(), "https://example.org/v?x=1");
+        state.take(Event::Text("media-title".into(), Some("A title".into())));
+        assert_eq!(state.title(), "A title");
+        state.take(Event::Text(PAGE.into(), Some(r#"{"id":"x","title":"Of the page"}"#.into())));
+        assert_eq!(state.title(), "Of the page");
+        assert_eq!(title_of_page(r#""{\"title\":\"Packed\"}""#).as_deref(), Some("Packed"));
+        assert_eq!(title_of_page("ERROR"), None);
+        state.take(Event::Started);
+        assert_eq!(state.title(), "A title");
     }
 }

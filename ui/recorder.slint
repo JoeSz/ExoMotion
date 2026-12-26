@@ -1,0 +1,119 @@
+// The window of the recorder. While it records it stays, with its red point: nobody records without being seen.
+import { Button, CheckBox, ComboBox, Palette, ProgressIndicator } from "std-widgets.slint";
+import { IconButton } from "icon_button.slint";
+
+component Label inherits Text { width: 110px; color: Palette.foreground; vertical-alignment: center; wrap: word-wrap; }
+component Hint inherits Text { color: Palette.foreground.with-alpha(0.65); font-size: 12px; wrap: word-wrap; }
+
+export component RecorderWindow inherits Window {
+    // 0 ready, 1 looking for the best way, 2 recording, 3 finishing, 4 ffmpeg is missing, 5 loading it.
+    in property <int> state;
+    in property <string> time;
+    in property <string> size;
+    title: state == 2 ? "● " + time + " – ExoMotion" : @tr("Record the screen") + " – ExoMotion";
+    in property <image> app-icon;
+    icon: app-icon;
+    preferred-width: 480px;
+    min-width: 400px;
+    background: Palette.background;
+
+    in property <[string]> sources;
+    in-out property <int> source;
+    in property <[string]> microphones;
+    in-out property <int> microphone;
+    in-out property <bool> with-computer;
+    in-out property <bool> with-microphone;
+    in-out property <bool> pointer;
+    in-out property <int> fps;
+    in-out property <int> quality;
+    // How it is done: "Windows.Graphics.Capture, NVIDIA"
+    in property <string> way;
+    in property <string> message;
+    in property <float> loaded;
+    in property <string> hot-key;
+    // The last recording is there.
+    in property <bool> has-last;
+    callback record;
+    callback stop;
+    callback look-again;
+    callback load-ffmpeg;
+    callback play-last;
+    callback show-folder;
+    callback done;
+    public function use-colours(choice: int) {
+        Palette.color-scheme = choice == 1 ? ColorScheme.light : choice == 2 ? ColorScheme.dark : ColorScheme.unknown;
+    }
+
+    forward-focus: keys;
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape && root.state != 2 && root.state != 3) { root.done(); return accept; }
+            reject
+        }
+
+        VerticalLayout {
+            padding: 16px;
+            spacing: 10px;
+            alignment: start;
+
+            if root.state == 2 || root.state == 3: HorizontalLayout {
+                spacing: 12px;
+                VerticalLayout {
+                    alignment: center;
+                    Rectangle { width: 16px; height: 16px; border-radius: 8px; background: root.state == 2 ? #e03030 : Palette.foreground.with-alpha(0.4); }
+                }
+                Text { text: root.time; color: Palette.foreground; font-size: 26px; font-weight: 600; vertical-alignment: center; }
+                Text { horizontal-stretch: 1; text: root.size; color: Palette.foreground.with-alpha(0.65); vertical-alignment: center; }
+                Button { text: root.state == 2 ? @tr("Stop") : @tr("Finishing…"); primary: true; enabled: root.state == 2; clicked => { root.stop(); } }
+            }
+
+            if root.state == 4 || root.state == 5: VerticalLayout {
+                spacing: 10px;
+                Text { text: @tr("Recording needs ffmpeg. It is loaded from the builds that the ffmpeg project recommends, and checked."); color: Palette.foreground; wrap: word-wrap; }
+                if root.state == 5: ProgressIndicator { progress: root.loaded; }
+                if root.state == 4: HorizontalLayout { alignment: start; Button { text: @tr("Load ffmpeg (90 MB)"); primary: true; clicked => { root.load-ffmpeg(); } } }
+            }
+
+            if root.state < 2: VerticalLayout {
+                spacing: 10px;
+                HorizontalLayout {
+                    spacing: 8px;
+                    Label { text: @tr("What"); }
+                    ComboBox { horizontal-stretch: 1; model: root.sources; current-index <=> root.source; }
+                    IconButton { name: @tr("Look again"); icon: @image-url("icons/repeat.svg"); clicked => { root.look-again(); } }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Label { text: @tr("Sound"); }
+                    CheckBox { text: @tr("Everything that is heard"); checked <=> root.with-computer; }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Label { }
+                    CheckBox { text: @tr("Microphone"); checked <=> root.with-microphone; }
+                    ComboBox { horizontal-stretch: 1; enabled: root.with-microphone; model: root.microphones; current-index <=> root.microphone; }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Label { text: @tr("Quality"); }
+                    ComboBox { model: [@tr("Small files"), @tr("Good"), @tr("Very good")]; current-index <=> root.quality; }
+                    ComboBox { model: ["30 fps", "60 fps"]; current-index <=> root.fps; }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Label { }
+                    CheckBox { text: @tr("With the mouse pointer"); checked <=> root.pointer; }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Button { text: root.state == 1 ? @tr("One moment…") : @tr("Record"); primary: true; enabled: root.state == 0; clicked => { root.record(); } }
+                    if root.has-last: Button { text: @tr("Play the last one"); clicked => { root.play-last(); } }
+                    Button { text: @tr("Folder"); clicked => { root.show-folder(); } }
+                }
+                if root.hot-key != "": Hint { text: @tr("{} starts and stops it from everywhere.", root.hot-key); }
+            }
+            if root.message != "": Text { text: root.message; color: Palette.foreground; wrap: word-wrap; }
+            if root.way != "" && root.state < 4: Hint { text: root.way; }
+        }
+    }
+}

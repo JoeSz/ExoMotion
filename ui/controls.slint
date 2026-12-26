@@ -11,7 +11,8 @@ export enum Act {
     next-file, previous-file, add-files, open-folder, save-list, clear-list, clear-recent, with-folder, shuffle, repeat, show-list,
     boss, settings,
     next-fit, black-bars, zoom-in, zoom-out, zoom-normal, turn-right, turn-left, mirror, flip, swap-eyes, picture, save-picture, show-picture,
-    part, bookmark, private, forget, sound, level, subtitle-look, heard-now, read-now
+    part, bookmark, private, forget, sound, level, subtitle-look, heard-now, read-now,
+    address, paste-address, save-video, recorder
 }
 
 export component Controls inherits Rectangle {
@@ -28,6 +29,7 @@ export component Controls inherits Rectangle {
     in-out property <float> volume;
     in property <string> times;
     in property <string> speed;
+    in property <string> saving;
     // The slider is in the hand of the user: nobody else moves it.
     out property <bool> dragging: false;
     // Where the mouse is over the slider: this place of the file (negative: nowhere), and from the left edge.
@@ -75,6 +77,7 @@ export component Controls inherits Rectangle {
             Text { width: self.text == "" ? 0px : 44px; horizontal-alignment: center; text: root.speed; color: Palette.foreground; vertical-alignment: center; }
 
             Rectangle { horizontal-stretch: 1; min-width: 6px; }
+            if root.saving != "": Text { text: @tr("Saving: {}", root.saving); color: Palette.foreground; vertical-alignment: center; }
 
             IconButton {
                 name: @tr("Mute");

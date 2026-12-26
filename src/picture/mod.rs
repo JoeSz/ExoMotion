@@ -10,6 +10,8 @@ pub use qt::{attach, come_forward, detach, numbers_for_mpv, place, prepare, set_
 
 #[cfg(not(target_os = "linux"))]
 mod gl;
+#[cfg(windows)]
+pub use gl::hide_from_recordings;
 #[cfg(not(target_os = "linux"))]
 pub use gl::{attach, come_forward, detach, numbers_for_mpv, place, prepare, set_colours};
 

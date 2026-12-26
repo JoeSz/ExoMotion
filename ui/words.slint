@@ -65,6 +65,33 @@ export global Words {
             : step == 1 ? @tr("The part up to {} is repeated.", time)
             : @tr("The part is not repeated any more.");
     }
+    pure public function opening() -> string { return @tr("Opening…"); }
+    pure public function buffering(percent: int) -> string { return @tr("Loading: {} %", percent); }
+    pure public function yt-dlp-missing() -> string { return @tr("The pages of video sites need the program yt-dlp: Settings → Status tells how to get it."); }
+    pure public function yt-dlp-old() -> string { return @tr("yt-dlp is old, sites change often: Settings → Status tells how to update it."); }
+    pure public function no-runtime() -> string { return @tr("YouTube also needs Deno (or Node): Settings → Status tells how to get it."); }
+    pure public function quality(number: int) -> string {
+        return number == 0 ? @tr("The best there is")
+            : number == 1 ? @tr("At most {}", "2160p (4K)")
+            : number == 2 ? @tr("At most {}", "1440p")
+            : number == 3 ? @tr("At most {}", "1080p")
+            : number == 4 ? @tr("At most {}", "720p")
+            : number == 5 ? @tr("At most {}", "480p")
+            : @tr("Only the sound");
+    }
+    pure public function saving-to(folder: string) -> string { return @tr("The video is saved in {}", folder); }
+    pure public function saving-done() -> string { return @tr("The video is saved."); }
+    pure public function saving-stopped() -> string { return @tr("Saving was stopped."); }
+    pure public function saving-failed(reason: string) -> string { return @tr("The video could not be saved: {}", reason); }
+    pure public function screen(number: int, size: string) -> string { return @tr("Screen {} ({})", number, size); }
+    pure public function track-computer() -> string { return @tr("Computer"); }
+    pure public function track-microphone() -> string { return @tr("Microphone"); }
+    pure public function recorded(file: string) -> string { return @tr("Recorded: {}", file); }
+    pure public function not-recorded(reason: string) -> string { return @tr("It could not be recorded: {}", reason); }
+    pure public function no-way() -> string { return @tr("This ffmpeg cannot record the screen here."); }
+    pure public function ffmpeg-failed(reason: string) -> string { return @tr("ffmpeg could not be loaded: {}", reason); }
+    pure public function dropped(count: int) -> string { return @tr("{} pictures lost", count); }
+    pure public function silent(which: string) -> string { return @tr("This track stays silent: {}", which); }
     pure public function preset(number: int) -> string {
         return number == 0 ? @tr("Flat")
             : number == 1 ? @tr("More bass")
@@ -128,6 +155,10 @@ export global Words {
             : id == "add-subtitle" ? @tr("Add a subtitle file…")
             : id == "add-audio" ? @tr("Add a sound file…")
             : id == "settings" ? @tr("Settings…")
+            : id == "recorder" ? @tr("Record the screen…")
+            : id == "address" ? @tr("Open an address…")
+            : id == "paste-address" ? @tr("Open the address on the clipboard")
+            : id == "save-video" ? @tr("Save this video from the web")
             : id == "sound" ? @tr("Equalizer and channels…")
             : id == "level" ? @tr("Bring quiet and loud parts nearer to each other")
             : id == "subtitle-look" ? @tr("Look of the subtitles")

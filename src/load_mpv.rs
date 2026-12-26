@@ -1,4 +1,4 @@
-//! Windows: loads libmpv from the release of the mpv project itself, when the user presses the button. (From ExoImageViewer,
+//! Windows: loads libmpv from the release of the mpv project itself, and ffmpeg for the recorder, when the user presses the button. (From ExoImageViewer,
 //! src/models.rs and src/video.rs.) Elsewhere it comes with the packages of the system.
 
 use std::io::{Read, Write};
@@ -121,4 +121,85 @@ fn fetch(file: &File, target: &Path, report: &dyn Fn(u64), stop: &AtomicBool) ->
         return Err("SHA-256".into());
     }
     Ok(())
+}
+
+/// The builds that the page of ffmpeg names for Windows; always the newest of this series.
+const BUILDS: &str = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest";
+const FFMPEG: &str = "ffmpeg-n8.1-latest-win64-gpl-shared-8.1.zip";
+
+pub fn ffmpeg_folder() -> Option<PathBuf> {
+    Some(crate::settings::recent()?.with_file_name("ffmpeg"))
+}
+
+fn ask(address: &str) -> Result<ureq::http::Response<ureq::Body>, String> {
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .timeout_connect(Some(Duration::from_secs(20)))
+        .timeout_recv_response(Some(Duration::from_secs(60)))
+        .timeout_global(Some(Duration::from_secs(6 * 3600)))
+        .build()
+        .into();
+    agent.get(address).header("User-Agent", USER_AGENT).call().map_err(|err| err.to_string())
+}
+
+/// The checksum of a file in a list such as "f64c...  ffmpeg.zip".
+fn sum_in(list: &str, name: &str) -> Option<String> {
+    let line = list.lines().find(|line| line.split_whitespace().nth(1) == Some(name))?;
+    line.split_whitespace().next().filter(|sum| sum.len() == 64).map(str::to_lowercase)
+}
+
+/// Waits: not on the thread of the window.
+pub fn load_ffmpeg(report: &dyn Fn(f32), stop: &AtomicBool) -> Result<(), String> {
+    let folder = ffmpeg_folder().ok_or("no folder")?;
+    let said = |err: std::io::Error| err.to_string();
+    let list = ask(&format!("{BUILDS}/checksums.sha256"))?
+        .into_body()
+        .read_to_string()
+        .map_err(|err| err.to_string())?;
+    let wanted = sum_in(&list, FFMPEG).ok_or("checksums.sha256")?;
+    let answer = ask(&format!("{BUILDS}/{FFMPEG}"))?;
+    let size =
+        answer.headers().get("content-length").and_then(|size| size.to_str().ok()?.parse::<u64>().ok());
+    let size = size.unwrap_or(95_000_000);
+    // Beside the final folder until it is complete and checked.
+    let new = folder.with_extension("new");
+    let _ = std::fs::remove_dir_all(&new);
+    std::fs::create_dir_all(&new).map_err(said)?;
+    let trial = new.join(FFMPEG);
+    let work = || -> Result<(), String> {
+        let share = |loaded: u64| report(loaded as f32 / size as f32);
+        let body = answer.into_body().into_with_config().limit(1 << 30).reader();
+        let mut input = Counted { inner: body, loaded: 0, report: &share, stop };
+        let mut output = std::fs::File::create(&trial).map_err(said)?;
+        let (mut sum, mut block) = (ring::digest::Context::new(&ring::digest::SHA256), vec![0; 1 << 16]);
+        loop {
+            let read = input.read(&mut block).map_err(said)?;
+            if read == 0 {
+                break;
+            }
+            output.write_all(&block[..read]).map_err(said)?;
+            sum.update(&block[..read]);
+        }
+        let sum: String = sum.finish().as_ref().iter().map(|byte| format!("{byte:02x}")).collect();
+        if sum != wanted {
+            return Err("SHA-256".into());
+        }
+        drop(output);
+        let mut file = std::fs::File::open(&trial).map_err(said)?;
+        let needed =
+            |name: &str| name.contains("/bin/") && (name.ends_with(".dll") || name.ends_with("/ffmpeg.exe"));
+        crate::unzip::unzip(&mut file, &new, |name| needed(name) || name.ends_with("/LICENSE.txt"))
+            .map_err(said)?;
+        drop(file);
+        std::fs::remove_file(&trial).map_err(said)?;
+        if !new.join("ffmpeg.exe").is_file() {
+            return Err(FFMPEG.into());
+        }
+        let _ = std::fs::remove_dir_all(&folder);
+        std::fs::rename(&new, &folder).map_err(said)
+    };
+    let result = work();
+    if result.is_err() {
+        let _ = std::fs::remove_dir_all(&new);
+    }
+    result
 }

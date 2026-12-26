@@ -69,17 +69,22 @@ export component SoundPanel inherits Panel {
     callback for-all;
     title: @tr("Sound");
     width: 420px;
+    // (No bindings: a list ends them with the first choice.)
+    function show-choices() {
+        presets.current-index = root.sound.preset < 0 ? 5 : root.sound.preset;
+        channels.current-index = root.sound.channels;
+    }
+    init => { root.show-choices(); }
+    changed sound => { root.show-choices(); }
 
     if root.untouched: Text { text: @tr("The sound goes to the amplifier as it is: this counts for other sound only."); color: Palette.foreground; wrap: word-wrap; }
     HorizontalLayout {
         spacing: 8px;
         Label { text: @tr("Equalizer"); }
-        ComboBox {
+        presets := ComboBox {
             horizontal-stretch: 1;
-            model: [Words.preset(0), Words.preset(1), Words.preset(2), Words.preset(3), Words.preset(4)];
-            current-index: root.sound.preset;
-            current-value: root.sound.preset < 0 ? @tr("Own") : Words.preset(root.sound.preset);
-            selected => { root.preset(self.current-index); }
+            model: [Words.preset(0), Words.preset(1), Words.preset(2), Words.preset(3), Words.preset(4), @tr("Own")];
+            selected => { if (self.current-index < 5) { root.preset(self.current-index); } }
         }
     }
     HorizontalLayout {
@@ -95,10 +100,9 @@ export component SoundPanel inherits Panel {
     HorizontalLayout {
         spacing: 8px;
         Label { text: @tr("Channels"); }
-        ComboBox {
+        channels := ComboBox {
             horizontal-stretch: 1;
             model: [@tr("As in the file"), @tr("Mono"), @tr("Only left"), @tr("Only right"), @tr("Left and right exchanged")];
-            current-index: root.sound.channels;
             selected => { root.sound.channels = self.current-index; root.sound-changed(); }
         }
     }
@@ -114,6 +118,8 @@ export component SubtitlePanel inherits Panel {
     callback look-changed;
     title: @tr("Look of the subtitles");
     width: 360px;
+    init => { colours.current-index = root.look.colour; }
+    changed look => { colours.current-index = root.look.colour; }
 
     Row { name: @tr("Size"); least: 40; most: 250; value: root.look.size; moved(to) => { root.look.size = to; root.look-changed(); } }
     Row { name: @tr("Place"); least: 0; most: 100; value: root.look.place; moved(to) => { root.look.place = to; root.look-changed(); } }
@@ -121,9 +127,8 @@ export component SubtitlePanel inherits Panel {
     HorizontalLayout {
         spacing: 8px;
         Label { width: 86px; text: @tr("Colour"); }
-        ComboBox {
+        colours := ComboBox {
             model: [@tr("White"), @tr("Yellow"), @tr("Light grey"), @tr("Green")];
-            current-index: root.look.colour;
             selected => { root.look.colour = self.current-index; root.look-changed(); }
         }
     }

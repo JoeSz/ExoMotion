@@ -130,3 +130,15 @@ pub fn come_forward(window: &MainWindow) {
         }
     }
 }
+
+/// The window of the recorder is seen by the user, but it is not in the recording. (Windows 10 from 2020 on.)
+#[cfg(windows)]
+pub fn hide_from_recordings(window: &slint::Window) {
+    use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{SetWindowDisplayAffinity, WDA_EXCLUDEFROMCAPTURE};
+    let handle = window.window_handle();
+    if let Ok(RawWindowHandle::Win32(handle)) = handle.window_handle().map(|handle| handle.as_raw()) {
+        // SAFETY: a window of this program, which is there.
+        unsafe { SetWindowDisplayAffinity(handle.hwnd.get() as *mut _, WDA_EXCLUDEFROMCAPTURE) };
+    }
+}

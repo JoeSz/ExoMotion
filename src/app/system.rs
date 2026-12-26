@@ -3,7 +3,7 @@ use super::App;
 use crate::integrate::{self, IntegrationState};
 use crate::media_keys::{Order, Playing};
 use crate::picture;
-use crate::player::{name, State};
+use crate::player::State;
 use crate::{MainWindow, SettingsWindow, Words};
 use slint::ComponentHandle;
 use std::rc::Rc;
@@ -53,7 +53,7 @@ impl App {
         let text = |name: &str| state.detail(name).to_string();
         let mut title = text("metadata/by-key/title");
         if title.is_empty() {
-            title = state.file.as_deref().map(name).unwrap_or_default();
+            title = state.title();
         }
         // After the boss key the media panel of the desktop does not tell it either.
         let hidden = window.get_hidden_name();

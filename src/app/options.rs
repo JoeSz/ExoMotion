@@ -29,19 +29,20 @@ pub fn use_language_and_colours(window: &MainWindow, settings: &Settings) {
 
 impl App {
     pub fn show_settings(self: &Rc<App>) {
+        if self.options.borrow().is_none() {
+            match SettingsWindow::new() {
+                Ok(window) => {
+                    self.connect_settings(&window);
+                    self.fill_settings(&window);
+                    self.options.replace(Some(window));
+                }
+                Err(err) => eprintln!("exomotion: settings window: {err}"),
+            }
+        }
         if let Some(window) = &*self.options.borrow() {
             let _ = window.show();
-            return;
         }
-        match SettingsWindow::new() {
-            Ok(window) => {
-                self.connect_settings(&window);
-                self.fill_settings(&window);
-                let _ = window.show();
-                self.options.replace(Some(window));
-            }
-            Err(err) => eprintln!("exomotion: settings window: {err}"),
-        }
+        self.look_at_status();
     }
 
     fn fill_settings(&self, window: &SettingsWindow) {
@@ -78,6 +79,7 @@ impl App {
 
     fn connect_settings(self: &Rc<App>, window: &SettingsWindow) {
         self.connect_integration(window);
+        self.connect_status(window);
         let (app, weak) = (self.clone(), window.as_weak());
         window.on_changed_something(move || {
             if let Some(window) = weak.upgrade() {

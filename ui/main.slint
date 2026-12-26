@@ -5,8 +5,9 @@ import { SoundPanel, SoundValues, SubtitlePanel, SubtitleValues } from "panels.s
 import { Entry, PlaylistBar } from "playlist.slint";
 import { LookValues, PicturePanel } from "picture.slint";
 import { Keys, Words } from "words.slint";
-import { AppIcons, KeyRow, SettingsWindow } from "settings.slint";
-export { Act, AppIcons, Entry, KeyRow, Keys, LookValues, SettingsWindow, SoundValues, SubtitleValues, Words }
+import { RecorderWindow } from "recorder.slint";
+import { AppIcons, KeyRow, SettingsWindow, ToolRow } from "settings.slint";
+export { Act, AppIcons, Entry, KeyRow, Keys, LookValues, RecorderWindow, SettingsWindow, SoundValues, SubtitleValues, ToolRow, Words }
 
 export struct Info {
     file: string, container: string, video: string, colours: string, decoder: string, sound: string, untouched: bool, lost: string
@@ -67,6 +68,20 @@ export component MainWindow inherits Window {
     in property <Info> info;
     in-out property <bool> info-open;
     in-out property <bool> asking-time;
+    in-out property <bool> asking-address;
+    // The address is on the clipboard.
+    in property <bool> paste-address;
+    // False: this is no address.
+    callback typed-address(string) -> bool;
+    in property <int> quality;
+    callback pick-quality(int);
+    // An address with http.
+    in property <bool> on-web;
+    in property <bool> can-record;
+    // How much of a video is saved; empty: none is.
+    in property <string> saving;
+    // "Loading: 40 %"
+    in property <string> busy;
     in-out property <LookValues> look;
     // 0: none, 1: picture, 2: sound, 3: subtitles.
     in-out property <int> panel;
@@ -177,6 +192,7 @@ export component MainWindow inherits Window {
     }
     note-end := Timer { interval: 1.8s; running: root.note != ""; triggered => { root.note = ""; } }
     public function focus-keys() { keys.focus(); }
+    function close-address() { root.asking-address = false; keys.focus(); }
     function close-time() { root.asking-time = false; keys.focus(); }
     init => { keys.focus(); }
 
@@ -192,6 +208,7 @@ export component MainWindow inherits Window {
             title: @tr("File");
             MenuItem { title: @tr("Open…") + Keys.of("open", Keys.version); enabled: root.usable; activated => { root.act(Act.open); } }
             MenuItem { title: @tr("Open a folder…") + Keys.of("open-folder", Keys.version); enabled: root.usable; activated => { root.act(Act.open-folder); } }
+            MenuItem { title: @tr("Open an address…") + Keys.of("address", Keys.version); enabled: root.usable; activated => { root.act(Act.address); } }
             Menu {
                 title: @tr("Opened last");
                 enabled: root.recent.length > 0 && root.usable;
@@ -203,6 +220,7 @@ export component MainWindow inherits Window {
             MenuItem { title: @tr("Add to the list…"); enabled: root.usable; activated => { root.act(Act.add-files); } }
             MenuItem { title: @tr("Save the list…"); enabled: root.list-count > 0; activated => { root.act(Act.save-list); } }
             MenuItem { title: @tr("Empty the list"); enabled: root.list-count > 0; activated => { root.act(Act.clear-list); } }
+            if root.can-record: MenuItem { title: @tr("Record the screen…") + Keys.of("recorder", Keys.version); activated => { root.act(Act.recorder); } }
             MenuItem { title: @tr("Settings…") + Keys.of("settings", Keys.version); activated => { root.act(Act.settings); } }
             MenuSeparator { }
             MenuItem { title: @tr("Take the rest of the folder into the list"); checkable: true; checked: root.with-folder; activated => { root.act(Act.with-folder); } }
@@ -289,6 +307,16 @@ export component MainWindow inherits Window {
             }
             MenuItem { title: @tr("Brightness and colours…") + Keys.of("picture", Keys.version); enabled: root.loaded; activated => { root.act(Act.picture); } }
             MenuSeparator { }
+            Menu {
+                title: @tr("Quality on web pages");
+                enabled: root.usable;
+                for number in 7: MenuItem { title: Words.quality(number); checkable: true; checked: root.quality == number; activated => { root.pick-quality(number); } }
+            }
+            MenuItem {
+                title: (root.saving == "" ? @tr("Save this video from the web") : @tr("Stop saving ({})", root.saving)) + Keys.of("save-video", Keys.version);
+                enabled: root.on-web || root.saving != "";
+                activated => { root.act(Act.save-video); }
+            }
             MenuItem { title: @tr("Save this picture") + Keys.of("save-picture", Keys.version); enabled: root.loaded && !root.music; activated => { root.act(Act.save-picture); } }
             MenuItem { title: @tr("Save and open in ExoImageViewer") + Keys.of("show-picture", Keys.version); enabled: root.loaded && !root.music; activated => { root.act(Act.show-picture); } }
         }
@@ -484,6 +512,17 @@ export component MainWindow inherits Window {
             }
         }
 
+        // It is being opened or loaded, or a video is being saved.
+        if root.busy != "": Rectangle {
+            x: (root.picture-width - self.width) / 2;
+            y: root.picture-y + root.picture-height * 0.62;
+            width: busy-text.preferred-width + 28px;
+            height: busy-text.preferred-height + 16px;
+            border-radius: 6px;
+            background: #000000b8;
+            busy-text := Text { text: root.busy; color: white; font-size: 16px; }
+        }
+
         // A short message.
         if root.note != "": Rectangle {
             // (Beside a panel that is open.)
@@ -584,6 +623,34 @@ export component MainWindow inherits Window {
             }
         }
 
+        if root.asking-address: Rectangle {
+            x: (root.picture-width - self.width) / 2;
+            y: root.picture-y + root.picture-height / 4;
+            width: min(root.picture-width - 32px, 560px);
+            height: address-rows.preferred-height;
+            border-radius: 8px;
+            background: Palette.background;
+            TouchArea { }
+            address-rows := VerticalLayout {
+                padding: 14px;
+                spacing: 8px;
+                Text { text: @tr("A video, a stream or the page of a video"); color: Palette.foreground; }
+                HorizontalLayout {
+                    spacing: 8px;
+                    typed := LineEdit {
+                        placeholder-text: "https://…";
+                        init => { self.focus(); if (root.paste-address) { self.paste(); } }
+                        accepted(text) => { if (root.typed-address(text)) { root.close-address(); } else { self.select-all(); } }
+                        key-pressed(event) => {
+                            if (event.text == Key.Escape) { root.close-address(); return accept; }
+                            reject
+                        }
+                    }
+                    Button { text: @tr("Open"); clicked => { if (root.typed-address(typed.text)) { root.close-address(); } } }
+                }
+            }
+        }
+
         if root.asking-time && root.loaded: Rectangle {
             x: (root.picture-width - self.width) / 2;
             y: root.picture-y + root.picture-height / 3;
@@ -653,6 +720,7 @@ export component MainWindow inherits Window {
                 duration: root.duration;
                 position <=> root.position;
                 volume <=> root.volume;
+                saving: root.saving;
                 times: (root.part == 0 ? "" : root.part == 1 ? "A…  " : "A-B  ") + root.times;
                 speed: root.speed;
                 act(what) => { root.act(what); keys.focus(); }

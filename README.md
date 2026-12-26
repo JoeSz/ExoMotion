@@ -1,9 +1,9 @@
 # ExoMotion
 
-A video player with two modes: with menu and bars, or only the video, where the controls come with the mouse. Later it will
-record the screen, too. Written in Rust with Slint; the playing is done by [mpv](https://mpv.io) (libmpv).
+A video player with two modes: with menu and bars, or only the video, where the controls come with the mouse. On Windows it also
+records the screen. Written in Rust with Slint; the playing is done by [mpv](https://mpv.io) (libmpv).
 
-**It is young: the player is nearly complete**, the recorder is to come.
+**It is young: the player is nearly complete**, the recorder has just begun (Windows first, Linux follows).
 
 - Linux with a native Qt window, Windows. macOS is meant to work, but nobody has tried it yet.
 - English, German and Hungarian.
@@ -36,6 +36,8 @@ All of them can be changed in the settings (Ctrl+P); language, colours, the icon
 | Shift+S, Shift+O | save this picture; and open it in ExoImageViewer |
 | F, F11, double click | full screen |
 | Ctrl+H | only the video |
+| Ctrl+N, Ctrl+V | open an address; the one on the clipboard |
+| Ctrl+Alt+R | record the screen (Windows); Ctrl+Shift+F9 starts and stops it from everywhere |
 | Ctrl+O, Ctrl+F, Ctrl+Q | open files, open a folder, quit |
 | Ctrl+P, Ctrl+B | settings, boss key (stops and hides) |
 
@@ -69,6 +71,22 @@ Rust 1.88 or later. `cargo build --release`
   remembered, too, for every video and without a limit. Everything stays on this computer (`memory.db` beside the settings).
 - **File → Remember nothing for now**, **Forget this video**, and "Forget all videos" in the settings.
 
+## Streams and web pages
+
+- **File → Open an address**, Ctrl+V, or a link dropped on the window: videos and music on the web, live streams (HLS, DASH, RTSP, RTMP, SRT), web radio.
+- The pages of video sites need [yt-dlp](https://github.com/yt-dlp/yt-dlp) on your system, YouTube also Deno (or Node 22). They have to be new, so they do
+  not come with ExoMotion: **Settings → Status** shows what is there, what is old, and how to get or update it.
+- Menu **Video**: the quality, and saving a video (into the folder "ExoMotion" among your videos). Pages with copy protection (DRM) are not supported.
+
+## Recording (Windows)
+
+- **File → Record the screen**: a screen or one window, with everything that is heard and the microphone. With both, the first sound track has them
+  together, and each one follows on a track of its own.
+- It needs ffmpeg and offers to load it. It finds out by itself what works best on this computer: Windows.Graphics.Capture and the graphics card, or the old
+  way and the processor.
+- A red point and the time are always seen while it records; the window of the recorder is not in the recording. The files are Matroska (.mkv) in the
+  folder "ExoMotion" among your videos, written every second: also after a power cut they can be played.
+
 ## Picture
 
 - Menu **Video**: size (whole picture, fill, width, height, 1:1), zoom, turning and mirroring, brightness and colours, sharpness, red-cyan 3D.
@@ -85,6 +103,8 @@ Rust 1.88 or later. `cargo build --release`
   each other, for this video or for all.
 - With an amplifier on an optical cable or HDMI: menu **Audio → Amplifier**. Dolby Digital and DTS are handed over as they are; volume and
   speed are then set at the amplifier.
+
+If ExoMotion ever ends by itself, `crash.txt` beside the settings says why. It is sent nowhere.
 
 `EXOMOTION_SETTINGS`, `EXOMOTION_MPV` and `EXOMOTION_MPV_LOG` name other files for settings, library and log.
 

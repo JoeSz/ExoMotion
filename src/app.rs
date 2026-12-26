@@ -2,8 +2,11 @@
 mod list;
 mod options;
 mod panels;
+#[cfg(windows)]
+mod recorder;
 mod system;
 mod watching;
+mod web;
 
 use crate::files::{is_one_of, Recent, SOUND, SUBTITLES};
 use crate::info::info;
@@ -25,7 +28,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::mpsc::{Receiver, Sender};
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use watching::Watching;
 
 struct App {
@@ -62,6 +65,13 @@ struct App {
     in_time: RefCell<InTime>,
     /// Once the mouse was over the slider.
     previews: RefCell<Option<Previews>>,
+    search: RefCell<web::Search>,
+    /// A video is being saved.
+    saving: RefCell<Option<web::Saving>>,
+    /// Since then nothing is seen, because something is being opened or loaded.
+    waiting_since: Cell<Option<Instant>>,
+    #[cfg(windows)]
+    recorder: recorder::Recorder,
 }
 
 impl App {
@@ -77,6 +87,19 @@ impl App {
             Act::Open => self.ask_for_files(&window, false),
             Act::AddFiles => self.ask_for_files(&window, true),
             Act::OpenFolder => self.ask_for_folder(),
+            Act::Address | Act::PasteAddress => {
+                // (They are needed in a moment, probably.)
+                if self.search.borrow().found.is_none() {
+                    self.look_for_tools();
+                }
+                window.set_paste_address(what == Act::PasteAddress);
+                window.set_asking_address(true);
+            }
+            Act::SaveVideo => self.toggle_saving(&window),
+            #[cfg(windows)]
+            Act::Recorder => self.show_recorder(),
+            #[cfg(not(windows))]
+            Act::Recorder => {}
             Act::SaveList => self.ask_where_to_save(),
             Act::ClearList => self.clear_list(),
             Act::ClearRecent => self.clear_recent(),
@@ -294,12 +317,16 @@ impl App {
         window.set_part(i32::from(set("ab-loop-a")) + i32::from(set("ab-loop-b")));
         self.watch(&window, &state);
         self.fit_sound();
+        self.watch_web(&window, &state);
         let normal = (state.speed - 1.0).abs() < 0.001;
         window.set_speed(if normal { SharedString::new() } else { format!("{}×", state.speed).into() });
-        window.set_file_name(state.file.as_deref().map(name).unwrap_or_default().into());
+        window.set_file_name(if state.file.is_some() { state.title().into() } else { SharedString::new() });
+        window.set_on_web(state.file.as_deref().is_some_and(|file| file.starts_with("http")));
         let message = state.error.map(|reason| {
-            let file = name(&self.player.last().unwrap_or_default());
-            window.global::<Words>().invoke_cannot_play(file.into(), reason.into())
+            let last = self.player.last().unwrap_or_default();
+            let text = window.global::<Words>().invoke_cannot_play(name(&last).into(), reason.into());
+            let hint = self.hint(&window, &last);
+            SharedString::from(if hint.is_empty() { text.to_string() } else { format!("{text}\n\n{hint}") })
         });
         window.set_message(message.unwrap_or_default());
         self.show_lists(&window);
@@ -323,7 +350,8 @@ impl App {
             };
             window.set_audio_tracks(of(Kind::Audio));
             window.set_subtitle_tracks(of(Kind::Subtitle));
-            let subtitles = state.tracks.iter().filter(|track| track.is(Kind::Subtitle));
+            // (The same ones twice are not possible.)
+            let subtitles = state.tracks.iter().filter(|track| track.is(Kind::Subtitle) && !track.is_main());
             let second = |track: &crate::tracks::Track| Entry {
                 name: track.name().into(),
                 id: track.id.to_string().into(),
@@ -460,6 +488,11 @@ pub fn run(
         sound_before: RefCell::default(),
         in_time: RefCell::default(),
         previews: RefCell::default(),
+        search: RefCell::default(),
+        saving: RefCell::default(),
+        waiting_since: Cell::default(),
+        #[cfg(windows)]
+        recorder: recorder::Recorder::default(),
     });
     {
         let settings = app.settings.borrow();
@@ -513,7 +546,13 @@ pub fn run(
     let on = app.clone();
     window.on_dropped(move |data, add| {
         let files = data.file_paths().map(|paths| list::texts(paths.map(|path| path.to_path_buf())));
-        on.take_dropped(files.unwrap_or_default(), add);
+        let files = files.unwrap_or_default();
+        let link = data.plain_text().ok().filter(|_| files.is_empty());
+        match link.and_then(|text| crate::web::address(text.lines().next().unwrap_or_default())) {
+            Some(link) if add => on.add_to_list(vec![link]),
+            Some(link) => on.open(vec![link]),
+            None => on.take_dropped(files, add),
+        }
     });
     let on = app.clone();
     window.on_list_play(move |id| on.play_item(&id));
@@ -535,6 +574,15 @@ pub fn run(
         on.chose_track(Kind::Subtitle);
         on.player.set_track(Kind::Subtitle, &id);
     });
+    let on = app.clone();
+    window.on_typed_address(move |text| on.open_address(&text));
+    let (on, weak) = (app.clone(), window.as_weak());
+    window.on_pick_quality(move |number| {
+        if let Some(window) = weak.upgrade() {
+            on.pick_quality(&window, number);
+        }
+    });
+    app.show_quality(&window);
     let on = app.clone();
     window.on_answer(move |go_on| on.answer(go_on));
     let on = app.clone();
@@ -609,7 +657,14 @@ pub fn run(
 
     let on = app.clone();
     let clockwork = slint::Timer::default();
-    clockwork.start(slint::TimerMode::Repeated, Duration::from_millis(100), move || on.refresh());
+    clockwork.start(slint::TimerMode::Repeated, Duration::from_millis(100), move || {
+        on.refresh();
+        #[cfg(windows)]
+        on.watch_recorder();
+    });
+    #[cfg(windows)]
+    app.start_hot_key();
+    window.set_can_record(cfg!(windows));
     // Once the window has its size.
     let on = app.clone();
     slint::Timer::single_shot(Duration::from_millis(1), move || on.place());
@@ -626,6 +681,9 @@ pub fn run(
     });
     let ended = slint::run_event_loop();
     app.end_watching();
+    app.stop_saving();
+    #[cfg(windows)]
+    app.end_recording();
     // First what matters: the rest is only tidying up.
     let mut settings = app.settings.borrow().clone();
     settings.only_video = window.get_only_video();

@@ -1,3 +1,7 @@
 target/
 dist/
 spikes/*/dist/
+spikes/step4/ffmpeg/
+spikes/step4/*.zip
+spikes/step4/*.sha256
+spikes/step4/felvetel/

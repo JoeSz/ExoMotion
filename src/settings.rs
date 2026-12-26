@@ -62,6 +62,34 @@ impl From<i32> for GoOn {
     }
 }
 
+/// What was chosen in the window of the recorder.
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(default)]
+pub struct Recorder {
+    /// The sound of the computer.
+    pub computer: bool,
+    pub microphone: bool,
+    /// As Windows calls it; empty: the usual one.
+    pub microphone_id: String,
+    pub pointer: bool,
+    pub fps: i32,
+    /// 0 small files, 1 good, 2 very good.
+    pub quality: i32,
+}
+
+impl Default for Recorder {
+    fn default() -> Recorder {
+        Recorder {
+            computer: true,
+            microphone: false,
+            microphone_id: String::new(),
+            pointer: true,
+            fps: 60,
+            quality: 1,
+        }
+    }
+}
+
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(default)]
 pub struct Settings {
@@ -89,11 +117,14 @@ pub struct Settings {
     /// A second start hands its files to the window that is there.
     pub one_window: bool,
     pub go_on: GoOn,
+    /// Of the videos on web pages: at most so many lines, 0: the best there is, -1: only the sound.
+    pub quality: i32,
     /// The equalizer for all videos.
     pub bands: Bands,
     /// The sound of a video without settings of its own.
     pub sound: Sound,
     pub subtitle_look: SubtitleLook,
+    pub recorder: Recorder,
     /// How a video without a look of its own is shown. (This and the keys are the last ones: tables of their own in the file.)
     pub look: Look,
     /// The keys that are not the usual ones.
@@ -118,9 +149,11 @@ impl Default for Settings {
             subtitles: Subtitles::Beside,
             one_window: true,
             go_on: GoOn::Ask,
+            quality: 0,
             bands: Bands::default(),
             sound: Sound::default(),
             subtitle_look: SubtitleLook::default(),
+            recorder: Recorder::default(),
             look: Look::default(),
             keys: BTreeMap::new(),
         }

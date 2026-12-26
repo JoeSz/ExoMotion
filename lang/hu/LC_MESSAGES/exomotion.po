@@ -776,3 +776,171 @@ msgstr "Minden videóra érvényes. A saját kinézetű (.ass) felirat megtartja
 
 msgid "Left and right exchanged"
 msgstr "Bal és jobb felcserélve"
+
+msgid "Open an address…"
+msgstr "Cím megnyitása…"
+
+msgid "Open the address on the clipboard"
+msgstr "A vágólapon lévő cím megnyitása"
+
+msgid "Save this video from the web"
+msgstr "Ennek a webes videónak a mentése"
+
+msgid "Stop saving ({})"
+msgstr "Mentés leállítása ({})"
+
+msgid "Saving: {}"
+msgstr "Mentés: {}"
+
+msgid "Quality on web pages"
+msgstr "Minőség a weboldalakon"
+
+msgid "The best there is"
+msgstr "A legjobb, ami van"
+
+msgid "At most {}"
+msgstr "Legfeljebb {}"
+
+msgid "Only the sound"
+msgstr "Csak a hang"
+
+msgid "A video, a stream or the page of a video"
+msgstr "Videó, élő adás vagy egy videó oldala"
+
+msgid "Open"
+msgstr "Megnyitás"
+
+msgid "Opening…"
+msgstr "Megnyitás…"
+
+msgid "Loading: {} %"
+msgstr "Betöltés: {} %"
+
+msgid "The pages of video sites need the program yt-dlp: Settings → Status tells how to get it."
+msgstr "A videóoldalakhoz a yt-dlp program kell: a Beállítások → Állapot megmutatja, hogyan szerezheted be."
+
+msgid "yt-dlp is old, sites change often: Settings → Status tells how to update it."
+msgstr "A yt-dlp elavult, az oldalak pedig gyakran változnak: a Beállítások → Állapot megmutatja, hogyan frissítheted."
+
+msgid "YouTube also needs Deno (or Node): Settings → Status tells how to get it."
+msgstr "A YouTube-hoz Deno (vagy Node) is kell: a Beállítások → Állapot megmutatja, hogyan szerezheted be."
+
+msgid "The video is saved in {}"
+msgstr "A videó ide kerül: {}"
+
+msgid "The video is saved."
+msgstr "A videó elmentve."
+
+msgid "Saving was stopped."
+msgstr "A mentés leállítva."
+
+msgid "The video could not be saved: {}"
+msgstr "A videót nem sikerült elmenteni: {}"
+
+msgid "Status"
+msgstr "Állapot"
+
+msgid "old"
+msgstr "elavult"
+
+msgid "missing"
+msgstr "hiányzik"
+
+msgid "Update"
+msgstr "Frissítés"
+
+msgid "Unpacks videos and sound; it is part of mpv."
+msgstr "Kibontja a videót és a hangot; az mpv része."
+
+msgid "Finds the video on the pages of video sites."
+msgstr "Megkeresi a videót a videóoldalakon."
+
+msgid "Runs the scripts of YouTube for yt-dlp."
+msgstr "A YouTube szkriptjeit futtatja a yt-dlp-nek."
+
+msgid "Looking for the programs…"
+msgstr "Programok keresése…"
+
+msgid "Updating…"
+msgstr "Frissítés…"
+
+msgid "Look again"
+msgstr "Keresés újra"
+
+msgid "Record the screen"
+msgstr "Képernyő felvétele"
+
+msgid "Record the screen…"
+msgstr "Képernyő felvétele…"
+
+msgid "Finishing…"
+msgstr "Befejezés…"
+
+msgid "Recording needs ffmpeg. It is loaded from the builds that the ffmpeg project recommends, and checked."
+msgstr "A felvételhez ffmpeg kell. Az ffmpeg projekt által ajánlott csomagból tölti le, és ellenőrzi."
+
+msgid "Load ffmpeg (90 MB)"
+msgstr "Az ffmpeg letöltése (90 MB)"
+
+msgid "What"
+msgstr "Mit"
+
+msgid "Everything that is heard"
+msgstr "Minden, ami szól"
+
+msgid "Microphone"
+msgstr "Mikrofon"
+
+msgid "Quality"
+msgstr "Minőség"
+
+msgid "Small files"
+msgstr "Kis fájl"
+
+msgid "Good"
+msgstr "Jó"
+
+msgid "Very good"
+msgstr "Nagyon jó"
+
+msgid "With the mouse pointer"
+msgstr "Az egérmutatóval együtt"
+
+msgid "One moment…"
+msgstr "Egy pillanat…"
+
+msgid "Record"
+msgstr "Felvétel"
+
+msgid "Play the last one"
+msgstr "Az utolsó lejátszása"
+
+msgid "Folder"
+msgstr "Mappa"
+
+msgid "{} starts and stops it from everywhere."
+msgstr "A {} bárhonnan elindítja és leállítja."
+
+msgid "Screen {} ({})"
+msgstr "{}. képernyő ({})"
+
+msgid "Computer"
+msgstr "Számítógép"
+
+msgid "Recorded: {}"
+msgstr "Felvéve: {}"
+
+msgid "It could not be recorded: {}"
+msgstr "Nem sikerült a felvétel: {}"
+
+msgid "This ffmpeg cannot record the screen here."
+msgstr "Ez az ffmpeg itt nem tudja felvenni a képernyőt."
+
+msgid "ffmpeg could not be loaded: {}"
+msgstr "Az ffmpeget nem sikerült letölteni: {}"
+
+msgid "{} pictures lost"
+msgstr "{} képkocka kimaradt"
+
+msgid "This track stays silent: {}"
+msgstr "Ez a sáv néma marad: {}"

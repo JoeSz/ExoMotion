@@ -40,6 +40,12 @@ impl App {
 
     /// `by_itself`: nobody asked for this one, the last one was at its end.
     fn play(&self, file: &str, by_itself: bool) {
+        if !self.has_to_wait(file, by_itself) {
+            self.play_now(file, by_itself);
+        }
+    }
+
+    pub fn play_now(&self, file: &str, by_itself: bool) {
         if !by_itself {
             self.failed.set(0);
         }
@@ -51,6 +57,7 @@ impl App {
             self.recent.borrow_mut().add(file);
         }
         self.begin_watching(file, by_itself);
+        self.prepare_address(file);
         self.player.open(file);
         self.show_list();
         self.show_recent();

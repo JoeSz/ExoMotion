@@ -1,7 +1,9 @@
 // The settings: everything counts at once, there is nothing to confirm.
-import { Button, CheckBox, ComboBox, ListView, Palette, TabWidget } from "std-widgets.slint";
+import { Button, CheckBox, ComboBox, LineEdit, ListView, Palette, TabWidget } from "std-widgets.slint";
 import { IconButton } from "icon_button.slint";
 
+// health: 0 good, 1 old, 2 missing. what: 0 plays, 1 unpacks, 2 looks into web pages, 3 runs their scripts. words: what to type.
+export struct ToolRow { name: string, what: int, version: string, health: int, by-itself: bool, words: string }
 export struct KeyRow { id: string, name: string, keys: string }
 
 // The icons of the program, in the order of `ICONS` in src/settings.rs.
@@ -51,6 +53,12 @@ export component SettingsWindow inherits Window {
     in-out property <bool> one-window;
     in-out property <int> go-on;
     callback forget-all;
+    in property <[ToolRow]> tools;
+    in property <bool> looking-for-tools;
+    in property <bool> updating;
+    in property <string> update-told;
+    callback look-for-tools;
+    callback update-tool(string);
     in property <bool> can-integrate;
     in property <bool> integrated;
     // The menu entry is for a program at this place.
@@ -171,6 +179,45 @@ export component SettingsWindow inherits Window {
                             if root.integrated || root.integrated-elsewhere != "": Button { text: @tr("Take it away"); clicked => { root.integrate(false); } }
                         }
                         if root.integration-error != "": Label { text: root.integration-error; color: #d04040; }
+                    }
+                }
+                Tab {
+                    title: @tr("Status");
+                    VerticalLayout {
+                        padding: 14px;
+                        spacing: 10px;
+                        alignment: start;
+                        for tool in root.tools: VerticalLayout {
+                            spacing: 3px;
+                            HorizontalLayout {
+                                spacing: 10px;
+                                Text { width: 90px; text: tool.name; color: Palette.foreground; font-weight: 600; vertical-alignment: center; }
+                                Text { width: 160px; text: tool.version; color: Palette.foreground; vertical-alignment: center; overflow: elide; }
+                                Text {
+                                    horizontal-stretch: 1;
+                                    text: tool.health == 0 ? "✓" : tool.health == 1 ? @tr("old") : @tr("missing");
+                                    color: tool.health == 0 ? Palette.foreground : #d04040;
+                                    vertical-alignment: center;
+                                }
+                                if tool.by-itself: Button { text: @tr("Update"); enabled: !root.updating; clicked => { root.update-tool(tool.name); } }
+                            }
+                            Hint {
+                                text: tool.what == 0 ? "" : tool.what == 1 ? @tr("Unpacks videos and sound; it is part of mpv.")
+                                    : tool.what == 2 ? @tr("Finds the video on the pages of video sites.")
+                                    : @tr("Runs the scripts of YouTube for yt-dlp.");
+                                visible: tool.what != 0;
+                                height: tool.what == 0 ? 0px : self.preferred-height;
+                            }
+                            // (A field, so that it can be copied.)
+                            if tool.words != "" && tool.health != 0: LineEdit { read-only: true; text: tool.words; }
+                        }
+                        if root.looking-for-tools: Hint { text: @tr("Looking for the programs…"); }
+                        if root.updating: Hint { text: @tr("Updating…"); }
+                        if root.update-told != "": Hint { text: root.update-told; }
+                        HorizontalLayout {
+                            alignment: start;
+                            Button { text: @tr("Look again"); enabled: !root.looking-for-tools; clicked => { root.look-for-tools(); } }
+                        }
                     }
                 }
                 Tab {
