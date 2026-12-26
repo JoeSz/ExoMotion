@@ -8,11 +8,23 @@ pub struct Settings {
     /// The mode "Only the video".
     pub only_video: bool,
     pub volume: f64,
+    /// The sound device by the name of mpv; empty: the one of the system.
+    pub audio_device: String,
+    /// Dolby Digital and DTS go to the amplifier as they are (optical or coaxial cable).
+    pub passthrough: bool,
+    /// Other sound with more than two channels becomes Dolby Digital for it.
+    pub encode: bool,
 }
 
 impl Default for Settings {
     fn default() -> Settings {
-        Settings { only_video: false, volume: 100.0 }
+        Settings {
+            only_video: false,
+            volume: 100.0,
+            audio_device: String::new(),
+            passthrough: false,
+            encode: false,
+        }
     }
 }
 
@@ -62,7 +74,7 @@ mod tests {
     #[test]
     fn missing_and_unknown_entries_do_no_harm() {
         let settings: Settings = toml::from_str("volume = 130.0\nfrom_a_newer_version = 1\n").unwrap();
-        assert_eq!(settings, Settings { only_video: false, volume: 130.0 });
+        assert_eq!(settings, Settings { volume: 130.0, ..Settings::default() });
         let text = toml::to_string(&settings).unwrap();
         assert_eq!(toml::from_str::<Settings>(&text).unwrap(), settings);
     }

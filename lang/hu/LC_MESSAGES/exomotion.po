@@ -125,3 +125,135 @@ msgstr "Csak a videó"
 
 msgid "Full screen"
 msgstr "Teljes képernyő"
+
+msgid "en"
+msgstr "hu"
+
+msgid "Sound: {}"
+msgstr "Hang: {}"
+
+msgid "Subtitles: {}"
+msgstr "Felirat: {}"
+
+msgid "No subtitles"
+msgstr "Nincs felirat"
+
+msgid "Sound {} ms later"
+msgstr "A hang {} ms-mal később"
+
+msgid "Sound {} ms earlier"
+msgstr "A hang {} ms-mal korábban"
+
+msgid "Sound as in the file"
+msgstr "A hang úgy, mint a fájlban"
+
+msgid "Subtitles {} ms later"
+msgstr "A felirat {} ms-mal később"
+
+msgid "Subtitles {} ms earlier"
+msgstr "A felirat {} ms-mal korábban"
+
+msgid "Subtitles as in the file"
+msgstr "A felirat úgy, mint a fájlban"
+
+msgid "The sound goes to the amplifier as it is: volume and speed cannot be changed here."
+msgstr "A hang változatlanul megy az erősítőnek: a hangerőt és a sebességet itt nem lehet állítani."
+
+msgid "Subtitles"
+msgstr "Felirat"
+
+msgid "Sound"
+msgstr "Hang"
+
+msgid "One picture forward (E)"
+msgstr "Egy képkocka előre (E)"
+
+msgid "One picture back (Shift+E)"
+msgstr "Egy képkocka vissza (Shift+E)"
+
+msgid "Chapters"
+msgstr "Fejezetek"
+
+msgid "Next chapter (Shift+N)"
+msgstr "Következő fejezet (Shift+N)"
+
+msgid "Previous chapter (Shift+P)"
+msgstr "Előző fejezet (Shift+P)"
+
+msgid "Go to a time… (Ctrl+T)"
+msgstr "Ugrás időpontra… (Ctrl+T)"
+
+msgid "Track"
+msgstr "Hangsáv"
+
+msgid "Sound track"
+msgstr "Hangsáv"
+
+msgid "Output"
+msgstr "Kimenet"
+
+msgid "Add a sound file…"
+msgstr "Hangfájl hozzáadása…"
+
+msgid "Sound later (K)"
+msgstr "A hang később (K)"
+
+msgid "Sound earlier (J)"
+msgstr "A hang korábban (J)"
+
+msgid "Amplifier (optical cable, HDMI)"
+msgstr "Erősítő (optikai kábel, HDMI)"
+
+msgid "Hand over Dolby Digital and DTS as they are"
+msgstr "Dolby Digital és DTS átadása változatlanul"
+
+msgid "Turn other 5.1 sound into Dolby Digital"
+msgstr "Más 5.1-es hang átalakítása Dolby Digitalra"
+
+msgid "Add a subtitle file…"
+msgstr "Feliratfájl hozzáadása…"
+
+msgid "Hide or show (Shift+V)"
+msgstr "Elrejtés vagy mutatás (Shift+V)"
+
+msgid "Subtitles later (H)"
+msgstr "A felirat később (H)"
+
+msgid "Subtitles earlier (G)"
+msgstr "A felirat korábban (G)"
+
+msgid "File information (Ctrl+I)"
+msgstr "Fájladatok (Ctrl+I)"
+
+msgid "Format"
+msgstr "Formátum"
+
+msgid "Video"
+msgstr "Videó"
+
+msgid "Colours"
+msgstr "Színek"
+
+msgid "Unpacked by"
+msgstr "Kibontja"
+
+msgid "the processor"
+msgstr "a processzor"
+
+msgid "the graphics card ({})"
+msgstr "a videókártya ({})"
+
+msgid "To the amplifier"
+msgstr "Az erősítőnek"
+
+msgid "as it is (S/PDIF)"
+msgstr "változatlanul (S/PDIF)"
+
+msgid "Lost pictures"
+msgstr "Kihagyott képek"
+
+msgid "Time, such as 1:23:45"
+msgstr "Idő, például 1:23:45"
+
+msgid "Go"
+msgstr "Ugrás"

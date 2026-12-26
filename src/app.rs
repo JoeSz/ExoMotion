@@ -1,10 +1,12 @@
 //! Connects the window with the player.
+use crate::info::info;
 use crate::picture::{self, Area};
-use crate::player::{clock, name, Player, LOUDER};
+use crate::player::{clock, name, seconds, Player, State, DELAY, LOUDER};
 use crate::settings::Settings;
-use crate::{Act, MainWindow, Words};
+use crate::tracks::Kind;
+use crate::{Act, Entry, MainWindow, Words};
 use slint::platform::Key;
-use slint::{ComponentHandle, SharedString};
+use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -42,11 +44,24 @@ fn wish(text: &str, control: bool, shift: bool, alt: bool) -> Option<Wish> {
         ("o", true, false) => Act::Open,
         ("q", true, false) => Act::Quit,
         ("h", true, false) => Act::OnlyVideo,
+        ("t", true, false) => Act::AskTime,
+        ("i", true, false) => Act::Information,
         (_, true, _) | (_, _, true) => return None,
         (" ", ..) => Act::Toggle,
         ("s", ..) => Act::Stop,
         ("m", ..) => Act::Mute,
         ("f", ..) => Act::FullScreen,
+        ("b", ..) => Act::NextAudio,
+        ("j", ..) => Act::AudioEarlier,
+        ("k", ..) => Act::AudioLater,
+        ("v", ..) if shift => Act::ToggleSubtitles,
+        ("v", ..) => Act::NextSubtitle,
+        ("g", ..) => Act::SubtitleEarlier,
+        ("h", ..) => Act::SubtitleLater,
+        ("e", ..) if shift => Act::FrameBack,
+        ("e", ..) => Act::FrameForward,
+        ("n", ..) if shift => Act::NextChapter,
+        ("p", ..) if shift => Act::PreviousChapter,
         ("]" | "+", ..) => Act::Faster,
         ("[" | "-", ..) => Act::Slower,
         ("=", ..) => Act::NormalSpeed,
@@ -64,20 +79,23 @@ struct App {
     player: Arc<Player>,
     /// Where the last file was, for the file dialog.
     folder: RefCell<Option<PathBuf>>,
+    settings: RefCell<Settings>,
+    /// What the window shows now: its lists are only made anew when something is different.
+    seen: RefCell<Option<State>>,
 }
 
 impl App {
     fn act(self: &Rc<App>, what: Act) {
         let Some(window) = self.window.upgrade() else { return };
-        let player = &self.player;
+        let (player, words) = (&self.player, window.global::<Words>());
         match what {
             Act::Toggle => player.toggle(),
             Act::Stop => player.stop(),
-            Act::Open => self.choose(&window),
+            Act::Open => self.choose(&window, None),
             Act::Back => player.jump(-10.0),
             Act::Forward => player.jump(10.0),
-            Act::Louder => player.change_volume(LOUDER),
-            Act::Quieter => player.change_volume(-LOUDER),
+            Act::Louder => self.change_volume(LOUDER),
+            Act::Quieter => self.change_volume(-LOUDER),
             Act::Mute => player.toggle_mute(),
             Act::Faster => player.change_speed(true),
             Act::Slower => player.change_speed(false),
@@ -93,7 +111,9 @@ impl App {
             }
             Act::FullScreen => window.set_full(!window.get_full()),
             Act::Leave => {
-                if window.get_full() {
+                if window.get_info_open() {
+                    window.set_info_open(false);
+                } else if window.get_full() {
                     window.set_full(false);
                 } else {
                     window.set_only_video(false);
@@ -102,27 +122,118 @@ impl App {
             Act::Quit => {
                 let _ = slint::quit_event_loop();
             }
+            Act::NextAudio => {
+                if let Some(name) = player.next_track(Kind::Audio) {
+                    window.invoke_show_note(words.invoke_audio(name.into()));
+                }
+            }
+            Act::NextSubtitle => {
+                let note = match player.next_track(Kind::Subtitle) {
+                    Some(name) => words.invoke_subtitle(name.into()),
+                    None => words.invoke_no_subtitles(),
+                };
+                window.invoke_show_note(note);
+            }
+            Act::ToggleSubtitles => {
+                if player.state().chosen(Kind::Subtitle).is_some() && !player.toggle_subtitles() {
+                    window.invoke_show_note(words.invoke_no_subtitles());
+                }
+            }
+            Act::AudioEarlier => self.delay(&window, Kind::Audio, Some(-DELAY)),
+            Act::AudioLater => self.delay(&window, Kind::Audio, Some(DELAY)),
+            Act::AudioInTime => self.delay(&window, Kind::Audio, None),
+            Act::SubtitleEarlier => self.delay(&window, Kind::Subtitle, Some(-DELAY)),
+            Act::SubtitleLater => self.delay(&window, Kind::Subtitle, Some(DELAY)),
+            Act::SubtitleInTime => self.delay(&window, Kind::Subtitle, None),
+            Act::AddAudio => self.choose(&window, Some(Kind::Audio)),
+            Act::AddSubtitle => self.choose(&window, Some(Kind::Subtitle)),
+            Act::Passthrough => {
+                let on = !window.get_passthrough();
+                window.set_passthrough(on);
+                self.settings.borrow_mut().passthrough = on;
+                player.set_passthrough(on);
+            }
+            Act::Encode => {
+                let on = !window.get_encode();
+                window.set_encode(on);
+                self.settings.borrow_mut().encode = on;
+                player.set_encode(on);
+            }
+            Act::FrameForward => player.step(true),
+            Act::FrameBack => player.step(false),
+            Act::NextChapter => player.change_chapter(1),
+            Act::PreviousChapter => player.change_chapter(-1),
+            Act::AskTime => window.set_asking_time(player.state().file.is_some()),
+            Act::Information => window.set_info_open(!window.get_info_open()),
         }
         self.refresh();
     }
 
-    /// The file dialog of the system; the window goes on meanwhile.
-    fn choose(self: &Rc<App>, window: &MainWindow) {
+    fn change_volume(&self, by: f64) {
+        if self.player.state().untouched_sound() {
+            if let Some(window) = self.window.upgrade() {
+                window.invoke_show_note(window.global::<Words>().invoke_at_amplifier());
+            }
+        } else {
+            self.player.change_volume(by);
+        }
+    }
+
+    fn delay(&self, window: &MainWindow, kind: Kind, by: Option<f64>) {
         let words = window.global::<Words>();
+        let delay = (self.player.change_delay(kind, by) * 1000.0).round() as i32;
+        let ms = delay.abs();
+        window.invoke_show_note(match (kind, delay.signum()) {
+            (Kind::Audio, 1) => words.invoke_audio_delay(ms),
+            (Kind::Audio, -1) => words.invoke_audio_ahead(ms),
+            (Kind::Audio, _) => words.invoke_audio_in_time(),
+            (Kind::Subtitle, 1) => words.invoke_subtitle_delay(ms),
+            (Kind::Subtitle, -1) => words.invoke_subtitle_ahead(ms),
+            (Kind::Subtitle, _) => words.invoke_subtitle_in_time(),
+        });
+    }
+
+    /// The file dialog of the system; the window goes on meanwhile. `add`: a file for the video that is open.
+    fn choose(self: &Rc<App>, window: &MainWindow, add: Option<Kind>) {
+        let words = window.global::<Words>();
+        let (name, endings) = match add {
+            None => (words.invoke_videos(), &ENDINGS[..]),
+            Some(Kind::Audio) => (words.invoke_audio_files(), &ENDINGS[SOUND..]),
+            Some(Kind::Subtitle) => (words.invoke_subtitle_files(), &SUBTITLES[..]),
+        };
         let mut dialog = rfd::AsyncFileDialog::new()
-            .add_filter(words.invoke_videos(), &ENDINGS)
+            .add_filter(name, endings)
             .add_filter(words.invoke_all_files(), &["*"]);
         if let Some(folder) = &*self.folder.borrow() {
             dialog = dialog.set_directory(folder);
         }
         let app = self.clone();
         let asked = slint::spawn_local(async move {
-            if let Some(file) = dialog.pick_file().await {
-                app.open(vec![file.path().to_path_buf()]);
+            let Some(file) = dialog.pick_file().await else { return };
+            match add {
+                None => app.open(vec![file.path().to_path_buf()]),
+                Some(kind) => app.player.add(kind, &file.path().to_string_lossy()),
             }
         });
         if let Err(err) = asked {
             eprintln!("exomotion: file dialog: {err}");
+        }
+    }
+
+    /// Subtitles that are dropped on a video belong to it.
+    fn take_dropped(&self, files: Vec<PathBuf>) {
+        let subtitle = |file: &PathBuf| {
+            let ending =
+                file.extension().map(|ending| ending.to_string_lossy().to_lowercase()).unwrap_or_default();
+            SUBTITLES.contains(&ending.as_str())
+        };
+        let (subtitles, others): (Vec<PathBuf>, Vec<PathBuf>) = files.into_iter().partition(subtitle);
+        if others.is_empty() && self.player.state().file.is_some() {
+            for file in subtitles {
+                self.player.add(Kind::Subtitle, &file.to_string_lossy());
+            }
+        } else {
+            self.open(others);
         }
     }
 
@@ -159,6 +270,50 @@ impl App {
             window.global::<Words>().invoke_cannot_play(file.into(), reason.into())
         });
         window.set_message(message.unwrap_or_default());
+        self.show_lists(&window);
+    }
+
+    /// The menus and the panel with the information: only what is different from what is seen.
+    fn show_lists(&self, window: &MainWindow) {
+        let state = self.player.state();
+        let mut seen = self.seen.borrow_mut();
+        let old = seen.get_or_insert_with(State::default);
+        let entries = |list: Vec<Entry>| ModelRc::new(VecModel::from(list));
+        if old.tracks != state.tracks {
+            let of = |kind| {
+                let tracks = state.tracks.iter().filter(|track| track.is(kind));
+                let entry = |track: &crate::tracks::Track| Entry {
+                    name: track.name().into(),
+                    id: track.id.to_string().into(),
+                    chosen: track.selected,
+                };
+                entries(tracks.map(entry).collect())
+            };
+            window.set_audio_tracks(of(Kind::Audio));
+            window.set_subtitle_tracks(of(Kind::Subtitle));
+            window.set_has_subtitle(state.chosen(Kind::Subtitle).is_some());
+        }
+        if (&old.outputs, &old.output) != (&state.outputs, &state.output) {
+            let entry = |output: &crate::tracks::Output| Entry {
+                name: output.description.as_str().into(),
+                id: output.name.as_str().into(),
+                chosen: output.name == state.output,
+            };
+            window.set_outputs(entries(state.outputs.iter().map(entry).collect()));
+        }
+        if (&old.chapters, old.chapter) != (&state.chapters, state.chapter) {
+            let entry = |(at, chapter): (usize, &crate::tracks::Chapter)| Entry {
+                name: chapter.name(at).into(),
+                id: at.to_string().into(),
+                chosen: state.chapter == Some(at),
+            };
+            window.set_chapters(entries(state.chapters.iter().enumerate().map(entry).collect()));
+        }
+        window.set_untouched(state.untouched_sound());
+        if window.get_info_open() {
+            window.set_info(info(&state));
+        }
+        *old = state;
     }
 
     /// Tells the picture where it belongs.
@@ -181,6 +336,9 @@ impl App {
 }
 
 /// For the file dialog. (mpv finds out by itself what a file is; "All files" shows the rest.)
+const SUBTITLES: [&str; 9] = ["srt", "ass", "ssa", "vtt", "sub", "idx", "sup", "smi", "lrc"];
+/// From here on `ENDINGS` is sound.
+const SOUND: usize = 22;
 const ENDINGS: [&str; 33] = [
     "mkv", "mp4", "m4v", "avi", "mpg", "mpeg", "webm", "mov", "ts", "m2ts", "mts", "vob", "wmv", "asf",
     "flv", "3gp", "ogv", "ogm", "mxf", "divx", "rm", "rmvb", "mp3", "flac", "ogg", "opus", "m4a", "aac",
@@ -194,7 +352,10 @@ pub fn run(files: Vec<String>) -> Result<(), String> {
     let settings = Settings::load();
     window.set_only_video(settings.only_video);
     window.set_volume(settings.volume as f32);
-    let player = match Player::start(settings.volume) {
+    window.set_passthrough(settings.passthrough);
+    window.set_encode(settings.encode);
+    let language = window.global::<Words>().invoke_language().to_string();
+    let player = match Player::start(&settings, language) {
         Ok(player) => player,
         Err(err) => {
             eprintln!("exomotion: mpv: {err}");
@@ -205,7 +366,13 @@ pub fn run(files: Vec<String>) -> Result<(), String> {
         }
     };
     picture::attach(&window, &player)?;
-    let app = Rc::new(App { window: window.as_weak(), player: player.clone(), folder: RefCell::default() });
+    let app = Rc::new(App {
+        window: window.as_weak(),
+        player: player.clone(),
+        folder: RefCell::default(),
+        settings: RefCell::new(settings),
+        seen: RefCell::default(),
+    });
     if !files.is_empty() {
         player.open(&files);
     }
@@ -230,14 +397,33 @@ pub fn run(files: Vec<String>) -> Result<(), String> {
     let on = app.clone();
     window.on_wheel(move |by| {
         if by != 0.0 {
-            on.player.change_volume(LOUDER.copysign(f64::from(by)));
+            on.change_volume(LOUDER.copysign(f64::from(by)));
             on.refresh();
         }
     });
     let on = app.clone();
     window.on_dropped(move |data| {
         let files = data.file_paths().map(|paths| paths.map(|path| path.to_path_buf()).collect());
-        on.open(files.unwrap_or_default());
+        on.take_dropped(files.unwrap_or_default());
+    });
+    let on = app.clone();
+    window.on_pick_audio(move |id| on.player.set_track(Kind::Audio, &id));
+    let on = app.clone();
+    window.on_pick_subtitle(move |id| on.player.set_track(Kind::Subtitle, &id));
+    let on = app.clone();
+    window.on_pick_output(move |id| {
+        on.settings.borrow_mut().audio_device = if id == "auto" { String::new() } else { id.to_string() };
+        on.player.set_output(&id);
+    });
+    let on = app.clone();
+    window.on_pick_chapter(move |id| on.player.set_chapter(id.parse().unwrap_or_default()));
+    let on = app.clone();
+    window.on_typed_time(move |text| {
+        let to = seconds(&text);
+        if let Some(to) = to {
+            on.player.go_to(to);
+        }
+        to.is_some()
     });
     let on = app.clone();
     window.on_area_changed(move || on.place());
@@ -252,7 +438,10 @@ pub fn run(files: Vec<String>) -> Result<(), String> {
     window.show().map_err(|err| err.to_string())?;
     let ended = slint::run_event_loop();
     // First what matters: the rest is only tidying up.
-    Settings { only_video: window.get_only_video(), volume: player.state().volume }.save();
+    let mut settings = app.settings.borrow().clone();
+    settings.only_video = window.get_only_video();
+    settings.volume = player.state().volume;
+    settings.save();
     clockwork.stop();
     picture::detach();
     let hidden = window.hide();
@@ -287,5 +476,9 @@ mod tests {
         assert_eq!(wish("h", true, false, false), Some(Wish::Act(Act::OnlyVideo)));
         assert_eq!(wish(&key(Key::Escape), false, false, false), Some(Wish::Act(Act::Leave)));
         assert_eq!(wish("x", false, false, false), None);
+        assert_eq!(wish("V", false, true, false), Some(Wish::Act(Act::ToggleSubtitles)));
+        assert_eq!(wish("v", false, false, false), Some(Wish::Act(Act::NextSubtitle)));
+        // Only sound among the endings for sound.
+        assert_eq!((ENDINGS[SOUND - 1], ENDINGS[SOUND]), ("rmvb", "mp3"));
     }
 }

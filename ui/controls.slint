@@ -2,7 +2,10 @@
 import { Palette, Slider } from "std-widgets.slint";
 
 export enum Act {
-    toggle, stop, open, back, forward, louder, quieter, mute, faster, slower, normal-speed, only-video, full-screen, leave, quit
+    toggle, stop, open, back, forward, louder, quieter, mute, faster, slower, normal-speed, only-video, full-screen, leave, quit,
+    next-audio, audio-earlier, audio-later, audio-in-time, add-audio, passthrough, encode,
+    next-subtitle, toggle-subtitles, subtitle-earlier, subtitle-later, subtitle-in-time, add-subtitle,
+    frame-forward, frame-back, next-chapter, previous-chapter, ask-time, information
 }
 
 // Flat, as in other players. (The push button of Qt does not become as narrow as an icon.)
@@ -38,6 +41,8 @@ export component Controls inherits Rectangle {
     in property <bool> playing;
     in property <bool> loaded;
     in property <bool> muted;
+    // The sound goes to the amplifier as it is: there it is made louder.
+    in property <bool> untouched;
     in property <float> duration;
     in-out property <float> position;
     in-out property <float> volume;
@@ -94,6 +99,7 @@ export component Controls inherits Rectangle {
             }
             Slider {
                 accessible-label: @tr("Volume");
+                enabled: !root.untouched;
                 width: 120px;
                 minimum: 0;
                 maximum: 200;
@@ -102,9 +108,9 @@ export component Controls inherits Rectangle {
             }
             Text {
                 width: 44px;
-                text: root.muted ? "–" : round(root.volume) + " %";
+                text: root.untouched ? "S/PDIF" : root.muted ? "–" : round(root.volume) + " %";
                 // Louder than the file: it may distort.
-                color: root.volume > 100 && !root.muted ? #e08020 : Palette.foreground;
+                color: root.volume > 100 && !root.muted && !root.untouched ? #e08020 : Palette.foreground;
                 vertical-alignment: center;
                 horizontal-alignment: right;
             }

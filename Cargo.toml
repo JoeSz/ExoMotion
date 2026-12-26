@@ -1,6 +1,6 @@
 [package]
 name = "exomotion"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 description = "Video player with two modes, later also a screen recorder"
@@ -17,6 +17,8 @@ libloading = "0.8"
 # The system's own file dialog (KDE: through the XDG desktop portal).
 rfd = "0.18"
 serde = { version = "1", features = ["derive"] }
+# The lists of mpv: tracks, chapters, sound devices.
+serde_json = "1"
 toml = "1"
 directories = "6"
 

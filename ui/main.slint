@@ -1,7 +1,13 @@
 // The window. Where nothing is drawn, the picture of mpv is seen (src/picture).
-import { Button, Palette } from "std-widgets.slint";
+import { Button, LineEdit, Palette } from "std-widgets.slint";
 import { Act, Controls } from "controls.slint";
 export { Act }
+
+export struct Entry { name: string, id: string, chosen: bool }
+
+export struct Info {
+    file: string, container: string, video: string, colours: string, decoder: string, sound: string, untouched: bool, lost: string
+}
 
 // Texts that the Rust side needs.
 export global Words {
@@ -13,8 +19,34 @@ export global Words {
             ? @tr("The file “libmpv-2.dll” is missing. Put it beside ExoMotion and start it again.")
             : @tr("mpv is missing. Install the package “mpv” of your system and start ExoMotion again.");
     }
+    pure public function language() -> string {
+        // The two letters of this language: which subtitles are taken first.
+        return @tr("en");
+    }
+    pure public function audio(name: string) -> string { return @tr("Sound: {}", name); }
+    pure public function subtitle(name: string) -> string { return @tr("Subtitles: {}", name); }
+    pure public function no-subtitles() -> string { return @tr("No subtitles"); }
+    pure public function audio-delay(ms: int) -> string { return @tr("Sound {} ms later", ms); }
+    pure public function audio-ahead(ms: int) -> string { return @tr("Sound {} ms earlier", ms); }
+    pure public function audio-in-time() -> string { return @tr("Sound as in the file"); }
+    pure public function subtitle-delay(ms: int) -> string { return @tr("Subtitles {} ms later", ms); }
+    pure public function subtitle-ahead(ms: int) -> string { return @tr("Subtitles {} ms earlier", ms); }
+    pure public function subtitle-in-time() -> string { return @tr("Subtitles as in the file"); }
+    pure public function at-amplifier() -> string { return @tr("The sound goes to the amplifier as it is: volume and speed cannot be changed here."); }
+    pure public function subtitle-files() -> string { return @tr("Subtitles"); }
+    pure public function audio-files() -> string { return @tr("Sound"); }
     pure public function videos() -> string { return @tr("Videos and music"); }
     pure public function all-files() -> string { return @tr("All files"); }
+}
+
+component InfoRow inherits HorizontalLayout {
+    in property <string> name;
+    in property <string> value;
+    visible: value != "";
+    spacing: 10px;
+    height: value == "" ? 0px : self.preferred-height;
+    Text { width: 120px; text: root.name; color: Palette.foreground.with-alpha(0.65); wrap: word-wrap; }
+    Text { horizontal-stretch: 1; text: root.value; color: Palette.foreground; wrap: word-wrap; }
 }
 
 export component MainWindow inherits Window {
@@ -33,6 +65,17 @@ export component MainWindow inherits Window {
     in property <bool> loaded;
     in property <bool> playing;
     in property <bool> muted;
+    in property <bool> untouched;
+    in property <[Entry]> audio-tracks;
+    in property <[Entry]> subtitle-tracks;
+    in property <bool> has-subtitle;
+    in property <[Entry]> outputs;
+    in property <[Entry]> chapters;
+    in property <bool> passthrough;
+    in property <bool> encode;
+    in property <Info> info;
+    in-out property <bool> info-open;
+    in-out property <bool> asking-time;
     in property <float> duration;
     in-out property <float> position;
     in-out property <float> volume: 100;
@@ -50,6 +93,12 @@ export component MainWindow inherits Window {
     callback go-to(float);
     callback set-volume(float);
     callback wheel(float);
+    callback pick-audio(string);
+    callback pick-subtitle(string);
+    callback pick-output(string);
+    callback pick-chapter(string);
+    // False: this is no time.
+    callback typed-time(string) -> bool;
     callback dropped(data-transfer);
     callback area-changed;
 
@@ -69,7 +118,14 @@ export component MainWindow inherits Window {
         root.shown = true;
         hide.restart();
     }
-    public function focus-keys() { keys.focus(); }
+    // A short message on the picture.
+    property <string> note;
+    public function show-note(text: string) {
+        root.note = text;
+        note-end.restart();
+    }
+    note-end := Timer { interval: 1.8s; running: root.note != ""; triggered => { root.note = ""; } }
+    function close-time() { root.asking-time = false; keys.focus(); }
     init => { keys.focus(); }
 
     hide := Timer {
@@ -97,17 +153,66 @@ export component MainWindow inherits Window {
             MenuItem { title: @tr("Faster (])"); enabled: root.loaded; activated => { root.act(Act.faster); } }
             MenuItem { title: @tr("Slower ([)"); enabled: root.loaded; activated => { root.act(Act.slower); } }
             MenuItem { title: @tr("Normal speed (=)"); enabled: root.loaded; activated => { root.act(Act.normal-speed); } }
+            MenuSeparator { }
+            MenuItem { title: @tr("One picture forward (E)"); enabled: root.loaded; activated => { root.act(Act.frame-forward); } }
+            MenuItem { title: @tr("One picture back (Shift+E)"); enabled: root.loaded; activated => { root.act(Act.frame-back); } }
+            MenuSeparator { }
+            Menu {
+                title: @tr("Chapters");
+                enabled: root.chapters.length > 0;
+                MenuItem { title: @tr("Next chapter (Shift+N)"); activated => { root.act(Act.next-chapter); } }
+                MenuItem { title: @tr("Previous chapter (Shift+P)"); activated => { root.act(Act.previous-chapter); } }
+                MenuSeparator { }
+                for entry in root.chapters: MenuItem { title: entry.name; checkable: true; checked: entry.chosen; activated => { root.pick-chapter(entry.id); } }
+            }
+            MenuItem { title: @tr("Go to a time… (Ctrl+T)"); enabled: root.loaded; activated => { root.act(Act.ask-time); } }
         }
         Menu {
             title: @tr("Audio");
+            Menu {
+                title: @tr("Track");
+                enabled: root.audio-tracks.length > 0;
+                for entry in root.audio-tracks: MenuItem { title: entry.name; checkable: true; checked: entry.chosen; activated => { root.pick-audio(entry.id); } }
+            }
+            Menu {
+                title: @tr("Output");
+                for entry in root.outputs: MenuItem { title: entry.name; checkable: true; checked: entry.chosen; activated => { root.pick-output(entry.id); } }
+            }
+            MenuItem { title: @tr("Add a sound file…"); enabled: root.loaded; activated => { root.act(Act.add-audio); } }
+            MenuSeparator { }
             MenuItem { title: @tr("Louder (↑)"); enabled: root.usable; activated => { root.act(Act.louder); } }
             MenuItem { title: @tr("Quieter (↓)"); enabled: root.usable; activated => { root.act(Act.quieter); } }
             MenuItem { title: root.muted ? @tr("Sound on (M)") : @tr("Mute (M)"); enabled: root.usable; activated => { root.act(Act.mute); } }
+            MenuSeparator { }
+            MenuItem { title: @tr("Sound later (K)"); enabled: root.loaded; activated => { root.act(Act.audio-later); } }
+            MenuItem { title: @tr("Sound earlier (J)"); enabled: root.loaded; activated => { root.act(Act.audio-earlier); } }
+            MenuItem { title: @tr("Sound as in the file"); enabled: root.loaded; activated => { root.act(Act.audio-in-time); } }
+            MenuSeparator { }
+            Menu {
+                title: @tr("Amplifier (optical cable, HDMI)");
+                enabled: root.usable;
+                MenuItem { title: @tr("Hand over Dolby Digital and DTS as they are"); checkable: true; checked: root.passthrough; activated => { root.act(Act.passthrough); } }
+                MenuItem { title: @tr("Turn other 5.1 sound into Dolby Digital"); checkable: true; checked: root.encode; activated => { root.act(Act.encode); } }
+            }
+        }
+        Menu {
+            title: @tr("Subtitles");
+            MenuItem { title: @tr("No subtitles"); checkable: true; checked: !root.has-subtitle; enabled: root.loaded; activated => { root.pick-subtitle("no"); } }
+            for entry in root.subtitle-tracks: MenuItem { title: entry.name; checkable: true; checked: entry.chosen; activated => { root.pick-subtitle(entry.id); } }
+            MenuSeparator { }
+            MenuItem { title: @tr("Add a subtitle file…"); enabled: root.loaded; activated => { root.act(Act.add-subtitle); } }
+            MenuItem { title: @tr("Hide or show (Shift+V)"); enabled: root.has-subtitle; activated => { root.act(Act.toggle-subtitles); } }
+            MenuSeparator { }
+            MenuItem { title: @tr("Subtitles later (H)"); enabled: root.has-subtitle; activated => { root.act(Act.subtitle-later); } }
+            MenuItem { title: @tr("Subtitles earlier (G)"); enabled: root.has-subtitle; activated => { root.act(Act.subtitle-earlier); } }
+            MenuItem { title: @tr("Subtitles as in the file"); enabled: root.has-subtitle; activated => { root.act(Act.subtitle-in-time); } }
         }
         Menu {
             title: @tr("View");
             MenuItem { title: @tr("Only the video (Ctrl+H)"); activated => { root.act(Act.only-video); } }
             MenuItem { title: @tr("Full screen (F)"); activated => { root.act(Act.full-screen); } }
+            MenuSeparator { }
+            MenuItem { title: @tr("File information (Ctrl+I)"); enabled: root.loaded; activated => { root.act(Act.information); } }
         }
     }
 
@@ -128,6 +233,19 @@ export component MainWindow inherits Window {
                     MenuItem { title: root.playing ? @tr("Pause (Space)") : @tr("Play (Space)"); enabled: root.usable; activated => { root.act(Act.toggle); } }
                     MenuItem { title: @tr("Stop (S)"); enabled: root.loaded; activated => { root.act(Act.stop); } }
                     MenuItem { title: @tr("Open… (Ctrl+O)"); enabled: root.usable; activated => { root.act(Act.open); } }
+                    MenuSeparator { }
+                    Menu {
+                        title: @tr("Sound track");
+                        enabled: root.audio-tracks.length > 0;
+                        for entry in root.audio-tracks: MenuItem { title: entry.name; checkable: true; checked: entry.chosen; activated => { root.pick-audio(entry.id); } }
+                    }
+                    Menu {
+                        title: @tr("Subtitles");
+                        enabled: root.loaded;
+                        MenuItem { title: @tr("No subtitles"); checkable: true; checked: !root.has-subtitle; enabled: root.loaded; activated => { root.pick-subtitle("no"); } }
+                        for entry in root.subtitle-tracks: MenuItem { title: entry.name; checkable: true; checked: entry.chosen; activated => { root.pick-subtitle(entry.id); } }
+                        MenuItem { title: @tr("Add a subtitle file…"); activated => { root.act(Act.add-subtitle); } }
+                    }
                     MenuSeparator { }
                     MenuItem { title: root.only-video ? @tr("With menu and bars (Ctrl+H)") : @tr("Only the video (Ctrl+H)"); activated => { root.act(Act.only-video); } }
                     MenuItem { title: root.full ? @tr("Leave full screen (F)") : @tr("Full screen (F)"); activated => { root.act(Act.full-screen); } }
@@ -174,6 +292,63 @@ export component MainWindow inherits Window {
             }
         }
 
+        // A short message.
+        if root.note != "": Rectangle {
+            x: 16px;
+            y: root.picture-y + 16px;
+            width: min(note-text.preferred-width + 24px, root.width - 32px);
+            height: note-text.preferred-height + 14px;
+            border-radius: 6px;
+            background: #000000b8;
+            note-text := Text { width: parent.width - 24px; text: root.note; color: white; font-size: 16px; wrap: word-wrap; }
+        }
+
+        if root.info-open && root.loaded: Rectangle {
+            x: root.width - self.width - 16px;
+            y: root.picture-y + 16px;
+            width: min(root.width - 32px, 460px);
+            height: rows.preferred-height;
+            border-radius: 8px;
+            background: Palette.background.with-alpha(0.93);
+            TouchArea { }
+            rows := VerticalLayout {
+                padding: 12px;
+                spacing: 5px;
+                InfoRow { name: @tr("File"); value: root.info.file; }
+                InfoRow { name: @tr("Format"); value: root.info.container; }
+                InfoRow { name: @tr("Video"); value: root.info.video; }
+                InfoRow { name: @tr("Colours"); value: root.info.colours; }
+                InfoRow { name: @tr("Unpacked by"); value: root.info.video == "" ? "" : root.info.decoder == "" ? @tr("the processor") : @tr("the graphics card ({})", root.info.decoder); }
+                InfoRow { name: @tr("Sound"); value: root.info.sound; }
+                InfoRow { name: @tr("To the amplifier"); value: root.info.untouched ? @tr("as it is (S/PDIF)") : ""; }
+                InfoRow { name: @tr("Lost pictures"); value: root.info.lost; }
+            }
+        }
+
+        if root.asking-time && root.loaded: Rectangle {
+            x: (root.width - self.width) / 2;
+            y: root.picture-y + root.picture-height / 3;
+            width: 320px;
+            height: ask.preferred-height;
+            border-radius: 8px;
+            background: Palette.background;
+            TouchArea { }
+            ask := HorizontalLayout {
+                padding: 12px;
+                spacing: 8px;
+                time := LineEdit {
+                    placeholder-text: @tr("Time, such as 1:23:45");
+                    init => { self.focus(); }
+                    accepted(text) => { if (root.typed-time(text)) { root.close-time(); } else { self.select-all(); } }
+                    key-pressed(event) => {
+                        if (event.text == Key.Escape) { root.close-time(); return accept; }
+                        reject
+                    }
+                }
+                Button { text: @tr("Go"); clicked => { if (root.typed-time(time.text)) { root.close-time(); } } }
+            }
+        }
+
         controls-place := Rectangle {
             x: (parent.width - self.width) / 2;
             y: parent.height - self.height - (root.bare ? 20px : 0px);
@@ -191,6 +366,7 @@ export component MainWindow inherits Window {
                 playing: root.playing;
                 loaded: root.loaded;
                 muted: root.muted;
+                untouched: root.untouched;
                 duration: root.duration;
                 position <=> root.position;
                 volume <=> root.volume;

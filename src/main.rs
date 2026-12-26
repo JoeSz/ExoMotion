@@ -4,10 +4,12 @@
 #![recursion_limit = "4096"]
 
 mod app;
+mod info;
 mod mpv;
 mod picture;
 mod player;
 mod settings;
+mod tracks;
 
 slint::include_modules!();
 

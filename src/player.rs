@@ -1,5 +1,8 @@
 //! What is played and how: the state for the window, and the orders for mpv.
 use crate::mpv::{Event, Mpv};
+use crate::settings::Settings;
+use crate::tracks::{first_subtitle, list, Chapter, Kind, Output, Track};
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
@@ -7,6 +10,28 @@ use std::time::{Duration, Instant};
 pub const LOUDEST: f64 = 200.0;
 /// One step of the keys and of the wheel, in percent.
 pub const LOUDER: f64 = 5.0;
+/// One step of the keys for sound or subtitles that come too early or too late, in seconds.
+pub const DELAY: f64 = 0.05;
+/// What "File information" tells, by the names of mpv.
+const DETAILS: [&str; 17] = [
+    "file-format",
+    "file-size",
+    "video-format",
+    "width",
+    "height",
+    "container-fps",
+    "video-bitrate",
+    "video-params/pixelformat",
+    "video-params/primaries",
+    "video-params/gamma",
+    "hwdec-current",
+    "audio-codec-name",
+    "audio-params/samplerate",
+    "audio-params/channel-count",
+    "audio-bitrate",
+    "audio-out-params/format",
+    "frame-drop-count",
+];
 const SPEEDS: [f64; 11] = [0.25, 0.5, 0.67, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 2.0, 4.0];
 
 #[derive(Clone, Debug, PartialEq)]
@@ -24,6 +49,18 @@ pub struct State {
     pub speed: f64,
     /// Why the last file could not be played (English, from mpv).
     pub error: Option<String>,
+    pub tracks: Vec<Track>,
+    pub chapters: Vec<Chapter>,
+    /// The one that is played now.
+    pub chapter: Option<usize>,
+    pub outputs: Vec<Output>,
+    /// The sound device that was asked for.
+    pub output: String,
+    pub audio_delay: f64,
+    pub subtitle_delay: f64,
+    pub subtitles_shown: bool,
+    /// The values of `DETAILS`.
+    pub details: BTreeMap<String, String>,
 }
 
 impl Default for State {
@@ -38,11 +75,29 @@ impl Default for State {
             muted: false,
             speed: 1.0,
             error: None,
+            tracks: Vec::new(),
+            chapters: Vec::new(),
+            chapter: None,
+            outputs: Vec::new(),
+            output: "auto".into(),
+            audio_delay: 0.0,
+            subtitle_delay: 0.0,
+            subtitles_shown: true,
+            details: BTreeMap::new(),
         }
     }
 }
 
 impl State {
+    /// The sound goes to the amplifier as it is: neither its volume nor its speed can be changed here.
+    pub fn untouched_sound(&self) -> bool {
+        self.details.get("audio-out-params/format").is_some_and(|format| format.starts_with("spdif"))
+    }
+
+    pub fn chosen(&self, kind: Kind) -> Option<&Track> {
+        self.tracks.iter().find(|track| track.is(kind) && track.selected)
+    }
+
     /// Takes over what mpv tells.
     fn take(&mut self, event: Event) {
         match event {
@@ -57,6 +112,18 @@ impl State {
                 "time-pos" => self.position = 0.0,
                 "duration" => self.duration = 0.0,
                 "eof-reached" => self.ended = false,
+                "track-list" => self.tracks = list(value.as_deref()),
+                "chapter-list" => self.chapters = list(value.as_deref()),
+                // (-1: before the first one.)
+                "chapter" => self.chapter = value.and_then(|value| value.parse().ok()),
+                "audio-device-list" => self.outputs = list(value.as_deref()),
+                "audio-device" => self.output = value.unwrap_or_default(),
+                name if DETAILS.contains(&name) => {
+                    match value {
+                        Some(value) => self.details.insert(name.into(), value),
+                        None => self.details.remove(name),
+                    };
+                }
                 _ => {}
             },
             Event::Number(name, Some(value)) => match name.as_str() {
@@ -64,11 +131,14 @@ impl State {
                 "duration" => self.duration = value,
                 "volume" => self.volume = value,
                 "speed" => self.speed = value,
+                "audio-delay" => self.audio_delay = value,
+                "sub-delay" => self.subtitle_delay = value,
                 _ => {}
             },
             Event::Flag(name, Some(value)) => match name.as_str() {
                 "pause" => self.paused = value,
                 "mute" => self.muted = value,
+                "sub-visibility" => self.subtitles_shown = value,
                 "eof-reached" => self.ended = value,
                 _ => {}
             },
@@ -107,12 +177,34 @@ impl Dragging {
     }
 }
 
+/// The sound for an amplifier with an optical or coaxial cable.
+#[derive(Default)]
+struct Amplifier {
+    passthrough: bool,
+    encode: bool,
+    /// The encoder is at work. (It cannot take sound that is Dolby Digital or DTS already.)
+    encoding: bool,
+}
+
+/// Who chooses the subtitles of this file.
+#[derive(Default)]
+enum Subtitles {
+    #[default]
+    User,
+    /// The program, and what it has taken so far.
+    Automatic(Option<i64>),
+}
+
 pub struct Player {
     mpv: Mpv,
     state: Mutex<State>,
     dragging: Mutex<Dragging>,
     /// What to open as soon as there is something to draw into; `None`: there is.
     waiting: Mutex<Option<Vec<String>>>,
+    subtitles: Mutex<Subtitles>,
+    amplifier: Mutex<Amplifier>,
+    /// Two letters, for the choice of subtitles.
+    language: String,
     /// The last file, for playing again after "Stop".
     last: Mutex<Option<String>>,
 }
@@ -123,9 +215,11 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 
 impl Player {
     /// Starts mpv and the thread that listens to it.
-    pub fn start(volume: f64) -> Result<Arc<Player>, String> {
-        let volume = volume.clamp(0.0, LOUDEST).to_string();
+    pub fn start(settings: &Settings, language: String) -> Result<Arc<Player>, String> {
+        let volume = settings.volume.clamp(0.0, LOUDEST).to_string();
         let loudest = LOUDEST.to_string();
+        // With both, the first track has to be known: see `fit_encoder`.
+        let encoding = settings.encode && !settings.passthrough;
         let log = std::env::var("EXOMOTION_MPV_LOG").unwrap_or_default();
         let mut options = vec![
             // The own settings of the user for mpv are for his mpv.
@@ -151,21 +245,46 @@ impl Player {
             // Without a sound device the video is played all the same.
             ("audio-fallback-to-null", "yes"),
             ("audio-client-name", "ExoMotion"),
+            // Subtitles in files of their own, beside the video or in the usual folders. Which one begins is decided in
+            // `choose_subtitles`.
+            ("sub-auto", "fuzzy"),
+            (
+                "sub-file-paths",
+                if cfg!(windows) {
+                    "subs;subtitles;felirat"
+                } else {
+                    "subs:Subs:subtitles:Subtitles:felirat"
+                },
+            ),
+            ("sid", "no"),
+            ("audio-spdif", spdif(settings.passthrough)),
+            ("af", encoder(encoding)),
         ];
+        if !settings.audio_device.is_empty() {
+            options.push(("audio-device", &settings.audio_device));
+        }
         if !log.is_empty() {
             options.push(("log-file", &log));
         }
         let mpv = Mpv::start(&options)?;
+        let texts = ["path", "track-list", "chapter-list", "chapter", "audio-device-list", "audio-device"];
         mpv.observe(
-            &["path"],
-            &["time-pos", "duration", "volume", "speed"],
-            &["pause", "mute", "eof-reached"],
+            &[&texts[..], &DETAILS].concat(),
+            &["time-pos", "duration", "volume", "speed", "audio-delay", "sub-delay"],
+            &["pause", "mute", "eof-reached", "sub-visibility"],
         );
         let player = Arc::new(Player {
             mpv,
             state: Mutex::default(),
             dragging: Mutex::default(),
             waiting: Mutex::new(Some(Vec::new())),
+            subtitles: Mutex::default(),
+            amplifier: Mutex::new(Amplifier {
+                passthrough: settings.passthrough,
+                encode: settings.encode,
+                encoding,
+            }),
+            language,
             last: Mutex::default(),
         });
         let listening = player.clone();
@@ -178,7 +297,24 @@ impl Player {
                         listening.jump_near(to);
                     }
                 }
-                event => lock(&listening.state).take(event),
+                event => {
+                    if event == Event::Started {
+                        *lock(&listening.subtitles) = Subtitles::Automatic(None);
+                    }
+                    let what = match &event {
+                        Event::Text(name, Some(_)) => name.clone(),
+                        _ => String::new(),
+                    };
+                    lock(&listening.state).take(event);
+                    match what.as_str() {
+                        "track-list" => {
+                            listening.choose_subtitles();
+                            listening.fit_encoder();
+                        }
+                        "audio-device-list" | "audio-device" => listening.find_output(),
+                        _ => {}
+                    }
+                }
             }
         };
         std::thread::Builder::new().name("mpv events".into()).spawn(listen).map_err(|err| err.to_string())?;
@@ -212,7 +348,9 @@ impl Player {
         let Some(first) = files.first() else { return };
         *lock(&self.last) = Some(first.clone());
         self.mpv.set("pause", "no");
-        self.mpv.command(&["loadfile", first]);
+        // These four belong to one file, not to the next one.
+        let own = "sid=no,aid=auto,audio-delay=0,sub-delay=0";
+        self.mpv.command(&["loadfile", first, "replace", "-1", own]);
     }
 
     /// Play or pause; at the end from the beginning, after "Stop" the last file again.
@@ -234,6 +372,127 @@ impl Player {
     /// The file that was opened last, also when it could not be played.
     pub fn last(&self) -> Option<String> {
         lock(&self.last).clone()
+    }
+
+    /// Every file begins without subtitles (see `open`). mpv finds the files beside the video later than the tracks inside, and
+    /// one after the other. So this is asked at every change of the list, until the user chooses himself.
+    fn choose_subtitles(&self) {
+        let chosen = first_subtitle(&self.state().tracks, &self.language);
+        let mut subtitles = lock(&self.subtitles);
+        if let (Subtitles::Automatic(taken), Some(id)) = (&mut *subtitles, chosen) {
+            if *taken != Some(id) {
+                *taken = Some(id);
+                self.mpv.set("sid", &id.to_string());
+            }
+        }
+    }
+
+    /// What the settings and the sound track ask of the sound for the amplifier.
+    fn fit_encoder(&self) {
+        let state = self.state();
+        // (No sound track is chosen yet: wait for it.)
+        let Some(track) = state.chosen(Kind::Audio) else { return };
+        let ready = track.is_for_amplifier();
+        let mut amplifier = lock(&self.amplifier);
+        let wanted = amplifier.encode && !(amplifier.passthrough && ready);
+        if amplifier.encoding != wanted {
+            amplifier.encoding = wanted;
+            self.mpv.set("af", encoder(wanted));
+        }
+    }
+
+    /// The device of the settings is not there today (switched off, unplugged): then the one of the system, not silence.
+    fn find_output(&self) {
+        let state = self.state();
+        let there = |name: &str| state.outputs.iter().any(|output| output.name == name);
+        if !state.outputs.is_empty() && !state.output.is_empty() && !there(&state.output) {
+            self.set_output("auto");
+        }
+    }
+
+    pub fn set_output(&self, name: &str) {
+        self.mpv.set("audio-device", name);
+    }
+
+    /// `id`: the number of a track, or "no".
+    pub fn set_track(&self, kind: Kind, id: &str) {
+        self.mpv.set(if kind == Kind::Audio { "aid" } else { "sid" }, id);
+        if kind == Kind::Subtitle {
+            *lock(&self.subtitles) = Subtitles::User;
+            self.mpv.set("sub-visibility", "yes");
+        }
+    }
+
+    /// The next track of this kind; for subtitles "none" is one of them. Gives its name, `None`: none.
+    pub fn next_track(&self, kind: Kind) -> Option<String> {
+        let state = self.state();
+        let tracks: Vec<&Track> = state.tracks.iter().filter(|track| track.is(kind)).collect();
+        let next = match tracks.iter().position(|track| track.selected) {
+            Some(now) if now + 1 < tracks.len() => Some(tracks[now + 1]),
+            Some(_) if kind == Kind::Subtitle => None,
+            _ => tracks.first().copied(),
+        };
+        self.set_track(kind, &next.map_or("no".into(), |track| track.id.to_string()));
+        next.map(Track::name)
+    }
+
+    /// Adds a file with subtitles or sound to the video and takes it.
+    pub fn add(&self, kind: Kind, file: &str) {
+        self.mpv.command(&[if kind == Kind::Audio { "audio-add" } else { "sub-add" }, file, "select"]);
+        if kind == Kind::Subtitle {
+            *lock(&self.subtitles) = Subtitles::User;
+            self.mpv.set("sub-visibility", "yes");
+        }
+    }
+
+    /// Hides the subtitles or shows them again; gives whether they are seen now.
+    pub fn toggle_subtitles(&self) -> bool {
+        let shown = !self.state().subtitles_shown;
+        lock(&self.state).subtitles_shown = shown;
+        self.mpv.set("sub-visibility", if shown { "yes" } else { "no" });
+        shown
+    }
+
+    /// Later (positive) or earlier; `None`: as in the file. Gives the new delay in seconds.
+    pub fn change_delay(&self, kind: Kind, by: Option<f64>) -> f64 {
+        let mut state = lock(&self.state);
+        let delay = if kind == Kind::Audio { &mut state.audio_delay } else { &mut state.subtitle_delay };
+        // (Whole milliseconds, otherwise three steps are 0.15000000000000002.)
+        *delay = by.map_or(0.0, |by| ((*delay + by) * 1000.0).round() / 1000.0);
+        let delay = *delay;
+        drop(state);
+        self.mpv.set(if kind == Kind::Audio { "audio-delay" } else { "sub-delay" }, &delay.to_string());
+        delay
+    }
+
+    /// Takes hold at once: the sound track is opened again.
+    pub fn set_passthrough(&self, on: bool) {
+        lock(&self.amplifier).passthrough = on;
+        self.mpv.set("audio-spdif", spdif(on));
+        self.fit_encoder();
+        let now = self.state().chosen(Kind::Audio).map(|track| track.id.to_string());
+        if let Some(now) = now {
+            self.mpv.set("aid", "no");
+            self.mpv.set("aid", &now);
+        }
+    }
+
+    pub fn set_encode(&self, on: bool) {
+        lock(&self.amplifier).encode = on;
+        self.fit_encoder();
+    }
+
+    /// One picture on or back; the video stands still then.
+    pub fn step(&self, forward: bool) {
+        self.mpv.command(&[if forward { "frame-step" } else { "frame-back-step" }]);
+    }
+
+    pub fn change_chapter(&self, by: i32) {
+        self.mpv.command(&["add", "chapter", &by.to_string()]);
+    }
+
+    pub fn set_chapter(&self, number: usize) {
+        self.mpv.set("chapter", &number.to_string());
     }
 
     pub fn stop(&self) {
@@ -290,6 +549,24 @@ impl Player {
     }
 }
 
+/// What the amplifier unpacks itself. (Of DTS-HD the DTS inside is sent.)
+fn spdif(on: bool) -> &'static str {
+    if on {
+        "ac3,dts"
+    } else {
+        ""
+    }
+}
+
+/// Sound with more than two channels as Dolby Digital: an optical cable has room for no more than two unpacked ones.
+fn encoder(on: bool) -> &'static str {
+    if on {
+        "lavcac3enc"
+    } else {
+        ""
+    }
+}
+
 fn next_speed(now: f64, faster: bool) -> f64 {
     let next = if faster {
         SPEEDS.into_iter().find(|speed| *speed > now + 0.001)
@@ -306,6 +583,25 @@ pub fn clock(seconds: f64) -> String {
         0 => format!("{}:{:02}", all / 60, all % 60),
         hours => format!("{hours}:{:02}:{:02}", all / 60 % 60, all % 60),
     }
+}
+
+/// What was typed for a time: "90" (seconds), "1:30", "1:02:03", the seconds also with a fraction.
+pub fn seconds(text: &str) -> Option<f64> {
+    let parts: Vec<&str> = text.trim().split(':').collect();
+    if parts.len() > 3 {
+        return None;
+    }
+    let mut all = 0.0;
+    for (at, part) in parts.iter().enumerate() {
+        let number: f64 = part.trim().replace(',', ".").parse().ok()?;
+        // Only the last one may have a fraction, only the first one more than 59.
+        let whole = at + 1 == parts.len() || number.fract() == 0.0;
+        if !number.is_finite() || number < 0.0 || !whole || (at > 0 && number >= 60.0) {
+            return None;
+        }
+        all = all * 60.0 + number;
+    }
+    Some(all)
 }
 
 /// The name for the title bar: of a file its name, of an address the address.
@@ -327,6 +623,27 @@ mod tests {
         assert_eq!(clock(3723.0), "1:02:03");
         assert_eq!(clock(-1.0), "0:00");
         assert_eq!(clock(f64::NAN), "0:00");
+    }
+
+    #[test]
+    fn times_can_be_typed_in_several_ways() {
+        assert_eq!(seconds("90"), Some(90.0));
+        assert_eq!(seconds(" 1:30 "), Some(90.0));
+        assert_eq!(seconds("1:02:03,5"), Some(3723.5));
+        assert_eq!(seconds("75:00"), Some(4500.0));
+        for wrong in ["", "a", "1:75", "1:2:3:4", "-5", "1.5:00", "nan", "inf"] {
+            assert_eq!(seconds(wrong), None, "{wrong}");
+        }
+    }
+
+    #[test]
+    fn untouched_sound_is_known_by_its_format() {
+        let mut state = State::default();
+        assert!(!state.untouched_sound());
+        state.take(Event::Text("audio-out-params/format".into(), Some("spdif-ac3".into())));
+        assert!(state.untouched_sound());
+        state.take(Event::Text("audio-out-params/format".into(), None));
+        assert!(!state.untouched_sound());
     }
 
     #[test]
