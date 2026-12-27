@@ -73,6 +73,9 @@ pub struct Plugins {
     pub off: Vec<String>,
 }
 
+/// The usual one: Hungarian, many series. (The owner, 2026-12-27: it can be changed, because websites come and go.)
+pub const SUBTITLE_SITE: &str = "https://feliratok.eu/index.php?search={}";
+
 /// The remote control for phones.
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(default)]
@@ -178,6 +181,15 @@ pub struct Settings {
     pub subtitle_languages: Vec<String>,
     /// 0 as the system, 1 light, 2 dark.
     pub appearance: i32,
+    /// The buttons below the picture in their order (src/toolbar.rs); empty: the usual ones.
+    pub bar: Vec<String>,
+    /// An icon beside the clock, and messages of the desktop.
+    pub tray: bool,
+    pub notify: bool,
+    pub headphones: bool,
+    pub evenly: crate::sound::Evenly,
+    /// Another website for subtitles: a button opens it in the browser, `{}` becomes the name of the film. Empty: no button.
+    pub subtitle_site: String,
     /// The name of its folder or zip file (src/app/skins.rs); empty: none.
     pub skin: String,
     /// One of `ICONS`.
@@ -220,6 +232,12 @@ impl Default for Settings {
             language: String::new(),
             subtitle_languages: Vec::new(),
             appearance: 0,
+            bar: Vec::new(),
+            tray: true,
+            notify: true,
+            headphones: false,
+            evenly: crate::sound::Evenly::No,
+            subtitle_site: SUBTITLE_SITE.into(),
             skin: String::new(),
             icon: ICONS[0].into(),
             subtitles: Subtitles::Beside,

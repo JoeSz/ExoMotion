@@ -1427,3 +1427,72 @@ msgstr "Az adás mentése mostantól"
 
 msgid "Saving a stream needs ffmpeg: File → Convert videos tells how to get it."
 msgstr "Az adás mentéséhez ffmpeg kell: a Fájl → Videók átalakítása megmutatja, honnan."
+
+msgid "Free space: what follows is at the right"
+msgstr "Szabad hely: ami utána jön, a jobb oldalon van"
+
+msgid "Line"
+msgstr "Vonal"
+
+msgid "Up"
+msgstr "Fel"
+
+msgid "Down"
+msgstr "Le"
+
+msgid "Line below"
+msgstr "Vonal alá"
+
+msgid "Remove the line"
+msgstr "Vonal törlése"
+
+msgid "Show the window"
+msgstr "Ablak megjelenítése"
+
+msgid "Surround sound for headphones"
+msgstr "Térhatás fejhallgatóhoz"
+
+msgid "Surround sound for headphones: on"
+msgstr "Térhatás fejhallgatóhoz: be"
+
+msgid "Surround sound for headphones: off"
+msgstr "Térhatás fejhallgatóhoz: ki"
+
+msgid "Less noise"
+msgstr "Zajszűrés"
+
+msgid "Buttons"
+msgstr "Gombok"
+
+msgid "The buttons below the picture. Drag the rows to put them in order. What does not fit into a narrow window is left out there."
+msgstr "A kép alatti gombok. A sorokat húzással rendezheted. Ami egy keskeny ablakba nem fér be, az ott kimarad."
+
+msgid "Music equally loud (ReplayGain)"
+msgstr "Zenék azonos hangerővel (ReplayGain)"
+
+msgid "As it is in the file"
+msgstr "Ahogy a fájlban van"
+
+msgid "Every song"
+msgstr "Minden szám"
+
+msgid "Every album"
+msgstr "Minden album"
+
+msgid "Icon beside the clock"
+msgstr "Ikon az óra mellett"
+
+msgid "Message when a new song begins, or something is ready"
+msgstr "Értesítés, ha új szám indul, vagy elkészült valami"
+
+msgid "Only when the window is not in front."
+msgstr "Csak akkor, ha az ablak nincs elöl."
+
+msgid "Another website, for the browser"
+msgstr "Másik oldal, a böngészőben"
+
+msgid "{0} becomes the name of the film. Empty: no button for it in the window that looks for subtitles."
+msgstr "A {0} helyére a film címe kerül. Ha üres, a feliratkereső ablakban nincs gombja."
+
+msgid "Open {} in the browser"
+msgstr "{} megnyitása a böngészőben"

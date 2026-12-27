@@ -47,7 +47,7 @@ impl App {
         }
     }
 
-    fn come_forward(&self) {
+    pub fn come_forward(&self) {
         if let Some(window) = self.window.upgrade() {
             window.set_hidden_name(false);
             picture::come_forward(&window);

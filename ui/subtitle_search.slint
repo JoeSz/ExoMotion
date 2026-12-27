@@ -21,6 +21,9 @@ export component SubtitleWindow inherits Window {
     callback search;
     callback take(int);
     callback open-service;
+    // The name of another website that is opened in the browser.
+    in property <string> site;
+    callback open-site;
     callback done;
     public function focus-words() { name.focus(); }
 
@@ -124,6 +127,7 @@ export component SubtitleWindow inherits Window {
                     vertical-alignment: center;
                     link := TouchArea { mouse-cursor: pointer; clicked => { root.open-service(); } }
                 }
+                if root.site != "": Button { text: root.site + " ↗"; accessible-label: @tr("Open {} in the browser", root.site); enabled: root.words != ""; clicked => { root.open-site(); } }
                 Button { text: @tr("Take this one"); enabled: !root.busy && root.chosen >= 0; clicked => { root.take(root.chosen); } }
                 Button { text: @tr("Close"); clicked => { root.done(); } }
             }

@@ -10,7 +10,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 /// The names of the icons that a skin can bring, in the order of `Icons` in ui/theme.slint.
-const ICONS: [&str; 22] = [
+const ICONS: [&str; 29] = [
     "audio-volume-high",
     "audio-volume-muted",
     "audio-x-generic",
@@ -33,10 +33,17 @@ const ICONS: [&str; 22] = [
     "view-media-playlist",
     "view-refresh",
     "window-close",
+    "color-picker",
+    "draw-text",
+    "edit-find",
+    "media-record",
+    "screenshot-all-monitors",
+    "settings",
+    "transform-crop",
 ];
 
 /// What the icon sets of Linux call them, where that is another name; the first one that is there is taken.
-const ALSO: [(&str, &[&str]); 9] = [
+const ALSO: [(&str, &[&str]); 15] = [
     ("audio-volume-high", &["audio-volume-medium", "audio-volume"]),
     ("audio-x-generic", &["music"]),
     ("media-playlist-repeat", &["media-repeat-all"]),
@@ -46,6 +53,12 @@ const ALSO: [(&str, &[&str]); 9] = [
     ("pencil", &["edit-rename"]),
     ("view-media-playlist", &["view-list-details", "view-list"]),
     ("window-close", &["dialog-close"]),
+    ("color-picker", &["color-select"]),
+    ("draw-text", &["insert-text"]),
+    ("edit-find", &["magnifier"]),
+    ("screenshot-all-monitors", &["applets-screenshooter", "camera-photo"]),
+    ("settings", &["settings-configure", "configure", "preferences-system"]),
+    ("transform-crop", &["image-crop"]),
 ];
 
 /// The icons in the small pictures of the list (`sample` in ui/theme.slint).

@@ -67,7 +67,12 @@ Rust 1.88 or later. `cargo build --release --workspace`
 
 - The other videos of the folder come into the list by themselves (menu **File** turns that off). A video stops at its end, music goes on.
 - The list at the right side: double click plays, dragging moves, the search field finds. Lists are opened and saved as m3u.
-- Music shows its cover, title and artist.
+- Music shows its cover, title and artist. **Settings → Playback → Music equally loud**: uses what the files say about their loudness (ReplayGain).
+- **Audio → Surround sound for headphones**: films with 5.1 or 7.1 sound come from around you.
+
+## Picture
+
+**Video → Brightness and colours** (Ctrl+E) also has "Less noise" for old or dark recordings; the graphics card does the work.
 
 ## Where was I
 
@@ -135,6 +140,13 @@ Needs ffmpeg (Linux: the package of the system; Windows: a button loads it). The
 
 **Subtitles → Find subtitles on the internet**: first those that were made for exactly this file, else by the name of the film. They come beside the film and are shown at once.
 From [OpenSubtitles.com](https://www.opensubtitles.com), five a day without an account. Nothing is asked before you open this window.
+A second button opens another website in the browser with the name of the film; its address can be changed in **Settings → Subtitles from the internet**.
+
+## Buttons, tray, messages
+
+- **Settings → Buttons**: which buttons are below the picture, and in what order.
+- **Settings → System**: the icon beside the clock (play, next, previous, show, quit), and a message when a new song begins, or something is saved or
+  converted while another window is in front. Both can be switched off. GNOME needs an extension for the icon.
 
 ## Appearance
 

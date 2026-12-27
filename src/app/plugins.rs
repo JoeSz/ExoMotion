@@ -260,6 +260,23 @@ impl App {
     }
 }
 
+/// In the browser.
+pub fn open_address(address: &str) {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL};
+        let wide = |text: &str| -> Vec<u16> { text.encode_utf16().chain([0]).collect() };
+        let (open, address) = (wide("open"), wide(address));
+        let none = std::ptr::null();
+        // SAFETY: both texts end with 0 and live until the call is over.
+        unsafe {
+            ShellExecuteW(std::ptr::null_mut(), open.as_ptr(), address.as_ptr(), none, none, SW_SHOWNORMAL)
+        };
+    }
+    #[cfg(not(windows))]
+    open_folder(std::path::Path::new(address));
+}
+
 /// In the program of the desktop for files.
 pub fn open_folder(folder: &std::path::Path) {
     let program = match std::env::consts::OS {

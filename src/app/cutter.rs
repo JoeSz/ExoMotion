@@ -721,12 +721,12 @@ impl App {
                     } else {
                         format!("-{}", size(after - before))
                     };
-                    converter.set_message(words.invoke_converted(
-                        done as i32,
-                        left_out as i32,
-                        failed as i32,
-                        saved.into(),
-                    ));
+                    let text =
+                        words.invoke_converted(done as i32, left_out as i32, failed as i32, saved.into());
+                    if let Some(main) = self.window.upgrade() {
+                        self.notify_ready(&main, &text);
+                    }
+                    converter.set_message(text);
                 } else if let (Some(converter), Doing::Trying) = (converter, doing) {
                     if done > 0 {
                         converter.set_message(words.invoke_tried(size(after).into()));

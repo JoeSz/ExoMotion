@@ -244,6 +244,8 @@ impl Dragging {
 struct Amplifier {
     passthrough: bool,
     encode: bool,
+    /// Places around the head, for headphones.
+    headphones: bool,
     sound: Sound,
     /// The equalizer for all videos.
     bands: Bands,
@@ -288,7 +290,7 @@ impl Player {
         let filters = if settings.passthrough {
             String::new()
         } else {
-            settings.sound.filters(&settings.bands, encoding)
+            filters(settings.headphones && !encoding, &settings.sound, &settings.bands, encoding)
         };
         let subtitles = settings.subtitle_look.options();
         // (For trials: "name=value name=value".)
@@ -359,6 +361,7 @@ impl Player {
             amplifier: Mutex::new(Amplifier {
                 passthrough: settings.passthrough,
                 encode: settings.encode,
+                headphones: settings.headphones,
                 sound: settings.sound.clone(),
                 bands: settings.bands,
                 filters: filters.clone(),
@@ -495,11 +498,23 @@ impl Player {
         let wanted = if amplifier.passthrough && ready {
             String::new()
         } else {
-            amplifier.sound.filters(&amplifier.bands, amplifier.encode)
+            let headphones = amplifier.headphones && !amplifier.encode;
+            filters(headphones, &amplifier.sound, &amplifier.bands, amplifier.encode)
         };
         if amplifier.filters != wanted {
             self.mpv.set("af", &wanted);
             amplifier.filters = wanted;
+        }
+    }
+
+    pub fn set_headphones(&self, on: bool) {
+        lock(&self.amplifier).headphones = on;
+        self.fit_sound();
+    }
+
+    pub fn set_evenly(&self, evenly: crate::sound::Evenly) {
+        for (name, value) in evenly.options() {
+            self.mpv.set(name, value);
         }
     }
 
@@ -688,6 +703,16 @@ impl Player {
 
     pub fn change_speed(&self, faster: bool) {
         self.set_speed(next_speed(self.state().speed, faster));
+    }
+}
+
+/// (Not with headphones that are none: an amplifier does its own.)
+fn filters(headphones: bool, sound: &Sound, bands: &Bands, dolby_digital: bool) -> String {
+    let others = sound.filters(bands, dolby_digital);
+    match (headphones, others.is_empty()) {
+        (false, _) => others,
+        (true, true) => crate::sound::for_headphones(),
+        (true, false) => format!("{},{others}", crate::sound::for_headphones()),
     }
 }
 

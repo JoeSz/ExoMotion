@@ -1,22 +1,61 @@
 // The slider and the buttons: below the picture in the normal mode, over it in the mode "Only the video".
 import { Icons, Theme } from "theme.slint";
+import { Act, Bar } from "bar.slint";
 import { CutPart } from "cutter.slint";
 import { IconButton } from "icon_button.slint";
 import { JumpSlider } from "jump_slider.slint";
 
-export enum Act {
-    toggle, stop, open, back, forward, louder, quieter, mute, faster, slower, normal-speed, only-video, full-screen, leave, quit,
-    next-audio, audio-earlier, audio-later, audio-in-time, add-audio, passthrough, encode,
-    next-subtitle, toggle-subtitles, subtitle-earlier, subtitle-later, subtitle-in-time, add-subtitle,
-    frame-forward, frame-back, next-chapter, previous-chapter, ask-time, information,
-    next-file, previous-file, add-files, open-folder, save-list, clear-list, clear-recent, with-folder, shuffle, repeat, show-list,
-    boss, settings,
-    next-fit, black-bars, zoom-in, zoom-out, zoom-normal, turn-right, turn-left, mirror, flip, swap-eyes, picture, save-picture, show-picture,
-    part, bookmark, private, forget, sound, level, subtitle-look, heard-now, read-now,
-    address, paste-address, save-video, recorder, plugins, stop-plugin, cut, cut-begin, cut-end, convert, cast, find-subtitles
+// One of the buttons, the free space between them, or the volume.
+component BarItem inherits HorizontalLayout {
+    in property <string> id;
+    in property <bool> playing;
+    in property <bool> loaded;
+    in property <bool> muted;
+    in property <bool> untouched;
+    in property <bool> can: true;
+    in property <bool> lit;
+    in property <bool> repeat-one;
+    in-out property <float> volume;
+    callback act(Act);
+    callback set-volume(float);
+    horizontal-stretch: root.id == "gap" ? 1 : 0;
+    if root.id == "gap": Rectangle { horizontal-stretch: 1; min-width: 6px; }
+    if root.id == "-": Rectangle { width: 11px; Rectangle { width: 1px; height: 18px; background: Theme.foreground.with-alpha(0.3); } }
+    if root.id == "volume": HorizontalLayout {
+        spacing: 2px;
+        IconButton { name: @tr("Mute"); icon: root.muted ? Icons.muted : Icons.volume; clicked => { root.act(Act.mute); } }
+        JumpSlider {
+            name: @tr("Volume");
+            enabled: !root.untouched;
+            width: 120px;
+            maximum: 200;
+            value <=> root.volume;
+            changed(to) => { root.set-volume(to); }
+        }
+        Text {
+            width: 44px;
+            text: root.untouched ? "S/PDIF" : root.muted ? "–" : round(root.volume) + " %";
+            // Louder than the file: it may distort.
+            color: root.volume > 100 && !root.muted && !root.untouched ? #e08020 : Theme.foreground;
+            vertical-alignment: center;
+            horizontal-alignment: right;
+        }
+    }
+    if root.id != "gap" && root.id != "-" && root.id != "volume": IconButton {
+        name: root.id == "play" && root.playing ? @tr("Pause") : Bar.name(root.id);
+        icon: root.id == "play" && root.playing ? Icons.pause : root.id == "repeat" && root.repeat-one ? Icons.repeat-one : Bar.icon(root.id);
+        enabled: root.can;
+        lit: root.lit;
+        clicked => { root.act(Bar.act(root.id)); }
+    }
 }
 
 export component Controls inherits Rectangle {
+    // The ids of the buttons that fit (src/toolbar.rs).
+    in property <[string]> bar;
+    in property <bool> shuffled;
+    in property <int> repeat;
+    in property <bool> cutting;
     in property <bool> playing;
     in property <bool> loaded;
     in property <bool> muted;
@@ -77,46 +116,21 @@ export component Controls inherits Rectangle {
 
         HorizontalLayout {
             spacing: 2px;
-
-            IconButton { name: @tr("Back"); icon: Icons.back; enabled: root.loaded; clicked => { root.act(Act.back); } }
-            IconButton {
-                name: root.playing ? @tr("Pause") : @tr("Play");
-                icon: root.playing ? Icons.pause : Icons.play;
-                clicked => { root.act(Act.toggle); }
+            for id in root.bar: BarItem {
+                id: id;
+                playing: root.playing;
+                loaded: root.loaded;
+                muted: root.muted;
+                untouched: root.untouched;
+                can: id == "previous" ? root.can-previous : id == "next" ? root.can-next : root.loaded || !Bar.needs-file(id);
+                lit: (id == "list" && root.list-open) || (id == "shuffle" && root.shuffled) || (id == "repeat" && root.repeat > 0) || (id == "cut" && root.cutting);
+                repeat-one: root.repeat == 2;
+                volume <=> root.volume;
+                act(what) => { root.act(what); }
+                set-volume(to) => { root.set-volume(to); }
             }
-            IconButton { name: @tr("Forward"); icon: Icons.forward; enabled: root.loaded; clicked => { root.act(Act.forward); } }
-            IconButton { name: @tr("Stop"); icon: Icons.stop; enabled: root.loaded; clicked => { root.act(Act.stop); } }
-            IconButton { name: @tr("Previous file"); icon: Icons.previous; enabled: root.can-previous; clicked => { root.act(Act.previous-file); } }
-            IconButton { name: @tr("Next file"); icon: Icons.next; enabled: root.can-next; clicked => { root.act(Act.next-file); } }
             Text { width: self.text == "" ? 0px : 44px; horizontal-alignment: center; text: root.speed; color: Theme.foreground; vertical-alignment: center; }
-
-            Rectangle { horizontal-stretch: 1; min-width: 6px; }
             if root.saving != "": Text { text: @tr("Saving: {}", root.saving); color: Theme.foreground; vertical-alignment: center; }
-
-            IconButton {
-                name: @tr("Mute");
-                icon: root.muted ? Icons.muted : Icons.volume;
-                clicked => { root.act(Act.mute); }
-            }
-            JumpSlider {
-                name: @tr("Volume");
-                enabled: !root.untouched;
-                width: 120px;
-                maximum: 200;
-                value <=> root.volume;
-                changed(to) => { root.set-volume(to); }
-            }
-            Text {
-                width: 44px;
-                text: root.untouched ? "S/PDIF" : root.muted ? "–" : round(root.volume) + " %";
-                // Louder than the file: it may distort.
-                color: root.volume > 100 && !root.muted && !root.untouched ? #e08020 : Theme.foreground;
-                vertical-alignment: center;
-                horizontal-alignment: right;
-            }
-            IconButton { name: @tr("List"); lit: root.list-open; icon: Icons.list; clicked => { root.act(Act.show-list); } }
-            IconButton { name: @tr("Only the video"); icon: Icons.only-video; clicked => { root.act(Act.only-video); } }
-            IconButton { name: @tr("Full screen"); icon: Icons.full; clicked => { root.act(Act.full-screen); } }
         }
     }
 }

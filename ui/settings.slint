@@ -4,6 +4,7 @@ import { Button, CheckBox, ComboBox, LineEdit, ListView, ScrollView } from "std-
 import { IconButton } from "icon_button.slint";
 import { Page, PageEntry, PageList } from "page_list.slint";
 import { PluginRow } from "plugins.slint";
+import { BarList, BarRow } from "bar.slint";
 
 // health: 0 good, 1 old, 2 missing. what: 0 plays, 1 unpacks, 2 looks into web pages, 3 runs their scripts. words: what to type.
 export struct ToolRow { name: string, what: int, version: string, health: int, by-itself: bool, words: string }
@@ -171,6 +172,17 @@ export component SettingsWindow inherits Window {
     in property <string> remote-address;
     in property <image> remote-picture;
     in property <string> remote-problem;
+    in property <[BarRow]> bar-rows;
+    callback bar-show(int, bool);
+    callback bar-move(int, int);
+    callback bar-line(int);
+    callback bar-remove(int);
+    callback bar-usual;
+    in-out property <bool> tray;
+    in-out property <bool> notify;
+    in-out property <int> evenly;
+    in-out property <string> subtitle-site;
+    callback usual-site;
     // The skins; the first row is "without".
     in property <[SkinRow]> skins;
     in property <int> skin-index;
@@ -243,7 +255,7 @@ export component SettingsWindow inherits Window {
                 spacing: 10px;
                 list := PageList {
                     entries: [
-                        { title: @tr("Program"), page: -1 }, { title: @tr("General"), page: 0 }, { title: @tr("Appearance"), page: 7 }, { title: @tr("Playback"), page: 1 },
+                        { title: @tr("Program"), page: -1 }, { title: @tr("General"), page: 0 }, { title: @tr("Appearance"), page: 7 }, { title: @tr("Buttons"), page: 8 }, { title: @tr("Playback"), page: 1 },
                         { title: @tr("System"), page: 2 }, { title: @tr("Keys"), page: 3 },
                         { title: @tr("Extensions"), page: -1 }, { title: @tr("Status"), page: 6 }, { title: @tr("Plugins"), page: 5 },
                     ];
@@ -257,7 +269,7 @@ export component SettingsWindow inherits Window {
                         padding-left: 14px;
                         Text {
                         text: root.page == 0 ? @tr("General") : root.page == 1 ? @tr("Playback") : root.page == 2 ? @tr("System") : root.page == 3 ? @tr("Keys")
-                            : root.page == 7 ? @tr("Appearance") : root.page == 5 ? @tr("Plugins") : root.page == 6 ? @tr("Status") : root.shown-plugin.name;
+                            : root.page == 7 ? @tr("Appearance") : root.page == 8 ? @tr("Buttons") : root.page == 5 ? @tr("Plugins") : root.page == 6 ? @tr("Status") : root.shown-plugin.name;
                         color: Theme.foreground;
                         font-size: 19px;
                         font-weight: 600;
@@ -290,6 +302,24 @@ export component SettingsWindow inherits Window {
                                         Image { width: 64px; height: 64px; source: AppIcons.at(parent.number); }
                                         icon-area := TouchArea { clicked => { root.icon-number = parent.number; root.changed-something(); } }
                                     }
+                                }
+                            }
+                        }
+                        Page {
+                            number: 8;
+                            shown: list.page;
+                            VerticalLayout {
+                                padding: 14px;
+                                spacing: 10px;
+                                Hint { text: @tr("The buttons below the picture. Drag the rows to put them in order. What does not fit into a narrow window is left out there."); }
+                                BarList {
+                                    vertical-stretch: 1;
+                                    rows: root.bar-rows;
+                                    show(at, on) => { root.bar-show(at, on); }
+                                    move(at, to) => { root.bar-move(at, to); }
+                                    line(at) => { root.bar-line(at); }
+                                    remove(at) => { root.bar-remove(at); }
+                                    usual => { root.bar-usual(); }
                                 }
                             }
                         }
@@ -360,6 +390,12 @@ export component SettingsWindow inherits Window {
                                     current-index <=> root.subtitles;
                                     selected => { root.changed-something(); }
                                 }
+                                Label { text: @tr("Music equally loud (ReplayGain)"); }
+                                ComboBox {
+                                    model: [@tr("As it is in the file"), @tr("Every song"), @tr("Every album")];
+                                    current-index <=> root.evenly;
+                                    selected => { root.changed-something(); }
+                                }
                                 Rectangle { height: 6px; }
                                 Label { text: @tr("Amplifier (optical cable, HDMI)"); }
                                 CheckBox { text: @tr("Hand over Dolby Digital and DTS as they are"); checked <=> root.passthrough; toggled => { root.changed-something(); } }
@@ -376,6 +412,9 @@ export component SettingsWindow inherits Window {
                                 alignment: start;
                                 CheckBox { text: @tr("One window: another file opens in it"); checked <=> root.one-window; toggled => { root.changed-something(); } }
                                 Hint { text: @tr("Counts from the next start on."); }
+                                CheckBox { text: @tr("Icon beside the clock"); checked <=> root.tray; toggled => { root.changed-something(); } }
+                                CheckBox { text: @tr("Message when a new song begins, or something is ready"); checked <=> root.notify; toggled => { root.changed-something(); } }
+                                Hint { text: @tr("Only when the window is not in front."); }
                                 Rectangle { height: 6px; }
                                 if root.can-integrate: Label { text: @tr("Menu of the desktop and “Open with”"); }
                                 if root.can-integrate: Hint {
@@ -544,6 +583,13 @@ export component SettingsWindow inherits Window {
                                                 Button { text: @tr("Record the screen…"); clicked => { root.open-recorder(); } }
                                             }
                                             if plugin.id == "subtitles" && plugin.own: Hint { text: @tr("In the menu Subtitles, when a video is open."); }
+                                            if plugin.id == "subtitles" && plugin.own: Label { text: @tr("Another website, for the browser"); }
+                                            if plugin.id == "subtitles" && plugin.own: HorizontalLayout {
+                                                spacing: 8px;
+                                                LineEdit { horizontal-stretch: 1; text <=> root.subtitle-site; edited => { root.changed-something(); } }
+                                                Button { text: @tr("As usual"); clicked => { root.usual-site(); } }
+                                            }
+                                            if plugin.id == "subtitles" && plugin.own: Hint { text: @tr("{0} becomes the name of the film. Empty: no button for it in the window that looks for subtitles.", "{}"); }
                                             if plugin.id == "cast" && plugin.own: Hint { text: @tr("In the menu Playback, when a video is open."); }
                                             if plugin.id == "remote" && plugin.own && plugin.on && plugin.problem == "": VerticalLayout {
                                                 spacing: 8px;

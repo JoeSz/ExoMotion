@@ -327,6 +327,7 @@ impl App {
             (look.brightness, look.contrast, look.saturation) =
                 (values.brightness, values.contrast, values.saturation);
             (look.gamma, look.hue, look.sharpness) = (values.gamma, values.hue, values.sharpness);
+            look.noise = values.noise.clamp(0, 100);
             (look.smooth_bands, look.deinterlace) = (values.smooth_bands, values.deinterlace);
         });
     }
@@ -502,6 +503,7 @@ fn values(look: &Look) -> LookValues {
         gamma: look.gamma,
         hue: look.hue,
         sharpness: look.sharpness,
+        noise: look.noise,
         smooth_bands: look.smooth_bands,
         deinterlace: look.deinterlace,
     }

@@ -1427,3 +1427,72 @@ msgstr "Diesen Stream ab jetzt speichern"
 
 msgid "Saving a stream needs ffmpeg: File → Convert videos tells how to get it."
 msgstr "Um einen Stream zu speichern, wird ffmpeg gebraucht: Datei → Videos umwandeln sagt, woher."
+
+msgid "Free space: what follows is at the right"
+msgstr "Freier Platz: Was danach kommt, steht rechts"
+
+msgid "Line"
+msgstr "Linie"
+
+msgid "Up"
+msgstr "Nach oben"
+
+msgid "Down"
+msgstr "Nach unten"
+
+msgid "Line below"
+msgstr "Linie darunter"
+
+msgid "Remove the line"
+msgstr "Linie entfernen"
+
+msgid "Show the window"
+msgstr "Fenster zeigen"
+
+msgid "Surround sound for headphones"
+msgstr "Raumklang für Kopfhörer"
+
+msgid "Surround sound for headphones: on"
+msgstr "Raumklang für Kopfhörer: an"
+
+msgid "Surround sound for headphones: off"
+msgstr "Raumklang für Kopfhörer: aus"
+
+msgid "Less noise"
+msgstr "Weniger Rauschen"
+
+msgid "Buttons"
+msgstr "Knöpfe"
+
+msgid "The buttons below the picture. Drag the rows to put them in order. What does not fit into a narrow window is left out there."
+msgstr "Die Knöpfe unter dem Bild. Ziehen Sie die Zeilen in die gewünschte Reihenfolge. Was in ein schmales Fenster nicht passt, fehlt dort."
+
+msgid "Music equally loud (ReplayGain)"
+msgstr "Musik gleich laut (ReplayGain)"
+
+msgid "As it is in the file"
+msgstr "Wie in der Datei"
+
+msgid "Every song"
+msgstr "Jedes Lied"
+
+msgid "Every album"
+msgstr "Jedes Album"
+
+msgid "Icon beside the clock"
+msgstr "Symbol neben der Uhr"
+
+msgid "Message when a new song begins, or something is ready"
+msgstr "Meldung, wenn ein neues Lied beginnt oder etwas fertig ist"
+
+msgid "Only when the window is not in front."
+msgstr "Nur wenn das Fenster nicht vorne ist."
+
+msgid "Another website, for the browser"
+msgstr "Eine andere Website, im Browser"
+
+msgid "{0} becomes the name of the film. Empty: no button for it in the window that looks for subtitles."
+msgstr "{0} wird zum Namen des Films. Leer: kein Knopf dafür im Fenster für die Untertitelsuche."
+
+msgid "Open {} in the browser"
+msgstr "{} im Browser öffnen"

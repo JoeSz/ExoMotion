@@ -1,0 +1,134 @@
+// The buttons below the picture (src/toolbar.rs): their names, icons and actions, and the list of them in the settings.
+import { Icon, Icons, Theme } from "theme.slint";
+import { Button, CheckBox, ScrollView } from "std-widgets.slint";
+
+export enum Act {
+    toggle, stop, open, back, forward, louder, quieter, mute, faster, slower, normal-speed, only-video, full-screen, leave, quit,
+    next-audio, audio-earlier, audio-later, audio-in-time, add-audio, passthrough, encode,
+    next-subtitle, toggle-subtitles, subtitle-earlier, subtitle-later, subtitle-in-time, add-subtitle,
+    frame-forward, frame-back, next-chapter, previous-chapter, ask-time, information,
+    next-file, previous-file, add-files, open-folder, save-list, clear-list, clear-recent, with-folder, shuffle, repeat, show-list,
+    boss, settings,
+    next-fit, black-bars, zoom-in, zoom-out, zoom-normal, turn-right, turn-left, mirror, flip, swap-eyes, picture, save-picture, show-picture,
+    part, bookmark, private, forget, sound, level, subtitle-look, heard-now, read-now,
+    address, paste-address, save-video, recorder, plugins, stop-plugin, cut, cut-begin, cut-end, convert, cast, find-subtitles, headphones
+}
+
+export struct BarRow { id: string, shown: bool }
+
+export global Bar {
+    public pure function name(id: string) -> string {
+        id == "open" ? @tr("Open…") : id == "address" ? @tr("Open an address…") : id == "back" ? @tr("Back") : id == "play" ? @tr("Play")
+            : id == "forward" ? @tr("Forward") : id == "stop" ? @tr("Stop") : id == "previous" ? @tr("Previous file") : id == "next" ? @tr("Next file")
+            : id == "slower" ? @tr("Slower") : id == "faster" ? @tr("Faster") : id == "shuffle" ? @tr("Shuffle") : id == "repeat" ? @tr("Repeat")
+            : id == "gap" ? @tr("Free space: what follows is at the right") : id == "volume" ? @tr("Volume") : id == "sound" ? @tr("Equalizer and channels…")
+            : id == "next-audio" ? @tr("Next sound track") : id == "next-subtitle" ? @tr("Next subtitles") : id == "find-subtitles" ? @tr("Find subtitles on the internet…")
+            : id == "picture" ? @tr("Brightness and colours…") : id == "save-picture" ? @tr("Save this picture") : id == "cut" ? @tr("Cut…")
+            : id == "convert" ? @tr("Convert videos…") : id == "record" ? @tr("Record the screen…") : id == "cast" ? @tr("Play on another device…")
+            : id == "list" ? @tr("List") : id == "only-video" ? @tr("Only the video") : id == "full" ? @tr("Full screen") : id == "settings" ? @tr("Settings…") : ""
+    }
+    pure function own(picture: image) -> Icon { { image: picture, colored: false } }
+    public pure function icon(id: string) -> Icon {
+        id == "open" ? Icons.open : id == "address" ? root.own(@image-url("icons/address.svg")) : id == "back" ? Icons.back : id == "play" ? Icons.play
+            : id == "forward" ? Icons.forward : id == "stop" ? Icons.stop : id == "previous" ? Icons.previous : id == "next" ? Icons.next
+            : id == "slower" ? root.own(@image-url("icons/slower.svg")) : id == "faster" ? root.own(@image-url("icons/faster.svg")) : id == "shuffle" ? Icons.shuffle : id == "repeat" ? Icons.repeat
+            : id == "volume" ? Icons.volume : id == "sound" ? root.own(@image-url("icons/equalizer.svg")) : id == "next-audio" ? Icons.music : id == "next-subtitle" ? Icons.subtitle
+            : id == "find-subtitles" ? Icons.find : id == "picture" ? Icons.look : id == "save-picture" ? Icons.camera : id == "cut" ? Icons.cut
+            : id == "convert" ? root.own(@image-url("icons/convert.svg")) : id == "record" ? Icons.record : id == "cast" ? root.own(@image-url("icons/cast.svg"))
+            : id == "list" ? Icons.list : id == "only-video" ? Icons.only-video : id == "full" ? Icons.full : Icons.settings
+    }
+    public pure function act(id: string) -> Act {
+        id == "open" ? Act.open : id == "address" ? Act.address : id == "back" ? Act.back : id == "play" ? Act.toggle : id == "forward" ? Act.forward : id == "stop" ? Act.stop
+            : id == "previous" ? Act.previous-file : id == "next" ? Act.next-file : id == "slower" ? Act.slower : id == "faster" ? Act.faster : id == "shuffle" ? Act.shuffle
+            : id == "repeat" ? Act.repeat : id == "volume" ? Act.mute : id == "sound" ? Act.sound : id == "next-audio" ? Act.next-audio : id == "next-subtitle" ? Act.next-subtitle
+            : id == "find-subtitles" ? Act.find-subtitles : id == "picture" ? Act.picture : id == "save-picture" ? Act.save-picture : id == "cut" ? Act.cut : id == "convert" ? Act.convert
+            : id == "record" ? Act.recorder : id == "cast" ? Act.cast : id == "list" ? Act.show-list : id == "only-video" ? Act.only-video : id == "full" ? Act.full-screen : Act.settings
+    }
+    // Only when something is open.
+    public pure function needs-file(id: string) -> bool {
+        id == "back" || id == "forward" || id == "stop" || id == "slower" || id == "faster" || id == "next-audio" || id == "next-subtitle" || id == "find-subtitles"
+            || id == "save-picture" || id == "cut" || id == "cast"
+    }
+}
+
+// All buttons, in their order: they are dragged, or moved with the arrows. (As in ExoImageViewer.)
+export component BarList inherits HorizontalLayout {
+    in property <[BarRow]> rows;
+    callback show(int, bool);
+    callback move(int, int);
+    callback line(int);
+    callback remove(int);
+    callback usual;
+    property <int> current;
+    property <int> dragged: -1;
+    property <length> line-height: 32px;
+    spacing: 8px;
+
+    Rectangle {
+        horizontal-stretch: 1;
+        border-width: 1px;
+        border-color: Theme.border;
+        border-radius: 3px;
+        list := ScrollView {
+            x: 1px;
+            y: 1px;
+            width: parent.width - 2px;
+            height: parent.height - 2px;
+            content-width: self.visible-width;
+            content-height: root.rows.length * root.line-height;
+            for row[number] in root.rows: Rectangle {
+                x: 0;
+                y: number * root.line-height;
+                width: list.visible-width;
+                height: root.line-height;
+                background: number == root.current ? Theme.accent-background.with-alpha(0.25) : area.has-hover ? Theme.foreground.with-alpha(0.08) : transparent;
+                accessible-role: list-item;
+                accessible-label: row.id == "-" ? @tr("Line") : Bar.name(row.id);
+                area := TouchArea {
+                    mouse-cursor: root.dragged >= 0 ? grabbing : grab;
+                    pointer-event(event) => {
+                        if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) { root.current = number; root.dragged = number; }
+                        if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) { root.dragged = -1; }
+                    }
+                    moved => {
+                        // (The row under the mouse stays the same thing for the mouse: only what lies in it changes.)
+                        if (root.dragged >= 0) { root.drag-to(clamp(floor((number * root.line-height + self.mouse-y) / root.line-height), 0, root.rows.length - 1)); }
+                    }
+                }
+                for bar in 3: Rectangle { x: 8px; y: 10px + bar * 5px; width: 14px; height: 2px; border-radius: 1px; background: Theme.foreground.with-alpha(0.4); }
+                if row.id == "-": Rectangle { x: 34px; width: parent.width - 50px; height: 1px; background: Theme.foreground.with-alpha(0.5); }
+                if row.id != "-": HorizontalLayout {
+                    padding-left: 32px;
+                    padding-right: 8px;
+                    spacing: 8px;
+                    CheckBox { width: 26px; accessible-label: Bar.name(row.id); checked: row.shown; toggled => { root.current = number; root.show(number, self.checked); } }
+                    VerticalLayout {
+                        width: 20px;
+                        alignment: center;
+                        if row.id != "gap": Image {
+                            height: 20px;
+                            source: Bar.icon(row.id).image;
+                            colorize: Bar.icon(row.id).colored ? transparent : Theme.foreground;
+                            opacity: row.shown ? 1 : 0.5;
+                        }
+                    }
+                    Text { horizontal-stretch: 1; text: Bar.name(row.id); color: Theme.foreground; opacity: row.shown ? 1 : 0.7; vertical-alignment: center; overflow: elide; }
+                }
+            }
+        }
+    }
+    function drag-to(to: int) {
+        if (to != root.dragged) { root.move(root.dragged, to); root.dragged = to; root.current = to; }
+    }
+    VerticalLayout {
+        alignment: start;
+        spacing: 6px;
+        Button { text: @tr("Up"); enabled: root.current > 0; clicked => { root.move(root.current, root.current - 1); root.current -= 1; } }
+        Button { text: @tr("Down"); enabled: root.current + 1 < root.rows.length; clicked => { root.move(root.current, root.current + 1); root.current += 1; } }
+        Rectangle { height: 6px; }
+        Button { text: @tr("Line below"); clicked => { root.line(root.current); root.current += 1; } }
+        Button { text: @tr("Remove the line"); enabled: root.current < root.rows.length && root.rows[root.current].id == "-"; clicked => { root.remove(root.current); root.current = max(0, root.current - 1); } }
+        Rectangle { height: 6px; }
+        Button { text: @tr("As usual"); clicked => { root.usual(); root.current = 0; } }
+    }
+}

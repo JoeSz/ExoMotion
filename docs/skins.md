@@ -96,6 +96,13 @@ The icons of ExoMotion:
 | `view-media-playlist` | show the list | `view-list-details`, `view-list` |
 | `view-refresh` | look again | |
 | `window-close` | close, take away | `dialog-close` |
+| `color-picker` | brightness and colours | `color-select` |
+| `draw-text` | subtitles | `insert-text` |
+| `edit-find` | look for subtitles | `magnifier` |
+| `media-record` | record the screen | |
+| `screenshot-all-monitors` | save the picture | `applets-screenshooter`, `camera-photo` |
+| `settings` | settings | `settings-configure`, `configure`, `preferences-system` |
+| `transform-crop` | cut | `image-crop` |
 
 The icons of ExoMotion itself have one colour and are always drawn in that of the text. The logo of the program is not replaced.
 

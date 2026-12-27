@@ -6,7 +6,7 @@ import { JumpSlider } from "jump_slider.slint";
 
 export struct LookValues {
     fit: int, eyes: int, swap-eyes: bool, mirror: bool, flip: bool, without-bars: bool, zoomed: bool,
-    brightness: int, contrast: int, saturation: int, gamma: int, hue: int, sharpness: int, smooth-bands: bool, deinterlace: bool
+    brightness: int, contrast: int, saturation: int, gamma: int, hue: int, sharpness: int, noise: int, smooth-bands: bool, deinterlace: bool
 }
 
 export component Row inherits HorizontalLayout {
@@ -54,6 +54,7 @@ export component PicturePanel inherits Rectangle {
         Row { name: @tr("Gamma"); value: root.look.gamma; moved(to) => { root.look.gamma = to; root.look-changed(); } }
         Row { name: @tr("Hue"); value: root.look.hue; moved(to) => { root.look.hue = to; root.look-changed(); } }
         Row { name: @tr("Sharpness"); least: 0; value: root.look.sharpness; moved(to) => { root.look.sharpness = to; root.look-changed(); } }
+        Row { name: @tr("Less noise"); least: 0; value: root.look.noise; moved(to) => { root.look.noise = to; root.look-changed(); } }
         CheckBox { text: @tr("Smooth bands in even colours"); checked: root.look.smooth-bands; toggled => { root.look.smooth-bands = self.checked; root.look-changed(); } }
         CheckBox { text: @tr("Remove the combs of old television recordings"); checked: root.look.deinterlace; toggled => { root.look.deinterlace = self.checked; root.look-changed(); } }
         Text { text: @tr("Remembered for this video only."); color: Theme.foreground.with-alpha(0.65); font-size: 12px; wrap: word-wrap; }

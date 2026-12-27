@@ -17,6 +17,8 @@ mod look;
 mod media_keys;
 mod memory;
 mod mpv;
+mod noise;
+mod notify;
 mod one_instance;
 mod picture;
 mod player;
@@ -34,6 +36,7 @@ mod talk_cutter;
 mod talk_recorder;
 mod talk_remote;
 mod talk_subtitles;
+mod toolbar;
 mod tracks;
 #[cfg(any(windows, test))]
 mod unzip;

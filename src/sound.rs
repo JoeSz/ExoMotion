@@ -18,6 +18,47 @@ pub const PRESETS: [Bands; 5] = [
     [6, 4, 2, 0, -1, -1, 0, 1, 3, 4],
 ];
 
+/// Music as loud as other music, by what its files say about that (ReplayGain).
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Evenly {
+    #[default]
+    No,
+    Songs,
+    /// The songs of an album stay as different as they are meant to be.
+    Albums,
+}
+
+pub const EVENLY: [Evenly; 3] = [Evenly::No, Evenly::Songs, Evenly::Albums];
+
+impl Evenly {
+    /// The options of mpv. (A file that says nothing is made more quiet by about as much as the others usually are.)
+    pub fn options(self) -> [(&'static str, &'static str); 2] {
+        match self {
+            Evenly::No => [("replaygain", "no"), ("replaygain-fallback", "0")],
+            Evenly::Songs => [("replaygain", "track"), ("replaygain-fallback", "-6")],
+            Evenly::Albums => [("replaygain", "album"), ("replaygain-fallback", "-6")],
+        }
+    }
+}
+
+/// Loudspeakers around the head, for two ears: what comes from the side reaches the other ear a little later, more quiet and
+/// duller. So a film with 5.1 or 7.1 has places in the headphones, too. Only usual filters, no measured head.
+pub fn for_headphones() -> String {
+    // The channels that are heard directly; and for each direction: which ones cross over, how much later (at 48 kHz), and how dull.
+    let near = "pan=stereo|c0=0.9*FL+0.64*FC+0.5*LFE+0.9*SL+0.75*BL|c1=0.9*FR+0.64*FC+0.5*LFE+0.9*SR+0.75*BR";
+    let far = |left: &str, right: &str, later: u32, dull: i32, part: f64| {
+        format!("pan=stereo|c0={part}*{right}|c1={part}*{left},adelay={later}S|{later}S,highshelf=f=1500:g={dull}")
+    };
+    format!(
+        "@exo-headphones:lavfi=[aresample=48000,aformat=channel_layouts=7.1,asplit=4[n][f][s][b];[n]{near}[no];[f]{}[fo];[s]{}[so];\
+         [b]{}[bo];[no][fo][so][bo]amix=inputs=4:normalize=0,volume=-4dB,alimiter=limit=0.97:level=0]",
+        far("FL", "FR", 12, -8, 0.55),
+        far("SL", "SR", 31, -14, 0.5),
+        far("BL", "BR", 22, -12, 0.45)
+    )
+}
+
 #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Channels {
@@ -102,6 +143,20 @@ mod tests {
         sound.own_bands = Some([0, 0, 0, 0, 0, -3, 0, 0, 0, 0]);
         let less = "@exo-equalizer:lavfi=[aresample=48000,volume=-0dB,equalizer=f=1000:t=o:w=1:g=-3]";
         assert_eq!(sound.filters(&all, false), less);
+    }
+
+    #[test]
+    fn headphones() {
+        let filter = for_headphones();
+        assert!(
+            filter.starts_with("@exo-headphones:lavfi=[aresample") && filter.ends_with("level=0]"),
+            "{filter}"
+        );
+        assert!(
+            filter.contains("[s]pan=stereo|c0=0.5*SR|c1=0.5*SL,adelay=31S|31S,highshelf=f=1500:g=-14[so]"),
+            "{filter}"
+        );
+        assert_eq!(filter.matches('[').count(), filter.matches(']').count());
     }
 
     #[test]

@@ -248,10 +248,12 @@ impl App {
             Err(end) => {
                 *saving = None;
                 window.set_saving("".into());
-                window.invoke_show_note(match end {
+                let text = match end {
                     Ok(()) => words.invoke_saving_done(),
                     Err(reason) => words.invoke_saving_failed(reason.into()),
-                });
+                };
+                self.notify_ready(window, &text);
+                window.invoke_show_note(text);
             }
         }
     }

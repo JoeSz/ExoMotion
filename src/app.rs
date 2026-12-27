@@ -1,4 +1,5 @@
 //! Connects the window with the player.
+mod bar;
 mod cast;
 mod cutter;
 mod list;
@@ -11,6 +12,7 @@ mod remote;
 mod skins;
 mod subtitle_search;
 mod system;
+mod tray;
 mod watching;
 mod web;
 
@@ -81,6 +83,11 @@ struct App {
     cutter: cutter::Cutter,
     cast: cast::Cast,
     remote: remote::Remote,
+    /// The buttons that are shown now.
+    bar: RefCell<Vec<String>>,
+    tray: RefCell<Option<crate::Tray>>,
+    /// So many files were opened when the last message of the desktop was thought about.
+    told_loads: Cell<usize>,
     subtitle_search: subtitle_search::SubtitleSearch,
     #[cfg(windows)]
     recorder: recorder::Recorder,
@@ -249,6 +256,14 @@ impl App {
             Act::Sound => toggle_panel(&window, 2),
             Act::SubtitleLook => toggle_panel(&window, 3),
             Act::Level => self.toggle_level(&window),
+            Act::Headphones => {
+                let on = !self.settings.borrow().headphones;
+                self.settings.borrow_mut().headphones = on;
+                self.settings.borrow().save();
+                window.set_headphones(on);
+                player.set_headphones(on);
+                window.invoke_show_note(words.invoke_headphones(on));
+            }
             Act::HeardNow => self.mark(&window, true),
             Act::ReadNow => self.mark(&window, false),
             Act::SavePicture => self.save_picture(&window, &player.state(), false),
@@ -352,6 +367,8 @@ impl App {
         self.watch(&window, &state);
         self.fit_sound();
         self.watch_web(&window, &state);
+        self.fit_bar(&window);
+        self.watch_tray(&window, &state);
         let normal = (state.speed - 1.0).abs() < 0.001;
         window.set_speed(if normal { SharedString::new() } else { format!("{}×", state.speed).into() });
         window.set_file_name(if state.file.is_some() { state.title().into() } else { SharedString::new() });
@@ -530,6 +547,9 @@ pub fn run(
         cutter: cutter::Cutter::default(),
         cast: cast::Cast::default(),
         remote: remote::Remote::default(),
+        bar: RefCell::default(),
+        tray: RefCell::default(),
+        told_loads: Cell::new(0),
         subtitle_search: subtitle_search::SubtitleSearch::default(),
         #[cfg(windows)]
         recorder: recorder::Recorder::default(),
@@ -748,6 +768,10 @@ pub fn run(
     app.offer_plugins();
     app.fit_remote();
     app.watch_colours(&window);
+    window.set_headphones(app.settings.borrow().headphones);
+    app.player.set_evenly(app.settings.borrow().evenly);
+    app.fit_bar(&window);
+    app.fit_tray();
     // Once the window has its size.
     let on = app.clone();
     slint::Timer::single_shot(Duration::from_millis(1), move || on.place());
@@ -768,6 +792,7 @@ pub fn run(
     app.end_cutter();
     app.end_cast();
     app.end_remote();
+    drop(app.tray.take());
     app.end_subtitle_search();
     #[cfg(windows)]
     app.end_recorder();

@@ -1,7 +1,9 @@
 // The window. Where nothing is drawn, the picture of mpv is seen (src/picture).
 import { Icons, SkinColors, Theme } from "theme.slint";
 import { Button, LineEdit } from "std-widgets.slint";
-import { Act, Controls } from "controls.slint";
+import { Act, BarRow } from "bar.slint";
+import { Controls } from "controls.slint";
+import { Tray } from "tray.slint";
 import { DevicePanel, SoundPanel, SoundValues, SubtitlePanel, SubtitleValues } from "panels.slint";
 import { Entry, PlaylistBar } from "playlist.slint";
 import { LookValues, PicturePanel } from "picture.slint";
@@ -12,7 +14,7 @@ import { PageEntry } from "page_list.slint";
 import { PluginRow, TextWindow } from "plugins.slint";
 import { FoundSubtitle, SubtitleWindow } from "subtitle_search.slint";
 import { AppIcons, KeyRow, RemotePorts, RemoteWays, SettingsWindow, SkinRow, ToolRow } from "settings.slint";
-export { Act, AppIcons, Icons, ConvertRow, ConvertValues, ConvertWindow, CutPart, Entry, FoundSubtitle, KeyRow, Keys, LookValues, PageEntry, PluginRow, RecorderWindow, RemotePorts, RemoteWays, SettingsWindow, SkinColors, SkinRow, SoundValues, SubtitleValues, SubtitleWindow, TextWindow, Theme, ToolRow, Words }
+export { Act, AppIcons, BarRow, Icons, ConvertRow, ConvertValues, ConvertWindow, CutPart, Entry, FoundSubtitle, KeyRow, Keys, LookValues, PageEntry, PluginRow, RecorderWindow, RemotePorts, RemoteWays, SettingsWindow, SkinColors, SkinRow, SoundValues, SubtitleValues, SubtitleWindow, TextWindow, Theme, ToolRow, Tray, Words }
 
 export struct Info {
     file: string, container: string, video: string, colours: string, decoder: string, sound: string, untouched: bool, lost: string
@@ -86,6 +88,13 @@ export component MainWindow inherits Window {
     in property <bool> on-stream;
     in property <bool> can-record;
     in property <bool> can-cast;
+    // The buttons that fit, and the room for them.
+    in property <[string]> bar;
+    out property <float> bar-room: (root.bare ? min(root.width - (root.list-open ? playlist.width : 0px) - 32px, 820px) : root.width) / 1px - 16;
+    // The keys arrive here: the window is in front.
+    out property <bool> active: keys.has-focus;
+    // The sound of films with 5.1 or 7.1 for headphones.
+    in property <bool> headphones;
     in property <bool> can-find-subtitles;
     in property <[Entry]> devices;
     in property <bool> searching;
@@ -379,6 +388,7 @@ export component MainWindow inherits Window {
                 for entry in root.outputs: MenuItem { title: entry.name; checkable: true; checked: entry.chosen; activated => { root.pick-output(entry.id); } }
             }
             MenuItem { title: @tr("Add a sound file…"); enabled: root.loaded; activated => { root.act(Act.add-audio); } }
+            MenuItem { title: @tr("Surround sound for headphones") + Keys.of("headphones", Keys.version); checkable: true; checked: root.headphones; activated => { root.act(Act.headphones); } }
             MenuSeparator { }
             MenuItem { title: @tr("Louder") + Keys.of("louder", Keys.version); enabled: root.usable; activated => { root.act(Act.louder); } }
             MenuItem { title: @tr("Quieter") + Keys.of("quieter", Keys.version); enabled: root.usable; activated => { root.act(Act.quieter); } }
@@ -838,6 +848,10 @@ export component MainWindow inherits Window {
                 position <=> root.position;
                 volume <=> root.volume;
                 saving: root.saving;
+                bar: root.bar;
+                shuffled: root.shuffled;
+                repeat: root.repeat;
+                cutting: root.cutting;
                 times: (root.part == 0 ? "" : root.part == 1 ? "A…  " : "A-B  ") + root.times;
                 speed: root.speed;
                 act(what) => { root.act(what); keys.focus(); }

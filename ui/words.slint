@@ -98,6 +98,7 @@ export global Words {
     pure public function subtitles-no-network(reason: string) -> string { return @tr("OpenSubtitles.com cannot be reached: {}", reason); }
     pure public function subtitles-failed(reason: string) -> string { return @tr("That did not work: {}", reason); }
     pure public function subtitles-not-written(reason: string) -> string { return @tr("The file cannot be written: {}", reason); }
+    pure public function headphones(on: bool) -> string { return on ? @tr("Surround sound for headphones: on") : @tr("Surround sound for headphones: off"); }
     pure public function only-files() -> string { return @tr("Only files of this computer can be played on another device."); }
     pure public function cast-converts() -> string { return @tr("The device does not know this format: it is converted while it plays."); }
     // Comes into the name of the new file: "film (cut).mkv"
@@ -203,6 +204,7 @@ export global Words {
             : id == "save-list" ? @tr("Save the list…")
             : id == "add-subtitle" ? @tr("Add a subtitle file…")
             : id == "find-subtitles" ? @tr("Find subtitles on the internet…")
+            : id == "headphones" ? @tr("Surround sound for headphones")
             : id == "add-audio" ? @tr("Add a sound file…")
             : id == "settings" ? @tr("Settings…")
             : id == "plugins" ? @tr("Manage plugins…")

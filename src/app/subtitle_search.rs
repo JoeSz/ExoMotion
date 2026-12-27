@@ -77,6 +77,25 @@ pub fn codes(text: &str) -> Vec<String> {
     all
 }
 
+/// "https://www.a.eu/x?s={}" → a.eu, and the address with these words. `None`: that is no address of a website.
+pub fn site(pattern: &str, words: &str) -> Option<(String, String)> {
+    let rest = pattern.strip_prefix("https://").or_else(|| pattern.strip_prefix("http://"))?;
+    let host = rest.split(['/', '?', '#']).next()?.trim_start_matches("www.");
+    if !host.contains('.')
+        || pattern.contains(|letter: char| letter.is_whitespace() || letter.is_control() || letter == '"')
+    {
+        return None;
+    }
+    let mut safe = String::new();
+    for byte in words.trim().bytes() {
+        match byte {
+            b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'-' | b'_' | b'.' => safe.push(byte as char),
+            _ => safe += &format!("%{byte:02X}"),
+        }
+    }
+    Some((host.into(), pattern.replace("{}", &safe)))
+}
+
 /// The service counts anew at midnight (UTC).
 fn hours_left() -> i32 {
     let now = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |now| now.as_secs());
@@ -115,6 +134,8 @@ impl App {
         super::skins::dress(window);
         window
             .set_app_icon(window.global::<AppIcons>().invoke_at(self.settings.borrow().icon_number() as i32));
+        let place = site(&self.settings.borrow().subtitle_site, "");
+        window.set_site(place.map(|(name, _)| name).unwrap_or_default().into());
         let other = *search.film.borrow() != file;
         if other {
             let of_file = words_of(&crate::player::name(&file));
@@ -153,7 +174,14 @@ impl App {
                 app.take_subtitles(&window, number);
             }
         });
-        window.on_open_service(|| super::plugins::open_folder(Path::new(SERVICE)));
+        window.on_open_service(|| super::plugins::open_address(SERVICE));
+        let (app, weak) = (self.clone(), window.as_weak());
+        window.on_open_site(move || {
+            let Some(window) = weak.upgrade() else { return };
+            if let Some((_, address)) = site(&app.settings.borrow().subtitle_site, &window.get_words()) {
+                super::plugins::open_address(&address);
+            }
+        });
         let weak = window.as_weak();
         window.on_done(move || {
             if let Some(window) = weak.upgrade() {
@@ -295,6 +323,29 @@ mod tests {
             ("1080p.mkv", "1080p"),
         ] {
             assert_eq!(words_of(name), words, "{name}");
+        }
+    }
+
+    #[test]
+    fn another_website() {
+        let usual = site(crate::settings::SUBTITLE_SITE, "Őszi film & 1").unwrap();
+        assert_eq!(
+            usual,
+            (
+                "feliratok.eu".into(),
+                "https://feliratok.eu/index.php?search=%C5%90szi%20film%20%26%201".into()
+            )
+        );
+        assert_eq!(site("http://www.a.org/", "x").unwrap().1, "http://www.a.org/");
+        for bad in [
+            "",
+            "feliratok.eu",
+            "file:///etc/passwd",
+            "https://",
+            "https://a.eu/ --x",
+            "https://a.eu/\"&calc",
+        ] {
+            assert_eq!(site(bad, "x"), None, "{bad}");
         }
     }
 

@@ -1,7 +1,8 @@
 //! The settings window, and making the settings count.
 use super::App;
 use crate::keys::{shown, Keys, COMMANDS};
-use crate::settings::{Settings, ICONS, LANGUAGES};
+use crate::settings::{Settings, ICONS, LANGUAGES, SUBTITLE_SITE};
+use crate::sound::EVENLY;
 use crate::{AppIcons, KeyRow, MainWindow, SettingsWindow, Words};
 use slint::{ComponentHandle, ModelRc, VecModel};
 use std::rc::Rc;
@@ -69,11 +70,16 @@ impl App {
         window.set_passthrough(settings.passthrough);
         window.set_encode(settings.encode);
         window.set_one_window(settings.one_window);
+        window.set_tray(settings.tray);
+        window.set_notify(settings.notify);
+        window.set_evenly(EVENLY.iter().position(|one| *one == settings.evenly).unwrap_or(0) as i32);
+        window.set_subtitle_site(settings.subtitle_site.as_str().into());
         window.set_go_on(settings.go_on as i32);
         drop(settings);
         self.show_integration(window);
         self.fill_keys(window);
         self.fill_skins(window);
+        self.fill_bar(window);
     }
 
     fn fill_keys(&self, window: &SettingsWindow) {
@@ -93,6 +99,14 @@ impl App {
         self.connect_status(window);
         self.connect_plugins(window);
         self.connect_skins(window);
+        self.connect_bar(window);
+        let (app, weak) = (self.clone(), window.as_weak());
+        window.on_usual_site(move || {
+            if let Some(window) = weak.upgrade() {
+                window.set_subtitle_site(SUBTITLE_SITE.into());
+                app.take_settings(&window);
+            }
+        });
         let (app, weak) = (self.clone(), window.as_weak());
         window.on_changed_something(move || {
             if let Some(window) = weak.upgrade() {
@@ -145,7 +159,7 @@ impl App {
     }
 
     /// Something was changed in the window: it counts at once.
-    fn take_settings(&self, window: &SettingsWindow) {
+    fn take_settings(self: &Rc<App>, window: &SettingsWindow) {
         let Some(main) = self.window.upgrade() else { return };
         let before = self.settings.borrow().clone();
         let mut new = before.clone();
@@ -160,6 +174,9 @@ impl App {
         new.passthrough = window.get_passthrough();
         new.encode = window.get_encode();
         new.one_window = window.get_one_window();
+        (new.tray, new.notify) = (window.get_tray(), window.get_notify());
+        new.evenly = EVENLY.get(window.get_evenly() as usize).copied().unwrap_or_default();
+        new.subtitle_site = window.get_subtitle_site().trim().into();
         new.go_on = window.get_go_on().into();
         self.settings.replace(new.clone());
         new.save();
@@ -168,6 +185,12 @@ impl App {
         main.set_encode(new.encode);
         if new.passthrough != before.passthrough {
             self.player.set_passthrough(new.passthrough);
+        }
+        if new.evenly != before.evenly {
+            self.player.set_evenly(new.evenly);
+        }
+        if (new.tray, &new.icon) != (before.tray, &before.icon) {
+            self.fit_tray();
         }
         if new.encode != before.encode {
             self.player.set_encode(new.encode);

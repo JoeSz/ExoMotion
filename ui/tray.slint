@@ -1,0 +1,26 @@
+// The icon beside the clock (src/app/tray.rs).
+export component Tray inherits SystemTrayIcon {
+    in property <image> picture;
+    in property <string> now;
+    in property <bool> playing;
+    in property <bool> loaded;
+    in property <bool> can-next;
+    in property <bool> can-previous;
+    callback toggle;
+    callback next;
+    callback previous;
+    callback come;
+    callback quit;
+    icon: root.picture;
+    title: "ExoMotion";
+    tooltip: root.now == "" ? "ExoMotion" : root.now + " – ExoMotion";
+    clicked => { root.come(); }
+    Menu {
+        MenuItem { title: root.playing ? @tr("Pause") : @tr("Play"); activated => { root.toggle(); } }
+        MenuItem { title: @tr("Next file"); enabled: root.can-next; activated => { root.next(); } }
+        MenuItem { title: @tr("Previous file"); enabled: root.can-previous; activated => { root.previous(); } }
+        MenuSeparator { }
+        MenuItem { title: @tr("Show the window"); activated => { root.come(); } }
+        MenuItem { title: @tr("Quit"); activated => { root.quit(); } }
+    }
+}
