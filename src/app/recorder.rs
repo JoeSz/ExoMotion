@@ -1,34 +1,77 @@
-//! The window of the recorder and the recording. (Until now only for Windows.)
+//! The window of the recorder. The work is done by its plugin (plugins/recorder), a program of its own. (Until now only for Windows.)
 use super::App;
+use crate::hotkey::HotKey;
 use crate::load_mpv;
 use crate::player::clock;
-use crate::recorder::hotkey::HotKey;
-use crate::recorder::plan::{Coder, Source, Way, Wishes};
-use crate::recorder::sound::{microphones, From};
-use crate::recorder::{ffmpeg, find_way, sources, Recording};
+use crate::plugins::{Worker, RECORDER};
+use crate::talk_recorder::{Answer, Heard, Microphone, Order, Sound, Source, Start};
 use crate::{AppIcons, RecorderWindow, Words};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::atomic::AtomicBool;
 use std::sync::mpsc::{channel, Receiver};
+use std::time::{Duration, Instant};
 
+/// In the order of the window, in seconds.
+const COUNTDOWNS: [i32; 4] = [0, 3, 5, 10];
 /// Starts and stops from everywhere.
 const HOT_KEY: &str = "Ctrl+Shift+F9";
+
+/// "A part of the screen" before one was chosen.
+const NO_AREA: Source = Source::Area { handle: 0, x: 0, y: 0, width: 0, height: 0 };
+
+/// One recording, as far as its plugin has told.
+#[derive(Default)]
+struct Now {
+    seconds: f64,
+    bytes: u64,
+    lost: u64,
+    silent: Vec<String>,
+    stopping: bool,
+    paused: bool,
+}
 
 #[derive(Default)]
 pub struct Recorder {
     window: RefCell<Option<RecorderWindow>>,
+    /// The plugin, once it was needed.
+    worker: RefCell<Option<Worker<Answer>>>,
     found: RefCell<Vec<Source>>,
-    microphones: RefCell<Vec<(String, String)>>,
+    names: RefCell<Vec<String>>,
+    microphones: RefCell<Vec<Microphone>>,
     /// The best way on this computer; it is looked for once.
-    way: RefCell<Option<(Way, Coder)>>,
-    looking: RefCell<Option<Receiver<Option<(Way, Coder)>>>>,
+    way: RefCell<Option<(String, String)>>,
+    looking: Cell<bool>,
     loading: RefCell<Option<Receiver<Result<(), String>>>>,
-    now: RefCell<Option<Recording>>,
+    now: RefCell<Option<Now>>,
+    /// Then it begins.
+    begins: Cell<Option<Instant>>,
+    /// The user is choosing a part of the screen.
+    choosing: Cell<bool>,
+    /// How high the window should be for what it shows; it follows when this changes.
+    height: Cell<f32>,
     last: RefCell<Option<PathBuf>>,
     hot_key: RefCell<Option<(HotKey, Receiver<()>)>>,
+}
+
+/// ffmpeg: loaded by the button, beside this program, or that of the system.
+fn ffmpeg() -> Option<PathBuf> {
+    let loaded = load_mpv::ffmpeg_folder().map(|folder| folder.join("ffmpeg.exe"));
+    loaded.filter(|place| place.is_file()).or_else(|| crate::web::find("ffmpeg"))
+}
+
+/// "2026-12-26 19.45.10": the name of a recording.
+fn name_of_now() -> String {
+    // SAFETY: a plain call that fills the numbers.
+    let now = unsafe {
+        let mut now = std::mem::zeroed();
+        windows_sys::Win32::System::SystemInformation::GetLocalTime(&mut now);
+        now
+    };
+    let (day, time) = ((now.wYear, now.wMonth, now.wDay), (now.wHour, now.wMinute, now.wSecond));
+    format!("{}-{:02}-{:02} {:02}.{:02}.{:02}", day.0, day.1, day.2, time.0, time.1, time.2)
 }
 
 fn folder() -> PathBuf {
@@ -42,8 +85,25 @@ fn list(names: impl IntoIterator<Item = String>) -> ModelRc<SharedString> {
 }
 
 impl App {
-    /// The key for everywhere, from the start of the program on.
+    /// Tells the plugin something; it is started with the first word.
+    fn tell_recorder(&self, order: &Order) -> Result<(), String> {
+        let mut worker = self.recorder.worker.borrow_mut();
+        if worker.is_none() {
+            let plugin = self.plugin(RECORDER).ok_or("plugins/recorder")?;
+            *worker = Some(Worker::start(&plugin.path()?)?);
+        }
+        let good = worker.as_mut().is_some_and(|worker| worker.say(order));
+        good.then_some(()).ok_or_else(|| "the plugin has ended".into())
+    }
+
+    /// The key for everywhere, as long as the plugin is switched on.
     pub fn start_hot_key(&self) {
+        if self.plugin(RECORDER).is_none() {
+            return drop(self.recorder.hot_key.take());
+        }
+        if self.recorder.hot_key.borrow().is_some() {
+            return;
+        }
         let (send, pressed) = channel();
         match HotKey::start(HOT_KEY, send) {
             Some(key) => drop(self.recorder.hot_key.replace(Some((key, pressed)))),
@@ -65,6 +125,11 @@ impl App {
             window.set_with_computer(recorder.computer);
             window.set_with_microphone(recorder.microphone);
             window.set_pointer(recorder.pointer);
+            window.set_only_program(recorder.only_program);
+            window.set_clicks(recorder.clicks);
+            window.set_mp4(recorder.mp4);
+            let countdown = COUNTDOWNS.iter().position(|seconds| *seconds == recorder.countdown);
+            window.set_countdown(countdown.unwrap_or(0) as i32);
             window.set_quality(recorder.quality);
             window.set_fps(i32::from(recorder.fps > 30));
             if self.recorder.hot_key.borrow().is_some() {
@@ -74,7 +139,6 @@ impl App {
             self.recorder.window.replace(Some(window));
         }
         self.look_for_sources();
-        self.prepare_recorder();
         if let Some(window) = &*self.recorder.window.borrow() {
             let _ = window.show();
             crate::picture::hide_from_recordings(window.window());
@@ -86,6 +150,10 @@ impl App {
         window.on_record(move || app.start_recording());
         let app = self.clone();
         window.on_stop(move || app.stop_recording());
+        let app = self.clone();
+        window.on_pause(move || app.pause_recording());
+        let app = self.clone();
+        window.on_source_chosen(move || app.source_chosen(true));
         let app = self.clone();
         window.on_look_again(move || app.look_for_sources());
         let app = self.clone();
@@ -121,40 +189,31 @@ impl App {
         });
     }
 
+    /// The answers come later, see `hear_recorder`.
     fn look_for_sources(&self) {
-        let borrowed = self.recorder.window.borrow();
-        let (Some(window), Some(main)) = (&*borrowed, self.window.upgrade()) else { return };
-        let (words, screens, windows) = (main.global::<Words>(), sources::screens(), sources::windows());
-        let mut names = Vec::new();
-        for (number, screen) in screens.iter().enumerate() {
-            names.push(words.invoke_screen(number as i32 + 1, screen.name.as_str().into()).to_string());
+        self.recorder.found.borrow_mut().clear();
+        self.recorder.names.borrow_mut().clear();
+        self.recorder.microphones.borrow_mut().clear();
+        let told = self
+            .tell_recorder(&Order::Sources { without: std::process::id() })
+            .and_then(|()| self.tell_recorder(&Order::Microphones));
+        if let (Err(reason), Some(window), Some(main)) =
+            (told, &*self.recorder.window.borrow(), self.window.upgrade())
+        {
+            window.set_message(main.global::<Words>().invoke_not_recorded(reason.into()));
         }
-        names.extend(windows.iter().map(|window| window.name.clone()));
-        self.recorder.found.replace(screens.into_iter().chain(windows).map(|found| found.source).collect());
-        window.set_sources(list(names));
-        window.set_source(0);
-        let all = microphones();
-        let wanted = self.settings.borrow().recorder.microphone_id.clone();
-        let place = all.iter().position(|(id, _)| *id == wanted).unwrap_or(0);
-        window.set_microphones(list(all.iter().map(|(_, name)| name.clone())));
-        window.set_microphone(place as i32);
-        self.recorder.microphones.replace(all);
     }
 
-    /// Is ffmpeg there, and which way is the best one? Some seconds, beside.
+    /// Is ffmpeg there, and which way is the best one? Some seconds.
     fn prepare_recorder(&self) {
         let recorder = &self.recorder;
-        if recorder.way.borrow().is_some()
-            || recorder.looking.borrow().is_some()
-            || recorder.loading.borrow().is_some()
-        {
+        if recorder.way.borrow().is_some() || recorder.looking.get() || recorder.loading.borrow().is_some() {
             return;
         }
         let source = recorder.found.borrow().first().cloned();
         if let (Some(ffmpeg), Some(source)) = (ffmpeg(), source) {
-            let (send, looking) = channel();
-            std::thread::spawn(move || send.send(find_way(&ffmpeg, &source)));
-            recorder.looking.replace(Some(looking));
+            let order = Order::FindWay { ffmpeg: ffmpeg.to_string_lossy().into(), source };
+            recorder.looking.set(self.tell_recorder(&order).is_ok());
         }
     }
 
@@ -178,13 +237,71 @@ impl App {
         self.recorder.loading.replace(Some(loading));
     }
 
+    /// Which source is chosen now: what the window offers for it. `by_hand`: the user has just chosen it.
+    fn source_chosen(&self, by_hand: bool) {
+        let borrowed = self.recorder.window.borrow();
+        let Some(window) = &*borrowed else { return };
+        let chosen = self.recorder.found.borrow().get(window.get_source().max(0) as usize).cloned();
+        window.set_is_window(matches!(chosen, Some(Source::Window { .. })));
+        if by_hand && matches!(chosen, Some(Source::Area { .. })) {
+            // The window of the recorder would lie in the way.
+            let _ = window.hide();
+            self.recorder.choosing.set(self.tell_recorder(&Order::SelectArea).is_ok());
+        }
+    }
+
+    /// The part of the screen that was chosen; `None`: none.
+    fn area_chosen(&self, window: &RecorderWindow, words: &Words, area: Option<Source>) {
+        self.recorder.choosing.set(false);
+        let is_area = |source: &Source| matches!(source, Source::Area { .. });
+        let place = self.recorder.found.borrow().iter().position(is_area);
+        let before = place.map(|place| self.recorder.found.borrow()[place].clone());
+        if let (Some(place), Some(Source::Area { width, height, .. })) = (place, &area) {
+            let name = words.invoke_area_of(format!("{width} × {height}").into());
+            self.recorder.names.borrow_mut()[place] = name.into();
+            self.recorder.found.borrow_mut().splice(place..=place, area);
+            window.set_sources(list(self.recorder.names.borrow().clone()));
+            window.set_source(place as i32);
+        } else if before.is_none_or(|before| before == NO_AREA) {
+            window.set_source(0);
+        }
+        self.source_chosen(false);
+        let _ = window.show();
+        crate::picture::hide_from_recordings(window.window());
+    }
+
+    fn pause_recording(&self) {
+        let mut now = self.recorder.now.borrow_mut();
+        if let Some(now) = now.as_mut().filter(|now| !now.stopping) {
+            let _ = self.tell_recorder(if now.paused { &Order::GoOn } else { &Order::Pause });
+        }
+    }
+
+    /// The button, or the key: with a countdown it begins a little later.
     fn start_recording(&self) {
         let recorder = &self.recorder;
         let borrowed = recorder.window.borrow();
+        let Some(window) = &*borrowed else { return };
+        let chosen = recorder.found.borrow().get(window.get_source().max(0) as usize).cloned();
+        if chosen.is_none() || recorder.way.borrow().is_none() || recorder.now.borrow().is_some() {
+            return;
+        }
+        if chosen == Some(NO_AREA) {
+            drop(borrowed);
+            return self.source_chosen(true);
+        }
+        let seconds = COUNTDOWNS.get(window.get_countdown().max(0) as usize).copied().unwrap_or(0);
+        recorder.begins.set(Some(Instant::now() + Duration::from_secs(seconds as u64)));
+        window.set_message("".into());
+    }
+
+    fn begin_recording(&self) {
+        let recorder = &self.recorder;
+        let borrowed = recorder.window.borrow();
         let (Some(window), Some(main)) = (&*borrowed, self.window.upgrade()) else { return };
-        let (words, way) = (main.global::<Words>(), *recorder.way.borrow());
+        let (words, way) = (main.global::<Words>(), recorder.way.borrow().clone());
         let source = recorder.found.borrow().get(window.get_source().max(0) as usize).cloned();
-        let (Some(ffmpeg), Some(way), Some(source)) = (ffmpeg(), way, source) else { return };
+        let (Some(ffmpeg), Some((way, coder)), Some(source)) = (ffmpeg(), way, source) else { return };
         if recorder.now.borrow().is_some() {
             return;
         }
@@ -192,45 +309,152 @@ impl App {
         let wanted = &mut settings.recorder;
         (wanted.computer, wanted.microphone) = (window.get_with_computer(), window.get_with_microphone());
         (wanted.pointer, wanted.quality) = (window.get_pointer(), window.get_quality());
+        (wanted.clicks, wanted.mp4) = (window.get_clicks(), window.get_mp4());
+        wanted.only_program = window.get_only_program();
+        wanted.countdown = COUNTDOWNS.get(window.get_countdown().max(0) as usize).copied().unwrap_or(0);
         wanted.fps = if window.get_fps() > 0 { 60 } else { 30 };
         let microphone = recorder.microphones.borrow().get(window.get_microphone().max(0) as usize).cloned();
-        wanted.microphone_id = microphone.map(|(id, _)| id).unwrap_or_default();
+        wanted.microphone_id = microphone.map(|microphone| microphone.id).unwrap_or_default();
         let wanted = wanted.clone();
         settings.save();
         drop(settings);
+        let folder = folder();
+        let target = folder.join(format!("{}.mkv", name_of_now()));
         let mut sounds = Vec::new();
         if wanted.computer {
-            sounds.push((words.invoke_track_computer().to_string(), From::Computer));
+            sounds.push(match source {
+                Source::Window { process, .. } if wanted.only_program => {
+                    Sound { name: words.invoke_track_program().into(), from: Heard::Program { process } }
+                }
+                _ => Sound { name: words.invoke_track_computer().into(), from: Heard::Computer },
+            });
         }
         if wanted.microphone {
-            let id = Some(wanted.microphone_id.clone()).filter(|id| !id.is_empty());
-            sounds.push((words.invoke_track_microphone().to_string(), From::Microphone(id)));
+            let from = Heard::Microphone { id: wanted.microphone_id };
+            sounds.push(Sound { name: words.invoke_track_microphone().into(), from });
         }
-        let folder = folder();
-        let target = folder.join(format!("{}.mkv", crate::recorder::name_of_now()));
-        let wishes = Wishes {
+        let order = Order::Start(Start {
+            ffmpeg: ffmpeg.to_string_lossy().into(),
+            way,
+            coder,
             source,
+            sounds,
             pointer: wanted.pointer,
+            clicks: wanted.clicks,
             fps: wanted.fps,
             quality: wanted.quality,
-            tracks: Vec::new(),
-            target,
-        };
-        let started = std::fs::create_dir_all(&folder)
-            .map_err(|err| err.to_string())
-            .and_then(|()| Recording::start(&ffmpeg, way, wishes, sounds));
-        match started {
-            Ok(recording) => {
+            mp4: wanted.mp4,
+            path: target.to_string_lossy().into(),
+        });
+        let started = std::fs::create_dir_all(&folder).map_err(|err| err.to_string());
+        match started.and_then(|()| self.tell_recorder(&order)) {
+            Ok(()) => {
                 window.set_message("".into());
-                recorder.now.replace(Some(recording));
+                recorder.last.replace(Some(target));
+                recorder.now.replace(Some(Now::default()));
             }
             Err(err) => window.set_message(words.invoke_not_recorded(err.into())),
         }
     }
 
     fn stop_recording(&self) {
-        if let Some(recording) = &mut *self.recorder.now.borrow_mut() {
-            recording.stop();
+        // (Still counting: then it does not begin at all.)
+        self.recorder.begins.set(None);
+        if let Some(now) = &mut *self.recorder.now.borrow_mut() {
+            now.stopping = self.tell_recorder(&Order::Stop).is_ok();
+        }
+    }
+
+    /// What the plugin has said meanwhile.
+    fn hear_recorder(&self, window: &RecorderWindow, words: &Words) {
+        let recorder = &self.recorder;
+        loop {
+            let heard = match &*recorder.worker.borrow() {
+                Some(worker) => worker.hear(),
+                None => return,
+            };
+            let answer = match heard {
+                Ok(Some(answer)) => answer,
+                Ok(None) => return,
+                Err(()) => {
+                    // It has ended by itself. (What it has written can be played.)
+                    recorder.worker.replace(None);
+                    recorder.looking.set(false);
+                    if recorder.now.take().is_some() {
+                        window.set_message(words.invoke_not_recorded("the plugin has ended".into()));
+                    }
+                    return;
+                }
+            };
+            match answer {
+                Answer::Sources { sources } => {
+                    let (mut found, mut names, mut screens) = (Vec::new(), Vec::new(), 0);
+                    for listed in sources {
+                        let is_screen = matches!(listed.source, Source::Screen { .. });
+                        screens += i32::from(is_screen);
+                        names.push(if is_screen {
+                            words.invoke_screen(screens, listed.name.into()).into()
+                        } else {
+                            listed.name
+                        });
+                        found.push(listed.source);
+                    }
+                    // (The screens come first.) Then a part of one.
+                    found.insert(screens as usize, NO_AREA);
+                    names.insert(screens as usize, words.invoke_area().into());
+                    window.set_sources(list(names.clone()));
+                    window.set_source(0);
+                    recorder.found.replace(found);
+                    recorder.names.replace(names);
+                    self.source_chosen(false);
+                    self.prepare_recorder();
+                }
+                Answer::Microphones { microphones } => {
+                    let wanted = self.settings.borrow().recorder.microphone_id.clone();
+                    let place = microphones.iter().position(|microphone| microphone.id == wanted);
+                    window.set_microphones(list(microphones.iter().map(|one| one.name.clone())));
+                    window.set_microphone(place.unwrap_or(0) as i32);
+                    recorder.microphones.replace(microphones);
+                }
+                Answer::Way { way, coder } => {
+                    recorder.looking.set(false);
+                    window.set_way(format!("{}, {}", name_of_way(&way), name_of_coder(&coder)).into());
+                    recorder.way.replace(Some((way, coder)));
+                }
+                Answer::NoWay => {
+                    recorder.looking.set(false);
+                    window.set_message(words.invoke_no_way());
+                }
+                Answer::Area { source } => self.area_chosen(window, words, Some(source)),
+                Answer::NoArea => self.area_chosen(window, words, None),
+                Answer::Progress { seconds, bytes, lost } => {
+                    if let Some(now) = &mut *recorder.now.borrow_mut() {
+                        (now.seconds, now.bytes, now.lost) = (seconds, bytes, lost);
+                    }
+                }
+                Answer::Paused | Answer::GoesOn => {
+                    if let Some(now) = &mut *recorder.now.borrow_mut() {
+                        now.paused = answer == Answer::Paused;
+                    }
+                }
+                Answer::Silent { text } => {
+                    if let Some(now) = &mut *recorder.now.borrow_mut() {
+                        now.silent.push(text);
+                        window.set_message(words.invoke_silent(now.silent.join("; ").into()));
+                    }
+                }
+                Answer::Recorded { path } => {
+                    recorder.now.replace(None);
+                    window.set_message(words.invoke_recorded(path.clone().into()));
+                    // (It may have become a .mp4.)
+                    recorder.last.replace(Some(path.into()));
+                    window.set_has_last(true);
+                }
+                Answer::Failed { reason } => {
+                    recorder.now.replace(None);
+                    window.set_message(words.invoke_not_recorded(reason.into()));
+                }
+            }
         }
     }
 
@@ -245,16 +469,7 @@ impl App {
         let borrowed = recorder.window.borrow();
         let (Some(window), Some(main)) = (&*borrowed, self.window.upgrade()) else { return };
         let words = main.global::<Words>();
-        let found = recorder.looking.borrow().as_ref().and_then(|looking| looking.try_recv().ok());
-        if let Some(found) = found {
-            recorder.looking.replace(None);
-            if let Some((way, coder)) = found {
-                window.set_way(format!("{}, {}", name_of_way(way), name_of_coder(coder)).into());
-            } else {
-                window.set_message(words.invoke_no_way());
-            }
-            recorder.way.replace(found);
-        }
+        self.hear_recorder(window, &words);
         let loaded = recorder.loading.borrow().as_ref().and_then(|loading| loading.try_recv().ok());
         if let Some(loaded) = loaded {
             recorder.loading.replace(None);
@@ -263,44 +478,53 @@ impl App {
                 Err(reason) => window.set_message(words.invoke_ffmpeg_failed(reason.into())),
             }
         }
+        let waits = recorder.looking.get() || recorder.found.borrow().is_empty();
         let mut state = match (recorder.loading.borrow().is_some(), recorder.way.borrow().is_some()) {
             (true, _) => 5,
             (false, true) => 0,
-            (false, false) if recorder.looking.borrow().is_some() => 1,
+            (false, false) if waits => 1,
             (false, false) => 4,
         };
-        let mut now = recorder.now.borrow_mut();
-        if let Some(recording) = &mut *now {
-            recording.watch();
-            let progress = recording.progress();
-            window.set_time(clock(progress.seconds).into());
-            let mut size = format!("{:.1} MB", progress.bytes as f64 / 1e6);
-            if progress.dropped > 0 {
-                size = format!("{size}, {}", words.invoke_dropped(progress.dropped as i32));
+        if let Some(now) = &*recorder.now.borrow() {
+            window.set_time(clock(now.seconds).into());
+            let mut size = format!("{:.1} MB", now.bytes as f64 / 1e6);
+            if now.lost > 0 {
+                size = format!("{size}, {}", words.invoke_dropped(now.lost as i32));
             }
             window.set_size(size.into());
-            state = if recording.is_stopping() { 3 } else { 2 };
-            if !progress.silent.is_empty() {
-                window.set_message(words.invoke_silent(progress.silent.join("; ").into()));
-            }
-            if let Some(ended) = progress.ended {
-                let target = recording.target.clone();
-                *now = None;
-                state = 0;
-                match ended {
-                    Ok(()) => window.set_message(words.invoke_recorded(target.display().to_string().into())),
-                    Err(reason) => window.set_message(words.invoke_not_recorded(reason.into())),
-                }
-                window.set_has_last(target.is_file());
-                recorder.last.replace(Some(target));
+            state = if now.stopping {
+                3
+            } else if now.paused {
+                7
+            } else {
+                2
+            };
+        }
+        if let Some(begins) = recorder.begins.get() {
+            let left = begins.saturating_duration_since(Instant::now());
+            state = 6;
+            window.set_time((left.as_secs_f32().ceil() as i32).to_string().into());
+            if left.is_zero() {
+                recorder.begins.set(None);
+                self.begin_recording();
+                state = 2;
             }
         }
         window.set_state(state);
+        // While it records there is less to show. (Else the user may make it as large as they like.)
+        let height = window.get_wanted_height();
+        if recorder.height.replace(height) != height {
+            let size = window.window().size().to_logical(window.window().scale_factor());
+            window.window().set_size(slint::LogicalSize::new(size.width, height));
+        }
     }
 
     fn hot_key_pressed(self: &Rc<App>) {
-        if self.recorder.now.borrow().is_some() {
+        if self.recorder.now.borrow().is_some() || self.recorder.begins.get().is_some() {
             return self.stop_recording();
+        }
+        if self.recorder.choosing.get() {
+            return;
         }
         if self.recorder.window.borrow().is_none() {
             self.show_recorder();
@@ -310,25 +534,28 @@ impl App {
         }
     }
 
-    /// The program ends: the file is finished first.
-    pub fn end_recording(&self) {
-        drop(self.recorder.now.take());
+    /// The program ends. A recording is finished by the plugin, which goes on alone until then.
+    pub fn end_recorder(&self) {
+        drop(self.recorder.worker.take());
+        drop(self.recorder.hot_key.take());
     }
 }
 
-fn name_of_way(way: Way) -> &'static str {
+fn name_of_way(way: &str) -> &str {
     match way {
-        Way::Capture => "Windows.Graphics.Capture",
-        Way::Gdi => "GDI",
+        "capture" => "Windows.Graphics.Capture",
+        "gdi" => "GDI",
+        other => other,
     }
 }
 
-fn name_of_coder(coder: Coder) -> &'static str {
+fn name_of_coder(coder: &str) -> &str {
     match coder {
-        Coder::NvencOnCard | Coder::Nvenc => "H.264 (NVIDIA)",
-        Coder::AmfOnCard | Coder::Amf => "H.264 (AMD)",
-        Coder::Qsv => "H.264 (Intel)",
-        Coder::MediaFoundation => "H.264 (Media Foundation)",
-        Coder::X264 => "H.264 (x264)",
+        "nvenc-on-card" | "nvenc" => "H.264 (NVIDIA)",
+        "amf-on-card" | "amf" => "H.264 (AMD)",
+        "qsv" => "H.264 (Intel)",
+        "media-foundation" => "H.264 (Media Foundation)",
+        "x264" => "H.264 (x264)",
+        other => other,
     }
 }

@@ -6,8 +6,10 @@ import { Entry, PlaylistBar } from "playlist.slint";
 import { LookValues, PicturePanel } from "picture.slint";
 import { Keys, Words } from "words.slint";
 import { RecorderWindow } from "recorder.slint";
+import { PageEntry } from "page_list.slint";
+import { PluginRow, TextWindow } from "plugins.slint";
 import { AppIcons, KeyRow, SettingsWindow, ToolRow } from "settings.slint";
-export { Act, AppIcons, Entry, KeyRow, Keys, LookValues, RecorderWindow, SettingsWindow, SoundValues, SubtitleValues, ToolRow, Words }
+export { Act, AppIcons, Entry, KeyRow, Keys, LookValues, PageEntry, PluginRow, RecorderWindow, SettingsWindow, SoundValues, SubtitleValues, TextWindow, ToolRow, Words }
 
 export struct Info {
     file: string, container: string, video: string, colours: string, decoder: string, sound: string, untouched: bool, lost: string
@@ -78,6 +80,12 @@ export component MainWindow inherits Window {
     // An address with http.
     in property <bool> on-web;
     in property <bool> can-record;
+    // `chosen`: it needs a file that is open.
+    in property <[Entry]> plugin-actions;
+    // The name of the action that runs, and how much of it is done.
+    in property <string> plugin-running;
+    in property <float> plugin-part;
+    callback run-plugin(int);
     // How much of a video is saved; empty: none is.
     in property <string> saving;
     // "Loading: 40 %"
@@ -221,6 +229,13 @@ export component MainWindow inherits Window {
             MenuItem { title: @tr("Save the list…"); enabled: root.list-count > 0; activated => { root.act(Act.save-list); } }
             MenuItem { title: @tr("Empty the list"); enabled: root.list-count > 0; activated => { root.act(Act.clear-list); } }
             if root.can-record: MenuItem { title: @tr("Record the screen…") + Keys.of("recorder", Keys.version); activated => { root.act(Act.recorder); } }
+            Menu {
+                title: @tr("Plugins");
+                for entry[number] in root.plugin-actions: MenuItem { title: entry.name; enabled: root.plugin-running == "" && (!entry.chosen || root.loaded); activated => { root.run-plugin(number); } }
+                if root.plugin-running != "": MenuItem { title: @tr("Stop: {}", root.plugin-running); activated => { root.act(Act.stop-plugin); } }
+                if root.plugin-actions.length > 0: MenuSeparator { }
+                MenuItem { title: @tr("Manage plugins…") + Keys.of("plugins", Keys.version); activated => { root.act(Act.plugins); } }
+            }
             MenuItem { title: @tr("Settings…") + Keys.of("settings", Keys.version); activated => { root.act(Act.settings); } }
             MenuSeparator { }
             MenuItem { title: @tr("Take the rest of the folder into the list"); checkable: true; checked: root.with-folder; activated => { root.act(Act.with-folder); } }
@@ -521,6 +536,23 @@ export component MainWindow inherits Window {
             border-radius: 6px;
             background: #000000b8;
             busy-text := Text { text: root.busy; color: white; font-size: 16px; }
+        }
+
+        // A plugin is at work.
+        if root.plugin-running != "": Rectangle {
+            x: root.picture-width - self.width - 16px;
+            y: root.picture-y + root.picture-height - self.height - 16px - (root.bare ? 90px : 0px);
+            width: plugin-row.preferred-width;
+            height: plugin-row.preferred-height;
+            border-radius: 6px;
+            background: Palette.background.with-alpha(0.93);
+            TouchArea { }
+            plugin-row := HorizontalLayout {
+                padding: 8px;
+                spacing: 8px;
+                Text { text: root.plugin-running + (root.plugin-part > 0 ? "  " + round(root.plugin-part * 100) + " %" : ""); color: Palette.foreground; vertical-alignment: center; }
+                Button { text: @tr("Stop"); clicked => { root.act(Act.stop-plugin); } }
+            }
         }
 
         // A short message.

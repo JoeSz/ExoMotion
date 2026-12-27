@@ -944,3 +944,84 @@ msgstr "{} Bilder verloren"
 
 msgid "This track stays silent: {}"
 msgstr "Diese Spur bleibt stumm: {}"
+
+msgid "Program"
+msgstr "Programm"
+
+msgid "Extensions"
+msgstr "Erweiterungen"
+
+msgid "Plugins"
+msgstr "Plugins"
+
+msgid "Manage plugins…"
+msgstr "Plugins verwalten…"
+
+msgid "Those of this project are on, others only when you switch them on. A plugin can do everything that you can do on this computer: take only those that you trust."
+msgstr "Die dieses Projekts sind eingeschaltet, andere erst, wenn Sie sie einschalten. Ein Plugin kann alles tun, was Sie an diesem Computer tun können: Verwenden Sie nur solche, denen Sie vertrauen."
+
+msgid "There is no plugin yet."
+msgstr "Es gibt noch kein Plugin."
+
+msgid "It cannot be used: {}"
+msgstr "Nicht verwendbar: {}"
+
+msgid "Runs inside ExoMotion: if it crashes, ExoMotion ends, too."
+msgstr "Läuft in ExoMotion: Stürzt es ab, endet auch ExoMotion."
+
+msgid "A program of its own: if it crashes, ExoMotion goes on."
+msgstr "Ein eigenes Programm: Stürzt es ab, läuft ExoMotion weiter."
+
+msgid "Folder for more plugins: {}"
+msgstr "Ordner für weitere Plugins: {}"
+
+msgid "Open folder"
+msgstr "Ordner öffnen"
+
+msgid "Switched on"
+msgstr "Eingeschaltet"
+
+msgid "Version {}"
+msgstr "Version {}"
+
+msgid "In the menu File → Plugins: {}"
+msgstr "Im Menü Datei → Plugins: {}"
+
+msgid "Stop: {}"
+msgstr "Abbrechen: {}"
+
+msgid "Stopped: {}"
+msgstr "Abgebrochen: {}"
+
+msgid "{}: it did not work. {}"
+msgstr "{}: Es hat nicht geklappt. {}"
+
+msgid "A part of the screen…"
+msgstr "Ein Teil des Bildschirms…"
+
+msgid "A part of the screen ({})"
+msgstr "Ein Teil des Bildschirms ({})"
+
+msgid "Of this window's program only"
+msgstr "Nur vom Programm dieses Fensters"
+
+msgid "Show clicks"
+msgstr "Klicks zeigen"
+
+msgid "Begins"
+msgstr "Beginn"
+
+msgid "At once"
+msgstr "Sofort"
+
+msgid "In {} seconds"
+msgstr "In {} Sekunden"
+
+msgid "As MP4 at the end"
+msgstr "Am Ende als MP4"
+
+msgid "Go on"
+msgstr "Fortsetzen"
+
+msgid "Cancel"
+msgstr "Abbrechen"

@@ -53,10 +53,11 @@ The media keys of keyboards and headphones work, also when another window is in 
 
 ## Building
 
-Rust 1.88 or later. `cargo build --release`
+Rust 1.88 or later. `cargo build --release --workspace`
 
 - Linux: Qt 6 with its headers (qmake6) and a C++ compiler for building, libmpv (package `mpv`) for running.
-- Windows: MinGW (windres) for the icons.
+- Windows: MinGW (windres) for the icons. The recorder is a program of its own: `recorder.exe` and its `plugin.toml` belong into `plugins/recorder` beside
+  `exomotion.exe`.
 
 ## Playlist and music
 
@@ -80,12 +81,18 @@ Rust 1.88 or later. `cargo build --release`
 
 ## Recording (Windows)
 
-- **File → Record the screen**: a screen or one window, with everything that is heard and the microphone. With both, the first sound track has them
-  together, and each one follows on a track of its own.
+- **File → Record the screen**: a screen, a part of it or one window, with everything that is heard and the microphone. With both, the first sound track
+  has them together, and each one follows on a track of its own. Of a window it can also be only the sound of its program (Windows 11, or a late Windows 10).
+- A pause in between, a countdown before it, a yellow ring where the mouse is clicked, and an MP4 at the end (packed anew, not compressed again), if you like.
 - It needs ffmpeg and offers to load it. It finds out by itself what works best on this computer: Windows.Graphics.Capture and the graphics card, or the old
   way and the processor.
 - A red point and the time are always seen while it records; the window of the recorder is not in the recording. The files are Matroska (.mkv) in the
   folder "ExoMotion" among your videos, written every second: also after a power cut they can be played.
+
+## Plugins
+
+**Settings → Plugins** shows what is there; the recorder is one of them and can be switched off. Others are folders that are put beside the settings
+(**Open folder**), and they stay off until you switch them on. Their actions are in **File → Plugins**. How to write one: [docs/plugins.md](docs/plugins.md).
 
 ## Picture
 

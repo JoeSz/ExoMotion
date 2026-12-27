@@ -84,6 +84,9 @@ export global Words {
     pure public function saving-stopped() -> string { return @tr("Saving was stopped."); }
     pure public function saving-failed(reason: string) -> string { return @tr("The video could not be saved: {}", reason); }
     pure public function screen(number: int, size: string) -> string { return @tr("Screen {} ({})", number, size); }
+    pure public function area() -> string { return @tr("A part of the screen…"); }
+    pure public function area-of(size: string) -> string { return @tr("A part of the screen ({})", size); }
+    pure public function track-program() -> string { return @tr("Program"); }
     pure public function track-computer() -> string { return @tr("Computer"); }
     pure public function track-microphone() -> string { return @tr("Microphone"); }
     pure public function recorded(file: string) -> string { return @tr("Recorded: {}", file); }
@@ -92,6 +95,8 @@ export global Words {
     pure public function ffmpeg-failed(reason: string) -> string { return @tr("ffmpeg could not be loaded: {}", reason); }
     pure public function dropped(count: int) -> string { return @tr("{} pictures lost", count); }
     pure public function silent(which: string) -> string { return @tr("This track stays silent: {}", which); }
+    pure public function plugin-stopped(name: string) -> string { return @tr("Stopped: {}", name); }
+    pure public function plugin-failed(name: string, reason: string) -> string { return @tr("{}: it did not work. {}", name, reason); }
     pure public function preset(number: int) -> string {
         return number == 0 ? @tr("Flat")
             : number == 1 ? @tr("More bass")
@@ -155,6 +160,7 @@ export global Words {
             : id == "add-subtitle" ? @tr("Add a subtitle file…")
             : id == "add-audio" ? @tr("Add a sound file…")
             : id == "settings" ? @tr("Settings…")
+            : id == "plugins" ? @tr("Manage plugins…")
             : id == "recorder" ? @tr("Record the screen…")
             : id == "address" ? @tr("Open an address…")
             : id == "paste-address" ? @tr("Open the address on the clipboard")

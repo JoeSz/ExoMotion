@@ -1,0 +1,12 @@
+api = 2
+type = "program"
+name = "Recorder"
+names = { de = "Aufnahme", hu = "Felvevő" }
+about = "Records the screen, a part of it or a window, with sound."
+abouts = { de = "Nimmt den Bildschirm, einen Teil davon oder ein Fenster auf, mit Ton.", hu = "Felveszi a képernyőt, egy részét vagy egy ablakot, hanggal." }
+version = "1.1.0"
+file = "recorder"
+systems = ["windows"]
+
+# It records the screen (docs/plugins.md, "A recorder").
+[recorder]

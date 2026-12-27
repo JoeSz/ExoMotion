@@ -5,6 +5,8 @@
 
 mod app;
 mod files;
+#[cfg(windows)]
+mod hotkey;
 mod info;
 mod integrate;
 mod keys;
@@ -18,11 +20,14 @@ mod one_instance;
 mod picture;
 mod player;
 mod playlist;
+mod plugins;
 mod preview;
-mod recorder;
 mod settings;
 mod sound;
 mod subtitles;
+mod talk;
+#[cfg(windows)]
+mod talk_recorder;
 mod tracks;
 #[cfg(any(windows, test))]
 mod unzip;

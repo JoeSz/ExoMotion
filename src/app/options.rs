@@ -7,6 +7,9 @@ use crate::{AppIcons, KeyRow, MainWindow, SettingsWindow, Words};
 use slint::{ComponentHandle, ModelRc, VecModel};
 use std::rc::Rc;
 
+/// The numbers of the pages in ui/settings.slint; those of the plugins follow from 100 on.
+pub const PLUGINS_PAGE: i32 = 5;
+
 /// The two letters of the language that the window is shown in.
 pub fn language(window: &MainWindow) -> String {
     window.global::<Words>().invoke_language().into()
@@ -28,6 +31,13 @@ pub fn use_language_and_colours(window: &MainWindow, settings: &Settings) {
 }
 
 impl App {
+    pub fn show_settings_page(self: &Rc<App>, page: i32) {
+        self.show_settings();
+        if let Some(window) = &*self.options.borrow() {
+            window.set_page(page);
+        }
+    }
+
     pub fn show_settings(self: &Rc<App>) {
         if self.options.borrow().is_none() {
             match SettingsWindow::new() {
@@ -43,6 +53,7 @@ impl App {
             let _ = window.show();
         }
         self.look_at_status();
+        self.show_plugins();
     }
 
     fn fill_settings(&self, window: &SettingsWindow) {
@@ -80,6 +91,7 @@ impl App {
     fn connect_settings(self: &Rc<App>, window: &SettingsWindow) {
         self.connect_integration(window);
         self.connect_status(window);
+        self.connect_plugins(window);
         let (app, weak) = (self.clone(), window.as_weak());
         window.on_changed_something(move || {
             if let Some(window) = weak.upgrade() {

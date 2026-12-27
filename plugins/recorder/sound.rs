@@ -1,24 +1,32 @@
 //! Windows: the sound of the computer, or a microphone, through a pipe to ffmpeg (WASAPI). ffmpeg itself only knows microphones.
 use std::io::Write;
+use std::mem::ManuallyDrop;
 use std::os::windows::io::FromRawHandle;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{channel, Sender};
 use std::sync::Arc;
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
-use windows::core::{HSTRING, PCWSTR};
+use windows::core::{implement, Interface, Ref, HRESULT, HSTRING, PCWSTR};
 use windows::Win32::Devices::FunctionDiscovery::PKEY_Device_FriendlyName;
 use windows::Win32::Foundation::HANDLE;
 use windows::Win32::Media::Audio::{
-    eCapture, eConsole, eRender, IAudioCaptureClient, IAudioClient, IMMDevice, IMMDeviceEnumerator,
-    MMDeviceEnumerator, AUDCLNT_BUFFERFLAGS_SILENT, AUDCLNT_SHAREMODE_SHARED,
-    AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM, AUDCLNT_STREAMFLAGS_LOOPBACK,
-    AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY, DEVICE_STATE_ACTIVE, WAVEFORMATEX,
+    eCapture, eConsole, eRender, ActivateAudioInterfaceAsync, IActivateAudioInterfaceAsyncOperation,
+    IActivateAudioInterfaceCompletionHandler, IActivateAudioInterfaceCompletionHandler_Impl,
+    IAudioCaptureClient, IAudioClient, IMMDevice, IMMDeviceEnumerator, MMDeviceEnumerator,
+    AUDCLNT_BUFFERFLAGS_SILENT, AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM,
+    AUDCLNT_STREAMFLAGS_LOOPBACK, AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY, AUDIOCLIENT_ACTIVATION_PARAMS,
+    AUDIOCLIENT_ACTIVATION_PARAMS_0, AUDIOCLIENT_ACTIVATION_TYPE_PROCESS_LOOPBACK,
+    AUDIOCLIENT_PROCESS_LOOPBACK_PARAMS, DEVICE_STATE_ACTIVE,
+    PROCESS_LOOPBACK_MODE_INCLUDE_TARGET_PROCESS_TREE, VIRTUAL_AUDIO_DEVICE_PROCESS_LOOPBACK, WAVEFORMATEX,
 };
 use windows::Win32::Storage::FileSystem::PIPE_ACCESS_OUTBOUND;
+use windows::Win32::System::Com::StructuredStorage::PROPVARIANT;
 use windows::Win32::System::Com::{
-    CoCreateInstance, CoInitializeEx, CoTaskMemFree, CLSCTX_ALL, COINIT_MULTITHREADED, STGM_READ,
+    CoCreateInstance, CoInitializeEx, CoTaskMemFree, BLOB, CLSCTX_ALL, COINIT_MULTITHREADED, STGM_READ,
 };
 use windows::Win32::System::Pipes::{ConnectNamedPipe, CreateNamedPipeW, PIPE_TYPE_BYTE, PIPE_WAIT};
+use windows::Win32::System::Variant::VT_BLOB;
 
 const RATE: u64 = 48_000;
 /// Two channels, f32.
@@ -29,6 +37,8 @@ const GAP: u64 = RATE / 20;
 #[derive(Clone, Debug, PartialEq)]
 pub enum From {
     Computer,
+    /// Only this process and those that it has started. (Windows 11, and 10 from its last versions on.)
+    Program(u32),
     /// By the name that Windows gives it; `None`: the usual one.
     Microphone(Option<String>),
 }
@@ -72,17 +82,62 @@ pub fn microphones() -> Vec<(String, String)> {
     std::thread::spawn(move || look().unwrap_or_default()).join().unwrap_or_default()
 }
 
+/// Windows calls it when the client for one program is ready.
+#[implement(IActivateAudioInterfaceCompletionHandler)]
+struct Ready(Sender<()>);
+
+impl IActivateAudioInterfaceCompletionHandler_Impl for Ready_Impl {
+    fn ActivateCompleted(&self, _: Ref<IActivateAudioInterfaceAsyncOperation>) -> windows::core::Result<()> {
+        let _ = self.0.send(());
+        Ok(())
+    }
+}
+
+fn client_of(process: u32) -> windows::core::Result<IAudioClient> {
+    let mut wish = AUDIOCLIENT_ACTIVATION_PARAMS {
+        ActivationType: AUDIOCLIENT_ACTIVATION_TYPE_PROCESS_LOOPBACK,
+        Anonymous: AUDIOCLIENT_ACTIVATION_PARAMS_0 {
+            ProcessLoopbackParams: AUDIOCLIENT_PROCESS_LOOPBACK_PARAMS {
+                TargetProcessId: process,
+                ProcessLoopbackMode: PROCESS_LOOPBACK_MODE_INCLUDE_TARGET_PROCESS_TREE,
+            },
+        },
+    };
+    let late = || windows::core::Error::new(HRESULT(0x8000_4005_u32 as i32), "no answer");
+    // (Its memory is `wish` here: Windows must not give it back at the end.)
+    let mut packed = ManuallyDrop::new(PROPVARIANT::default());
+    let (send, ready) = channel();
+    let handler: IActivateAudioInterfaceCompletionHandler = Ready(send).into();
+    // SAFETY: `wish` and `packed` live until Windows has answered or this returns; after a missing answer they are not used
+    // any more, as the operation has read them when it was started.
+    unsafe {
+        let inside = &mut *packed.Anonymous.Anonymous;
+        inside.vt = VT_BLOB;
+        inside.Anonymous.blob = BLOB { cbSize: size_of_val(&wish) as u32, pBlobData: (&raw mut wish).cast() };
+        let device = VIRTUAL_AUDIO_DEVICE_PROCESS_LOOPBACK;
+        let operation = ActivateAudioInterfaceAsync(device, &IAudioClient::IID, Some(&*packed), &handler)?;
+        ready.recv_timeout(Duration::from_secs(3)).map_err(|_| late())?;
+        let (mut result, mut client) = (HRESULT(0), None);
+        operation.GetActivateResult(&mut result, &mut client)?;
+        result.ok()?;
+        client.ok_or_else(late)?.cast()
+    }
+}
+
 fn open(from: &From) -> windows::core::Result<(IAudioClient, IAudioCaptureClient)> {
     com();
     // SAFETY: plain calls; `format` lives until `Initialize` returns.
     unsafe {
-        let devices = devices()?;
-        let device: IMMDevice = match from {
-            From::Computer => devices.GetDefaultAudioEndpoint(eRender, eConsole)?,
-            From::Microphone(None) => devices.GetDefaultAudioEndpoint(eCapture, eConsole)?,
-            From::Microphone(Some(id)) => devices.GetDevice(PCWSTR(HSTRING::from(id.as_str()).as_ptr()))?,
+        let of =
+            |device: windows::core::Result<IMMDevice>| device?.Activate::<IAudioClient>(CLSCTX_ALL, None);
+        let client = match from {
+            From::Program(process) => client_of(*process)?,
+            From::Computer => of(devices()?.GetDefaultAudioEndpoint(eRender, eConsole))?,
+            From::Microphone(None) => of(devices()?.GetDefaultAudioEndpoint(eCapture, eConsole))?,
+            From::Microphone(Some(id)) => {
+                of(devices()?.GetDevice(PCWSTR(HSTRING::from(id.as_str()).as_ptr())))?
+            }
         };
-        let client: IAudioClient = device.Activate(CLSCTX_ALL, None)?;
         // Windows turns whatever the device has into this.
         let format = WAVEFORMATEX {
             wFormatTag: 3, // f32
@@ -93,7 +148,8 @@ fn open(from: &From) -> windows::core::Result<(IAudioClient, IAudioCaptureClient
             wBitsPerSample: 32,
             cbSize: 0,
         };
-        let loopback = if *from == From::Computer { AUDCLNT_STREAMFLAGS_LOOPBACK } else { 0 };
+        let microphone = matches!(from, From::Microphone(_));
+        let loopback = if microphone { 0 } else { AUDCLNT_STREAMFLAGS_LOOPBACK };
         let flags = loopback | AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY;
         // (A buffer of 0.4 seconds, in 100 nanoseconds.)
         client.Initialize(AUDCLNT_SHAREMODE_SHARED, flags, 4_000_000, 0, &format, None)?;

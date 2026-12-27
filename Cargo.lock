@@ -1211,8 +1211,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "example-program"
+version = "1.0.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "exomotion"
-version = "0.9.0"
+version = "0.11.0"
 dependencies = [
  "cpp",
  "cpp_build",
@@ -3733,6 +3740,17 @@ dependencies = [
  "once_cell",
  "smallvec",
  "yoke",
+]
+
+[[package]]
+name = "recorder"
+version = "1.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "windows",
+ "windows-core",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]

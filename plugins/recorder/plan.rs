@@ -1,17 +1,32 @@
 //! What ffmpeg is told: where the picture comes from, who packs it, which sounds. Only words, nothing runs here.
-use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
 /// What is recorded.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Source {
-    Screen { handle: u64, x: i32, y: i32, width: i32, height: i32 },
-    Window { handle: u64 },
+    Screen {
+        handle: u64,
+        x: i32,
+        y: i32,
+        width: i32,
+        height: i32,
+    },
+    Window {
+        handle: u64,
+    },
+    /// A part of a screen; `cut`: so much is cut off at the left, top, right and bottom of the screen.
+    Area {
+        handle: u64,
+        x: i32,
+        y: i32,
+        width: i32,
+        height: i32,
+        cut: [i32; 4],
+    },
 }
 
 /// How the picture is taken.
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
-#[serde(rename_all = "kebab-case")]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Way {
     /// Windows.Graphics.Capture: a window also when others lie over it; the pictures stay on the graphics card.
     Capture,
@@ -20,8 +35,7 @@ pub enum Way {
 }
 
 /// Who packs the pictures.
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
-#[serde(rename_all = "kebab-case")]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Coder {
     /// NVIDIA and AMD, with the pictures staying on the card.
     NvencOnCard,
@@ -46,7 +60,37 @@ pub const CODERS: [Coder; 7] = [
     Coder::X264,
 ];
 
+impl Way {
+    pub fn name(self) -> &'static str {
+        match self {
+            Way::Capture => "capture",
+            Way::Gdi => "gdi",
+        }
+    }
+
+    pub fn from_name(name: &str) -> Option<Way> {
+        WAYS.into_iter().find(|way| way.name() == name)
+    }
+}
+
 impl Coder {
+    /// For ExoMotion, which gives it back with `start`.
+    pub fn name(self) -> &'static str {
+        match self {
+            Coder::NvencOnCard => "nvenc-on-card",
+            Coder::AmfOnCard => "amf-on-card",
+            Coder::Nvenc => "nvenc",
+            Coder::Amf => "amf",
+            Coder::Qsv => "qsv",
+            Coder::MediaFoundation => "media-foundation",
+            Coder::X264 => "x264",
+        }
+    }
+
+    pub fn from_name(name: &str) -> Option<Coder> {
+        CODERS.into_iter().find(|coder| coder.name() == name)
+    }
+
     pub fn on_card(self) -> bool {
         matches!(self, Coder::NvencOnCard | Coder::AmfOnCard)
     }
@@ -86,13 +130,16 @@ fn input(way: Way, wishes: &Wishes) -> Vec<String> {
             let what = match source {
                 Source::Screen { handle, .. } => format!("hmonitor={handle}"),
                 Source::Window { handle } => format!("hwnd={handle}"),
+                Source::Area { handle, cut: [left, top, right, bottom], .. } => format!(
+                    "hmonitor={handle}:crop_left={left}:crop_top={top}:crop_right={right}:crop_bottom={bottom}"
+                ),
             };
             // (Only even numbers can be packed: -2 rounds down to them.)
             let filter =
                 format!("gfxcapture={what}:capture_cursor={pointer}:max_framerate={fps}:width=-2:height=-2");
             words(&format!("-f lavfi -i {filter}"))
         }
-        (Way::Gdi, Source::Screen { x, y, width, height, .. }) => {
+        (Way::Gdi, Source::Screen { x, y, width, height, .. } | Source::Area { x, y, width, height, .. }) => {
             let (width, height) = (width & !1, height & !1);
             words(&format!(
                 "-f gdigrab -framerate {fps} -draw_mouse {pointer} -offset_x {x} -offset_y {y} \
@@ -199,6 +246,33 @@ pub fn record(way: Way, coder: Coder, wishes: &Wishes) -> Vec<String> {
     all
 }
 
+/// Puts the parts of a recording together (`list`: a file with their names), or only packs one anew. Nothing is calculated again.
+pub fn finish(list: Option<&str>, single: &str, target: &str) -> Vec<String> {
+    let mut all = words(QUIET);
+    match list {
+        Some(list) => {
+            all.extend(words("-f concat -safe 0 -i"));
+            all.push(list.into());
+        }
+        None => all.extend(["-i".into(), single.into()]),
+    }
+    all.extend(words("-map 0 -c copy"));
+    if target.ends_with(".mp4") {
+        // (Its table of contents comes first: then it also begins at once on the web.)
+        all.extend(words("-movflags +faststart"));
+    }
+    all.push(target.into());
+    all
+}
+
+/// The names of the parts, as `-f concat` wants them.
+pub fn list_of(parts: &[PathBuf]) -> String {
+    let line = |part: &PathBuf| {
+        format!("file '{}'\n", part.to_string_lossy().replace('\\', "/").replace('\'', "'\\''"))
+    };
+    parts.iter().map(line).collect()
+}
+
 /// One line of `-progress`: the seconds that are recorded, or the size in bytes.
 #[derive(Debug, PartialEq)]
 pub enum Told {
@@ -278,7 +352,34 @@ mod tests {
     fn only_what_can_go_together() {
         assert!(Coder::NvencOnCard.fits(Way::Capture) && !Coder::NvencOnCard.fits(Way::Gdi));
         assert!(Coder::X264.fits(Way::Gdi));
+        assert!(CODERS.into_iter().all(|coder| Coder::from_name(coder.name()) == Some(coder)));
+        assert!(WAYS.into_iter().all(|way| Way::from_name(way.name()) == Some(way)));
         assert!(text(trial(Way::Capture, Coder::Qsv, &SCREEN)).ends_with("-frames:v 5 -f null -"));
+    }
+
+    #[test]
+    fn a_part_of_the_screen() {
+        let area =
+            Source::Area { handle: 5, x: 100, y: 50, width: 640, height: 480, cut: [100, 50, 1180, 550] };
+        let all = text(record(Way::Capture, Coder::X264, &wishes(area.clone(), 0)));
+        assert!(
+            all.contains("hmonitor=5:crop_left=100:crop_top=50:crop_right=1180:crop_bottom=550:"),
+            "{all}"
+        );
+        let all = text(record(Way::Gdi, Coder::X264, &wishes(area, 0)));
+        assert!(all.contains("-offset_x 100 -offset_y 50 -video_size 640x480 -i desktop"), "{all}");
+    }
+
+    #[test]
+    fn parts_are_put_together() {
+        let parts = ["C:\\Videos\\it's one.mkv".into(), "C:\\Videos\\two.mkv".into()];
+        assert_eq!(list_of(&parts), "file 'C:/Videos/it'\\''s one.mkv'\nfile 'C:/Videos/two.mkv'\n");
+        let all = text(finish(Some("l.txt"), "", "out.mp4"));
+        assert!(
+            all.ends_with("-f concat -safe 0 -i l.txt -map 0 -c copy -movflags +faststart out.mp4"),
+            "{all}"
+        );
+        assert!(text(finish(None, "a.mkv", "b.mkv")).ends_with("-i a.mkv -map 0 -c copy b.mkv"));
     }
 
     #[test]

@@ -62,6 +62,16 @@ impl From<i32> for GoOn {
     }
 }
 
+/// The names of the folders of plugins.
+#[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
+#[serde(default)]
+pub struct Plugins {
+    /// Foreign ones that the user has switched on.
+    pub on: Vec<String>,
+    /// Those of this project that were switched off.
+    pub off: Vec<String>,
+}
+
 /// What was chosen in the window of the recorder.
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(default)]
@@ -71,7 +81,14 @@ pub struct Recorder {
     pub microphone: bool,
     /// As Windows calls it; empty: the usual one.
     pub microphone_id: String,
+    /// Of a window only what its program plays.
+    pub only_program: bool,
     pub pointer: bool,
+    /// A ring shows where the mouse is clicked.
+    pub clicks: bool,
+    /// So many seconds before it begins.
+    pub countdown: i32,
+    pub mp4: bool,
     pub fps: i32,
     /// 0 small files, 1 good, 2 very good.
     pub quality: i32,
@@ -83,7 +100,11 @@ impl Default for Recorder {
             computer: true,
             microphone: false,
             microphone_id: String::new(),
+            only_program: false,
             pointer: true,
+            clicks: false,
+            countdown: 3,
+            mp4: false,
             fps: 60,
             quality: 1,
         }
@@ -125,6 +146,7 @@ pub struct Settings {
     pub sound: Sound,
     pub subtitle_look: SubtitleLook,
     pub recorder: Recorder,
+    pub plugins: Plugins,
     /// How a video without a look of its own is shown. (This and the keys are the last ones: tables of their own in the file.)
     pub look: Look,
     /// The keys that are not the usual ones.
@@ -154,6 +176,7 @@ impl Default for Settings {
             sound: Sound::default(),
             subtitle_look: SubtitleLook::default(),
             recorder: Recorder::default(),
+            plugins: Plugins::default(),
             look: Look::default(),
             keys: BTreeMap::new(),
         }

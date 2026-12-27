@@ -1,0 +1,19 @@
+api = 2
+type = "program"
+name = "Example (program)"
+names = { de = "Beispiel (Programm)", hu = "Példa (program)" }
+about = "Shows how a plugin is written that is a program of its own."
+abouts = { de = "Zeigt, wie ein Plugin als eigenes Programm geschrieben wird.", hu = "Megmutatja, hogyan készül egy plugin külön programként." }
+version = "1.0.0"
+file = "example-program"
+
+[[action]]
+id = "describe"
+label = "Name and place"
+labels = { de = "Name und Stelle", hu = "Név és hely" }
+
+[[action]]
+id = "slow"
+label = "Ten seconds of nothing"
+labels = { de = "Zehn Sekunden nichts", hu = "Tíz másodperc semmi" }
+input = "none"

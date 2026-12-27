@@ -2,6 +2,7 @@
 mod list;
 mod options;
 mod panels;
+mod plugins;
 #[cfg(windows)]
 mod recorder;
 mod system;
@@ -22,6 +23,7 @@ use crate::sound::{Bands, Sound};
 use crate::subtitles::InTime;
 use crate::tracks::Kind;
 use crate::{Act, Entry, MainWindow, SettingsWindow, Words};
+use options::PLUGINS_PAGE;
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
@@ -70,6 +72,7 @@ struct App {
     saving: RefCell<Option<web::Saving>>,
     /// Since then nothing is seen, because something is being opened or loaded.
     waiting_since: Cell<Option<Instant>>,
+    plugins: plugins::Plugins,
     #[cfg(windows)]
     recorder: recorder::Recorder,
 }
@@ -100,6 +103,8 @@ impl App {
             Act::Recorder => self.show_recorder(),
             #[cfg(not(windows))]
             Act::Recorder => {}
+            Act::Plugins => self.show_settings_page(PLUGINS_PAGE),
+            Act::StopPlugin => self.stop_plugin(),
             Act::SaveList => self.ask_where_to_save(),
             Act::ClearList => self.clear_list(),
             Act::ClearRecent => self.clear_recent(),
@@ -491,6 +496,7 @@ pub fn run(
         search: RefCell::default(),
         saving: RefCell::default(),
         waiting_since: Cell::default(),
+        plugins: plugins::Plugins::default(),
         #[cfg(windows)]
         recorder: recorder::Recorder::default(),
     });
@@ -575,6 +581,8 @@ pub fn run(
         on.player.set_track(Kind::Subtitle, &id);
     });
     let on = app.clone();
+    window.on_run_plugin(move |number| on.run_plugin(number));
+    let on = app.clone();
     window.on_typed_address(move |text| on.open_address(&text));
     let (on, weak) = (app.clone(), window.as_weak());
     window.on_pick_quality(move |number| {
@@ -654,17 +662,21 @@ pub fn run(
     });
     let on = app.clone();
     window.on_area_changed(move || on.place());
+    // Also when the settings or the recorder are still open: without the main window there is no program.
+    window.window().on_close_requested(|| {
+        let _ = slint::quit_event_loop();
+        slint::CloseRequestResponse::HideWindow
+    });
 
     let on = app.clone();
     let clockwork = slint::Timer::default();
     clockwork.start(slint::TimerMode::Repeated, Duration::from_millis(100), move || {
         on.refresh();
+        on.watch_plugins();
         #[cfg(windows)]
         on.watch_recorder();
     });
-    #[cfg(windows)]
-    app.start_hot_key();
-    window.set_can_record(cfg!(windows));
+    app.offer_plugins();
     // Once the window has its size.
     let on = app.clone();
     slint::Timer::single_shot(Duration::from_millis(1), move || on.place());
@@ -683,7 +695,7 @@ pub fn run(
     app.end_watching();
     app.stop_saving();
     #[cfg(windows)]
-    app.end_recording();
+    app.end_recorder();
     // First what matters: the rest is only tidying up.
     let mut settings = app.settings.borrow().clone();
     settings.only_video = window.get_only_video();

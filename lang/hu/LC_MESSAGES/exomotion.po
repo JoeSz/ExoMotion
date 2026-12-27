@@ -944,3 +944,84 @@ msgstr "{} képkocka kimaradt"
 
 msgid "This track stays silent: {}"
 msgstr "Ez a sáv néma marad: {}"
+
+msgid "Program"
+msgstr "Program"
+
+msgid "Extensions"
+msgstr "Kiegészítők"
+
+msgid "Plugins"
+msgstr "Pluginok"
+
+msgid "Manage plugins…"
+msgstr "Pluginok kezelése…"
+
+msgid "Those of this project are on, others only when you switch them on. A plugin can do everything that you can do on this computer: take only those that you trust."
+msgstr "A sajátjaink be vannak kapcsolva, a többi csak akkor, ha te bekapcsolod. Egy plugin mindent megtehet, amit te ezen a gépen: csak olyat használj, amiben megbízol."
+
+msgid "There is no plugin yet."
+msgstr "Még nincs plugin."
+
+msgid "It cannot be used: {}"
+msgstr "Nem használható: {}"
+
+msgid "Runs inside ExoMotion: if it crashes, ExoMotion ends, too."
+msgstr "Az ExoMotionön belül fut: ha összeomlik, az ExoMotion is leáll."
+
+msgid "A program of its own: if it crashes, ExoMotion goes on."
+msgstr "Külön program: ha összeomlik, az ExoMotion megy tovább."
+
+msgid "Folder for more plugins: {}"
+msgstr "További pluginok mappája: {}"
+
+msgid "Open folder"
+msgstr "Mappa megnyitása"
+
+msgid "Switched on"
+msgstr "Bekapcsolva"
+
+msgid "Version {}"
+msgstr "{} változat"
+
+msgid "In the menu File → Plugins: {}"
+msgstr "A Fájl → Pluginok menüben: {}"
+
+msgid "Stop: {}"
+msgstr "Leállítás: {}"
+
+msgid "Stopped: {}"
+msgstr "Leállítva: {}"
+
+msgid "{}: it did not work. {}"
+msgstr "{}: nem sikerült. {}"
+
+msgid "A part of the screen…"
+msgstr "A képernyő egy része…"
+
+msgid "A part of the screen ({})"
+msgstr "A képernyő egy része ({})"
+
+msgid "Of this window's program only"
+msgstr "Csak ennek az ablaknak a programja"
+
+msgid "Show clicks"
+msgstr "Kattintások mutatása"
+
+msgid "Begins"
+msgstr "Indulás"
+
+msgid "At once"
+msgstr "Azonnal"
+
+msgid "In {} seconds"
+msgstr "{} másodperc múlva"
+
+msgid "As MP4 at the end"
+msgstr "A végén MP4 legyen"
+
+msgid "Go on"
+msgstr "Folytatás"
+
+msgid "Cancel"
+msgstr "Mégse"
