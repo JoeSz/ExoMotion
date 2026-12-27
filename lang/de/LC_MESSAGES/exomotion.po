@@ -1337,3 +1337,24 @@ msgstr "KDE Connect braucht nichts davon: Seine Mediensteuerung findet ExoMotion
 
 msgid "A page for the browser of the phone, without an app"
 msgstr "Eine Seite für den Browser des Handys, ohne App"
+
+msgid "Without"
+msgstr "Ohne Skin"
+
+msgid "{} needs a newer version of the program."
+msgstr "{} braucht eine neuere Version des Programms."
+
+msgid "{} cannot be used: {}"
+msgstr "{} kann nicht verwendet werden: {}"
+
+msgid "This skin is always light."
+msgstr "Dieser Skin ist immer hell."
+
+msgid "This skin is always dark."
+msgstr "Dieser Skin ist immer dunkel."
+
+msgid "Skin: other colours and icons"
+msgstr "Skin: andere Farben und Symbole"
+
+msgid "A skin is a folder or a zip file with a skin.toml and, if it has any, icons. It belongs into this folder: {}"
+msgstr "Ein Skin ist ein Ordner oder eine Zip-Datei mit einer skin.toml und, falls vorhanden, mit Symbolen. Er gehört in diesen Ordner: {}"

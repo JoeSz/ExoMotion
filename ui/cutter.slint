@@ -1,10 +1,11 @@
 // Cutting (a bar below the video) and the window that converts. The work is done by the plugin "cutter" (src/app/cutter.rs).
-import { Button, CheckBox, ComboBox, LineEdit, ListView, Palette, ProgressIndicator, SpinBox } from "std-widgets.slint";
+import { Icons, Theme } from "theme.slint";
+import { Button, CheckBox, ComboBox, LineEdit, ListView, ProgressIndicator, SpinBox } from "std-widgets.slint";
 import { IconButton } from "icon_button.slint";
 import { Keys } from "words.slint";
 
-component Label inherits Text { width: 110px; color: Palette.foreground; vertical-alignment: center; wrap: word-wrap; }
-component Hint inherits Text { color: Palette.foreground.with-alpha(0.65); font-size: 12px; wrap: word-wrap; }
+component Label inherits Text { width: 110px; color: Theme.foreground; vertical-alignment: center; wrap: word-wrap; }
+component Hint inherits Text { color: Theme.foreground.with-alpha(0.65); font-size: 12px; wrap: word-wrap; }
 
 // A part that shall be kept.
 export struct CutPart { from: float, to: float, name: string }
@@ -27,7 +28,7 @@ export component CutBar inherits Rectangle {
     callback load-ffmpeg;
     callback changed-wishes;
     callback done;
-    background: Palette.background;
+    background: Theme.background;
     preferred-height: rows.preferred-height;
     height: rows.preferred-height;
 
@@ -46,7 +47,7 @@ export component CutBar inherits Rectangle {
             if root.missing == 0: Button { text: @tr("Convert…"); enabled: !root.busy; clicked => { root.convert(); } }
             if root.missing == 0: Button { text: @tr("Save"); primary: true; enabled: root.parts.length > 0 && !root.busy; clicked => { root.save(); } }
             if root.missing == 2: Button { text: @tr("Load ffmpeg (90 MB)"); primary: true; enabled: !root.busy; clicked => { root.load-ffmpeg(); } }
-            IconButton { name: @tr("Close"); icon: @image-url("icons/cross.svg"); clicked => { root.done(); } }
+            IconButton { name: @tr("Close"); icon: Icons.cross; clicked => { root.done(); } }
         }
         if root.missing != 0: Hint {
             text: root.missing == 1 ? @tr("Cutting needs ffmpeg: install the package “ffmpeg” of your system.") : @tr("Cutting needs ffmpeg. It is loaded from the builds that the ffmpeg project recommends, and checked.");
@@ -60,13 +61,13 @@ export component CutBar inherits Rectangle {
                 spacing: 6px;
                 for part[number] in root.parts: Rectangle {
                     border-radius: 6px;
-                    background: Palette.accent-background.with-alpha(0.16);
+                    background: Theme.accent-background.with-alpha(0.16);
                     HorizontalLayout {
                         padding-left: 8px;
                         spacing: 0px;
-                        Text { text: (number + 1) + ":  " + part.name; color: Palette.foreground; vertical-alignment: center; }
-                        IconButton { name: @tr("Play this part"); icon: @image-url("icons/play.svg"); clicked => { root.play(number); } }
-                        IconButton { name: @tr("Take this part away"); icon: @image-url("icons/cross.svg"); clicked => { root.remove(number); } }
+                        Text { text: (number + 1) + ":  " + part.name; color: Theme.foreground; vertical-alignment: center; }
+                        IconButton { name: @tr("Play this part"); icon: Icons.play; clicked => { root.play(number); } }
+                        IconButton { name: @tr("Take this part away"); icon: Icons.cross; clicked => { root.remove(number); } }
                     }
                 }
             }
@@ -99,7 +100,7 @@ export component ConvertWindow inherits Window {
     preferred-height: 760px;
     min-width: 640px;
     min-height: 480px;
-    background: Palette.background;
+    background: Theme.background;
 
     in property <[ConvertRow]> files;
     in-out property <ConvertValues> wishes;
@@ -125,9 +126,6 @@ export component ConvertWindow inherits Window {
     callback play-last;
     callback load-ffmpeg;
     callback done;
-    public function use-colours(choice: int) {
-        Palette.color-scheme = choice == 1 ? ColorScheme.light : choice == 2 ? ColorScheme.dark : ColorScheme.unknown;
-    }
 
     // Only the sound; nothing is packed again; which coder.
     property <bool> only-sound: wishes.form >= 4;
@@ -159,9 +157,9 @@ export component ConvertWindow inherits Window {
                 vertical-stretch: 1;
                 min-height: 130px;
                 border-width: 1px;
-                border-color: Palette.border;
+                border-color: Theme.border;
                 border-radius: 4px;
-                if root.files.length == 0: Text { text: root.state == 1 ? @tr("One moment…") : @tr("Drop videos or folders here."); color: Palette.foreground.with-alpha(0.65); }
+                if root.files.length == 0: Text { text: root.state == 1 ? @tr("One moment…") : @tr("Drop videos or folders here."); color: Theme.foreground.with-alpha(0.65); }
                 ListView {
                     x: 2px;
                     y: 2px;
@@ -169,7 +167,7 @@ export component ConvertWindow inherits Window {
                     height: parent.height - 4px;
                     for file[number] in root.files: Rectangle {
                         height: 44px;
-                        background: file.state == 1 ? Palette.accent-background.with-alpha(0.14) : transparent;
+                        background: file.state == 1 ? Theme.accent-background.with-alpha(0.14) : transparent;
                         HorizontalLayout {
                             padding-left: 8px;
                             padding-right: 12px;
@@ -178,13 +176,13 @@ export component ConvertWindow inherits Window {
                             VerticalLayout {
                                 horizontal-stretch: 1;
                                 alignment: center;
-                                Text { text: file.name; color: Palette.foreground; overflow: elide; }
-                                Text { text: file.about; color: Palette.foreground.with-alpha(0.65); font-size: 12px; overflow: elide; }
+                                Text { text: file.name; color: Theme.foreground; overflow: elide; }
+                                Text { text: file.about; color: Theme.foreground.with-alpha(0.65); font-size: 12px; overflow: elide; }
                             }
                             Text {
                                 max-width: 320px;
                                 text: file.state == 1 ? round(file.part * 100) + " %" : (file.state == 2 ? "✔ " : file.state == 4 ? "✖ " : "") + file.note;
-                                color: file.state == 4 ? #d04040 : Palette.foreground;
+                                color: file.state == 4 ? #d04040 : Theme.foreground;
                                 vertical-alignment: center;
                                 horizontal-alignment: right;
                                 font-size: 12px;
@@ -225,7 +223,7 @@ export component ConvertWindow inherits Window {
                 spacing: 8px;
                 if !root.only-sound: Label { text: @tr("Sound"); }
                 if !root.only-sound: ComboBox { min-width: 270px; enabled: root.ready; model: [@tr("Pack again only if that saves something"), @tr("As it is"), @tr("Always pack again")]; current-index: root.wishes.audio; selected => { root.wishes.audio = self.current-index; } }
-                if !root.only-sound && !root.copies: Text { text: "HDR"; color: Palette.foreground; vertical-alignment: center; }
+                if !root.only-sound && !root.copies: Text { text: "HDR"; color: Theme.foreground; vertical-alignment: center; }
                 if !root.only-sound && !root.copies: ComboBox { min-width: 200px; enabled: root.ready; model: [@tr("Stays HDR"), @tr("Into usual colours (SDR)"), @tr("Leave such videos out")]; current-index: root.wishes.hdr; selected => { root.wishes.hdr = self.current-index; } }
                 Rectangle { horizontal-stretch: 1; }
             }
@@ -236,8 +234,8 @@ export component ConvertWindow inherits Window {
             }
 
             if root.state >= 2: ProgressIndicator { progress: root.all; }
-            if root.now != "": Text { text: root.now; color: Palette.foreground; wrap: word-wrap; }
-            if root.message != "": Text { text: root.message; color: Palette.foreground; wrap: word-wrap; }
+            if root.now != "": Text { text: root.now; color: Theme.foreground; wrap: word-wrap; }
+            if root.message != "": Text { text: root.message; color: Theme.foreground; wrap: word-wrap; }
             if root.missing != 0: Hint {
                 text: root.missing == 1 ? @tr("Converting needs ffmpeg: install the package “ffmpeg” of your system.") : @tr("Converting needs ffmpeg. It is loaded from the builds that the ffmpeg project recommends, and checked.");
             }

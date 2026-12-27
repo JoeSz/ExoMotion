@@ -6,14 +6,18 @@
 #[cfg(target_os = "linux")]
 mod qt;
 #[cfg(target_os = "linux")]
-pub use qt::{attach, come_forward, detach, numbers_for_mpv, place, prepare, set_colours};
+pub use qt::{
+    add_colours, attach, come_forward, detach, numbers_for_mpv, on_system_change, place, prepare, set_colours,
+};
 
 #[cfg(not(target_os = "linux"))]
 mod gl;
 #[cfg(windows)]
 pub use gl::hide_from_recordings;
 #[cfg(not(target_os = "linux"))]
-pub use gl::{attach, come_forward, detach, numbers_for_mpv, place, prepare, set_colours};
+pub use gl::{
+    add_colours, attach, come_forward, detach, numbers_for_mpv, on_system_change, place, prepare, set_colours,
+};
 
 /// The part of the window that belongs to the picture, in logical pixels from the upper edge of the window.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]

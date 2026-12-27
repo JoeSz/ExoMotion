@@ -96,7 +96,7 @@ pub struct Cutter {
     /// Where each part would begin without packing again.
     begins: RefCell<Vec<f64>>,
     // Converting
-    window: RefCell<Option<ConvertWindow>>,
+    pub window: RefCell<Option<ConvertWindow>>,
     files: RefCell<Vec<Listed>>,
     rows: Rc<VecModel<ConvertRow>>,
     /// Which rows the plugin is working on, in its order.
@@ -343,7 +343,7 @@ impl App {
             };
             self.connect_converter(&window);
             let settings = self.settings.borrow();
-            window.invoke_use_colours(settings.appearance);
+            super::skins::dress(&window);
             window.set_app_icon(window.global::<AppIcons>().invoke_at(settings.icon_number() as i32));
             window.set_wishes(shown(&settings.convert));
             window.set_below(settings.cutting.below);

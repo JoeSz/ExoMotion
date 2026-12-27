@@ -137,9 +137,13 @@ pub fn own_folder() -> Option<PathBuf> {
 
 /// Beside the program (for an AppImage: beside the file and inside it).
 fn program_folders() -> Vec<PathBuf> {
+    beside_program("plugins")
+}
+
+/// The folders of this name there.
+pub fn beside_program(name: &str) -> Vec<PathBuf> {
     let files = [crate::integrate::program_file(), crate::integrate::running_file()];
-    let mut folders: Vec<PathBuf> =
-        files.iter().filter_map(|file| Some(file.parent()?.join("plugins"))).collect();
+    let mut folders: Vec<PathBuf> = files.iter().filter_map(|file| Some(file.parent()?.join(name))).collect();
     folders.dedup();
     folders
 }

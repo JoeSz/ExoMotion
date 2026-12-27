@@ -1337,3 +1337,24 @@ msgstr "A KDE Connecthez ebből semmi nem kell: a médiavezérlője magától me
 
 msgid "A page for the browser of the phone, without an app"
 msgstr "Oldal a telefon böngészőjének, app nélkül"
+
+msgid "Without"
+msgstr "Skin nélkül"
+
+msgid "{} needs a newer version of the program."
+msgstr "{}: ehhez a program újabb változata kell."
+
+msgid "{} cannot be used: {}"
+msgstr "{} nem használható: {}"
+
+msgid "This skin is always light."
+msgstr "Ez a skin mindig világos."
+
+msgid "This skin is always dark."
+msgstr "Ez a skin mindig sötét."
+
+msgid "Skin: other colours and icons"
+msgstr "Skin: más színek és ikonok"
+
+msgid "A skin is a folder or a zip file with a skin.toml and, if it has any, icons. It belongs into this folder: {}"
+msgstr "A skin egy mappa vagy egy zip fájl, benne egy skin.toml és ha vannak, az ikonok. Ide kerül: {}"

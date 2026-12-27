@@ -176,6 +176,8 @@ pub struct Settings {
     pub language: String,
     /// 0 as the system, 1 light, 2 dark.
     pub appearance: i32,
+    /// The name of its folder or zip file (src/app/skins.rs); empty: none.
+    pub skin: String,
     /// One of `ICONS`.
     pub icon: String,
     pub subtitles: Subtitles,
@@ -215,6 +217,7 @@ impl Default for Settings {
             repeat: Repeat::Off,
             language: String::new(),
             appearance: 0,
+            skin: String::new(),
             icon: ICONS[0].into(),
             subtitles: Subtitles::Beside,
             one_window: true,

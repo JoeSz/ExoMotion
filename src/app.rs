@@ -8,6 +8,7 @@ mod plugins;
 #[cfg(windows)]
 mod recorder;
 mod remote;
+mod skins;
 mod system;
 mod watching;
 mod web;
@@ -740,6 +741,7 @@ pub fn run(
     });
     app.offer_plugins();
     app.fit_remote();
+    app.watch_colours(&window);
     // Once the window has its size.
     let on = app.clone();
     slint::Timer::single_shot(Duration::from_millis(1), move || on.place());

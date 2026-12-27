@@ -1,6 +1,6 @@
 [package]
 name = "exomotion"
-version = "0.14.0"
+version = "0.15.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 description = "ExoMotion, video player and screen recorder"
@@ -27,6 +27,8 @@ natord = "1"
 # The language of the system.
 sys-locale = "0.3"
 toml = "1"
+# Skins in a zip file; on Windows also loading libmpv.
+flate2 = "1"
 directories = "6"
 
 # Windows and macOS: Slint's own window with OpenGL; mpv draws into the same picture, below the controls.
@@ -51,12 +53,7 @@ windows-sys = { version = "0.59", features = [
     "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging",
 ] }
 ureq = "3"
-flate2 = "1"
 ring = "0.17"
-
-# (The same as for Windows: its tests run everywhere.)
-[dev-dependencies]
-flate2 = "1"
 
 [build-dependencies]
 slint-build = "1.19"

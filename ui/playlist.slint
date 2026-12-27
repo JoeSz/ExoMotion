@@ -1,5 +1,6 @@
 // The list at the right side: search, play (double click), move (drag), remove.
-import { LineEdit, ListView, Palette } from "std-widgets.slint";
+import { Icons, Theme } from "theme.slint";
+import { LineEdit, ListView } from "std-widgets.slint";
 import { IconButton } from "icon_button.slint";
 import { Act } from "controls.slint";
 
@@ -23,7 +24,7 @@ export component PlaylistBar inherits Rectangle {
     // While a row is dragged: where it would come, counted between the rows; -1: nothing is dragged.
     property <int> gap: -1;
     property <length> row-height: 28px;
-    background: Palette.background;
+    background: Theme.background;
 
     drop := DropArea {
         can-drop(event) => { return event.proposed-action; }
@@ -61,7 +62,7 @@ export component PlaylistBar inherits Rectangle {
             if root.list.length == 0: Text {
                 width: parent.width - 20px;
                 text: root.count == 0 ? @tr("The list is empty.") : @tr("Nothing found.");
-                color: Palette.foreground.with-alpha(0.6);
+                color: Theme.foreground.with-alpha(0.6);
                 horizontal-alignment: center;
                 wrap: word-wrap;
             }
@@ -69,7 +70,7 @@ export component PlaylistBar inherits Rectangle {
             ListView {
                 for entry[at] in root.list: row := Rectangle {
                     height: root.row-height;
-                    background: entry.id == root.marked ? Palette.selection-background : area.has-hover ? Palette.foreground.with-alpha(0.08) : transparent;
+                    background: entry.id == root.marked ? Theme.selection-background : area.has-hover ? Theme.foreground.with-alpha(0.08) : transparent;
 
                     area := TouchArea {
                         property <bool> dragging;
@@ -96,13 +97,13 @@ export component PlaylistBar inherits Rectangle {
                         spacing: 4px;
                         if entry.chosen: VerticalLayout {
                             alignment: center;
-                            Image { width: 14px; height: 14px; source: @image-url("icons/play.svg"); colorize: entry.id == root.marked ? Palette.selection-foreground : Palette.foreground; }
+                            Image { width: 14px; height: 14px; source: Icons.play.image; colorize: Icons.play.colored ? transparent : entry.id == root.marked ? Theme.selection-foreground : Theme.foreground; }
                         }
                         Text {
                             horizontal-stretch: 1;
                             text: entry.name;
                             font-weight: entry.chosen ? 700 : 400;
-                            color: entry.id == root.marked ? Palette.selection-foreground : Palette.foreground;
+                            color: entry.id == root.marked ? Theme.selection-foreground : Theme.foreground;
                             overflow: elide;
                             vertical-alignment: center;
                         }
@@ -115,13 +116,13 @@ export component PlaylistBar inherits Rectangle {
                         height: 24px;
                         visible: entry.id == root.marked;
                         name: @tr("Remove from the list");
-                        icon: @image-url("icons/cross.svg");
+                        icon: Icons.cross;
                         clicked => { root.remove(entry.id); }
                     }
                     if root.gap == at || (root.gap == root.list.length && at == root.list.length - 1): Rectangle {
                         y: root.gap == at ? 0 : parent.height - self.height;
                         height: 2px;
-                        background: Palette.accent-background;
+                        background: Theme.accent-background;
                     }
                 }
             }
@@ -129,16 +130,16 @@ export component PlaylistBar inherits Rectangle {
 
         HorizontalLayout {
             spacing: 1px;
-            IconButton { name: @tr("Shuffle"); lit: root.shuffled; icon: @image-url("icons/shuffle.svg"); clicked => { root.act(Act.shuffle); } }
+            IconButton { name: @tr("Shuffle"); lit: root.shuffled; icon: Icons.shuffle; clicked => { root.act(Act.shuffle); } }
             IconButton {
                 name: @tr("Repeat");
                 lit: root.repeat != 0;
-                icon: root.repeat == 2 ? @image-url("icons/repeat-one.svg") : @image-url("icons/repeat.svg");
+                icon: root.repeat == 2 ? Icons.repeat-one : Icons.repeat;
                 clicked => { root.act(Act.repeat); }
             }
-            Text { horizontal-stretch: 1; text: root.count == 0 ? "" : root.count; color: Palette.foreground.with-alpha(0.6); horizontal-alignment: center; vertical-alignment: center; }
-            IconButton { name: @tr("Add to the list"); icon: @image-url("icons/add.svg"); clicked => { root.act(Act.add-files); } }
-            IconButton { name: @tr("Save the list"); enabled: root.count > 0; icon: @image-url("icons/save.svg"); clicked => { root.act(Act.save-list); } }
+            Text { horizontal-stretch: 1; text: root.count == 0 ? "" : root.count; color: Theme.foreground.with-alpha(0.6); horizontal-alignment: center; vertical-alignment: center; }
+            IconButton { name: @tr("Add to the list"); icon: Icons.add; clicked => { root.act(Act.add-files); } }
+            IconButton { name: @tr("Save the list"); enabled: root.count > 0; icon: Icons.save; clicked => { root.act(Act.save-list); } }
         }
     }
 }

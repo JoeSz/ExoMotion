@@ -1,0 +1,91 @@
+// The colours and the icons of all windows. A skin may bring its own (src/app/skins.rs, docs/skins.md); without one they are those of the system.
+import { Palette } from "std-widgets.slint";
+
+// Those of a skin; transparent: not in it.
+export struct SkinColors {
+    window: color, text: color, alternate: color, button: color, accent: color, accent-text: color, border: color, canvas: color
+}
+
+// (As in ExoImageViewer.)
+export global Theme {
+    in property <SkinColors> skin;
+    out property <brush> background: root.skin.window.alpha > 0 ? root.skin.window : Palette.background;
+    out property <brush> foreground: root.skin.text.alpha > 0 ? root.skin.text : Palette.foreground;
+    out property <brush> control-background: root.skin.button.alpha > 0 ? root.skin.button : Palette.control-background;
+    out property <brush> control-foreground: root.skin.text.alpha > 0 ? root.skin.text : Palette.control-foreground;
+    out property <brush> accent-background: root.skin.accent.alpha > 0 ? root.skin.accent : Palette.accent-background;
+    out property <brush> selection-background: root.skin.accent.alpha > 0 ? root.skin.accent : Palette.selection-background;
+    out property <brush> selection-foreground: root.skin.accent-text.alpha > 0 ? root.skin.accent-text : Palette.selection-foreground;
+    out property <brush> border: root.skin.border.alpha > 0 ? root.skin.border : Palette.border;
+    // Around the video, and what is written there.
+    out property <color> canvas: root.skin.canvas.alpha > 0 ? root.skin.canvas : black;
+    out property <brush> on-canvas: root.skin.canvas.alpha > 0 ? root.foreground : #d8d8d8;
+    property <color> below: Palette.background;
+    // Whether the system's own colours are dark.
+    out property <bool> is-dark: root.below.red + root.below.green + root.below.blue < 384;
+    // For the styles that can switch by themselves (Windows, macOS). 0 as the system, 1 light, 2 dark.
+    public function apply(choice: int) {
+        Palette.color-scheme = choice == 1 ? ColorScheme.light : choice == 2 ? ColorScheme.dark : ColorScheme.unknown;
+    }
+}
+
+// `colored`: it has colours of its own, so it is not drawn in the colour of the text.
+export struct Icon { image: image, colored: bool }
+
+// The numbers are the places in ICONS in src/app/skins.rs.
+export global Icons {
+    // Those of the skin; an empty one, or none: the built-in one.
+    in property <[image]> skin;
+    in property <bool> colored;
+    pure function pick(place: int, built-in: image) -> Icon {
+        root.skin[place].width > 0 ? { image: root.skin[place], colored: root.colored } : { image: built-in, colored: false }
+    }
+    // Four for the small pictures in the list of skins, never those of a skin.
+    public pure function sample(place: int) -> image {
+        place == 0 ? @image-url("icons/open.svg") : place == 1 ? @image-url("icons/play.svg") : place == 2 ? @image-url("icons/volume.svg") : @image-url("icons/full.svg")
+    }
+    // audio-volume-high
+    out property <Icon> volume: root.pick(0, @image-url("icons/volume.svg"));
+    // audio-volume-muted
+    out property <Icon> muted: root.pick(1, @image-url("icons/muted.svg"));
+    // audio-x-generic
+    out property <Icon> music: root.pick(2, @image-url("icons/music.svg"));
+    // document-open
+    out property <Icon> open: root.pick(3, @image-url("icons/open.svg"));
+    // document-save
+    out property <Icon> save: root.pick(4, @image-url("icons/save.svg"));
+    // list-add
+    out property <Icon> add: root.pick(5, @image-url("icons/add.svg"));
+    // media-playback-pause
+    out property <Icon> pause: root.pick(6, @image-url("icons/pause.svg"));
+    // media-playback-start
+    out property <Icon> play: root.pick(7, @image-url("icons/play.svg"));
+    // media-playback-stop
+    out property <Icon> stop: root.pick(8, @image-url("icons/stop.svg"));
+    // media-playlist-repeat
+    out property <Icon> repeat: root.pick(9, @image-url("icons/repeat.svg"));
+    // media-playlist-repeat-song
+    out property <Icon> repeat-one: root.pick(10, @image-url("icons/repeat-one.svg"));
+    // media-playlist-shuffle
+    out property <Icon> shuffle: root.pick(11, @image-url("icons/shuffle.svg"));
+    // media-seek-backward
+    out property <Icon> back: root.pick(12, @image-url("icons/back.svg"));
+    // media-seek-forward
+    out property <Icon> forward: root.pick(13, @image-url("icons/forward.svg"));
+    // media-skip-backward
+    out property <Icon> previous: root.pick(14, @image-url("icons/previous.svg"));
+    // media-skip-forward
+    out property <Icon> next: root.pick(15, @image-url("icons/next.svg"));
+    // only-picture
+    out property <Icon> only-video: root.pick(16, @image-url("icons/only-video.svg"));
+    // pencil
+    out property <Icon> pencil: root.pick(17, @image-url("icons/pencil.svg"));
+    // view-fullscreen
+    out property <Icon> full: root.pick(18, @image-url("icons/full.svg"));
+    // view-media-playlist
+    out property <Icon> list: root.pick(19, @image-url("icons/list.svg"));
+    // view-refresh
+    out property <Icon> again: root.pick(20, @image-url("icons/repeat.svg"));
+    // window-close
+    out property <Icon> cross: root.pick(21, @image-url("icons/cross.svg"));
+}

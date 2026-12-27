@@ -1,6 +1,6 @@
 // The slider and the buttons: below the picture in the normal mode, over it in the mode "Only the video".
+import { Icons, Theme } from "theme.slint";
 import { CutPart } from "cutter.slint";
-import { Palette } from "std-widgets.slint";
 import { IconButton } from "icon_button.slint";
 import { JumpSlider } from "jump_slider.slint";
 
@@ -53,7 +53,7 @@ export component Controls inherits Rectangle {
         width: max(2px, self.way * ((part.to - part.from) / max(1, root.duration)));
         height: 14px;
         border-radius: 3px;
-        background: Palette.accent-background.with-alpha(0.35);
+        background: Theme.accent-background.with-alpha(0.35);
     }
 
     VerticalLayout {
@@ -72,30 +72,30 @@ export component Controls inherits Rectangle {
                 changed(to) => { root.dragging = true; root.drag(to); }
                 released(to) => { root.dragging = false; root.go-to(to); }
             }
-            Text { text: root.times; color: Palette.foreground; vertical-alignment: center; }
+            Text { text: root.times; color: Theme.foreground; vertical-alignment: center; }
         }
 
         HorizontalLayout {
             spacing: 2px;
 
-            IconButton { name: @tr("Back"); icon: @image-url("icons/back.svg"); enabled: root.loaded; clicked => { root.act(Act.back); } }
+            IconButton { name: @tr("Back"); icon: Icons.back; enabled: root.loaded; clicked => { root.act(Act.back); } }
             IconButton {
                 name: root.playing ? @tr("Pause") : @tr("Play");
-                icon: root.playing ? @image-url("icons/pause.svg") : @image-url("icons/play.svg");
+                icon: root.playing ? Icons.pause : Icons.play;
                 clicked => { root.act(Act.toggle); }
             }
-            IconButton { name: @tr("Forward"); icon: @image-url("icons/forward.svg"); enabled: root.loaded; clicked => { root.act(Act.forward); } }
-            IconButton { name: @tr("Stop"); icon: @image-url("icons/stop.svg"); enabled: root.loaded; clicked => { root.act(Act.stop); } }
-            IconButton { name: @tr("Previous file"); icon: @image-url("icons/previous.svg"); enabled: root.can-previous; clicked => { root.act(Act.previous-file); } }
-            IconButton { name: @tr("Next file"); icon: @image-url("icons/next.svg"); enabled: root.can-next; clicked => { root.act(Act.next-file); } }
-            Text { width: self.text == "" ? 0px : 44px; horizontal-alignment: center; text: root.speed; color: Palette.foreground; vertical-alignment: center; }
+            IconButton { name: @tr("Forward"); icon: Icons.forward; enabled: root.loaded; clicked => { root.act(Act.forward); } }
+            IconButton { name: @tr("Stop"); icon: Icons.stop; enabled: root.loaded; clicked => { root.act(Act.stop); } }
+            IconButton { name: @tr("Previous file"); icon: Icons.previous; enabled: root.can-previous; clicked => { root.act(Act.previous-file); } }
+            IconButton { name: @tr("Next file"); icon: Icons.next; enabled: root.can-next; clicked => { root.act(Act.next-file); } }
+            Text { width: self.text == "" ? 0px : 44px; horizontal-alignment: center; text: root.speed; color: Theme.foreground; vertical-alignment: center; }
 
             Rectangle { horizontal-stretch: 1; min-width: 6px; }
-            if root.saving != "": Text { text: @tr("Saving: {}", root.saving); color: Palette.foreground; vertical-alignment: center; }
+            if root.saving != "": Text { text: @tr("Saving: {}", root.saving); color: Theme.foreground; vertical-alignment: center; }
 
             IconButton {
                 name: @tr("Mute");
-                icon: root.muted ? @image-url("icons/muted.svg") : @image-url("icons/volume.svg");
+                icon: root.muted ? Icons.muted : Icons.volume;
                 clicked => { root.act(Act.mute); }
             }
             JumpSlider {
@@ -110,13 +110,13 @@ export component Controls inherits Rectangle {
                 width: 44px;
                 text: root.untouched ? "S/PDIF" : root.muted ? "–" : round(root.volume) + " %";
                 // Louder than the file: it may distort.
-                color: root.volume > 100 && !root.muted && !root.untouched ? #e08020 : Palette.foreground;
+                color: root.volume > 100 && !root.muted && !root.untouched ? #e08020 : Theme.foreground;
                 vertical-alignment: center;
                 horizontal-alignment: right;
             }
-            IconButton { name: @tr("List"); lit: root.list-open; icon: @image-url("icons/list.svg"); clicked => { root.act(Act.show-list); } }
-            IconButton { name: @tr("Only the video"); icon: @image-url("icons/only-video.svg"); clicked => { root.act(Act.only-video); } }
-            IconButton { name: @tr("Full screen"); icon: @image-url("icons/full.svg"); clicked => { root.act(Act.full-screen); } }
+            IconButton { name: @tr("List"); lit: root.list-open; icon: Icons.list; clicked => { root.act(Act.show-list); } }
+            IconButton { name: @tr("Only the video"); icon: Icons.only-video; clicked => { root.act(Act.only-video); } }
+            IconButton { name: @tr("Full screen"); icon: Icons.full; clicked => { root.act(Act.full-screen); } }
         }
     }
 }

@@ -129,6 +129,11 @@ Needs ffmpeg (Linux: the package of the system; Windows: a button loads it). The
 **Settings → Plugins** shows what is there; the recorder is one of them and can be switched off. Others are folders that are put beside the settings
 (**Open folder**), and they stay off until you switch them on. Their actions are in **File → Plugins**. How to write one: [docs/plugins.md](docs/plugins.md).
 
+## Appearance
+
+**Settings → Appearance**: light, dark or as the system, and **skins**, which bring other colours and, if they have any, other icons. Three come with the program
+(Midnight, Paper, High contrast). A skin is a folder or one zip file and works in ExoImageViewer, ExoImageBrowser and ExoMotion alike. How to make one: [docs/skins.md](docs/skins.md).
+
 ## Picture
 
 - Menu **Video**: size (whole picture, fill, width, height, 1:1), zoom, turning and mirroring, brightness and colours, sharpness, red-cyan 3D.

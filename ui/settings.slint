@@ -1,5 +1,6 @@
 // The settings: everything counts at once, there is nothing to confirm.
-import { Button, CheckBox, ComboBox, LineEdit, ListView, Palette, ScrollView } from "std-widgets.slint";
+import { Icons, Theme } from "theme.slint";
+import { Button, CheckBox, ComboBox, LineEdit, ListView, ScrollView } from "std-widgets.slint";
 import { IconButton } from "icon_button.slint";
 import { Page, PageEntry, PageList } from "page_list.slint";
 import { PluginRow } from "plugins.slint";
@@ -24,15 +25,90 @@ export global AppIcons {
 }
 
 component Label inherits Text {
-    color: Palette.foreground;
+    color: Theme.foreground;
     vertical-alignment: center;
     wrap: word-wrap;
 }
 
 component Hint inherits Text {
-    color: Palette.foreground.with-alpha(0.65);
+    color: Theme.foreground.with-alpha(0.65);
     font-size: 12px;
     wrap: word-wrap;
+}
+
+// A skin in the list: its name, its colours (without gaps) and some of its icons.
+export struct SkinRow {
+    name: string, window: color, text: color, field: color, button: color, accent: color, border: color, canvas: color, icons: [image], colored: bool
+}
+
+// A small picture of the program in the colours of the skin, with the name below it.
+component SkinCard inherits Rectangle {
+    in property <SkinRow> shown;
+    in property <bool> chosen;
+    callback clicked;
+    width: 124px;
+    height: 104px;
+    border-radius: 6px;
+    border-width: root.chosen ? 2px : touch.has-hover ? 1px : 0px;
+    border-color: Theme.accent-background;
+    accessible-role: radio-button;
+    accessible-label: root.shown.name;
+    accessible-checked: root.chosen;
+    accessible-action-default => { root.clicked(); }
+    Rectangle {
+        x: 2px;
+        y: 4px;
+        width: 120px;
+        height: 72px;
+        clip: true;
+        border-radius: 3px;
+        border-width: 1px;
+        border-color: root.shown.border;
+        background: root.shown.window;
+        Rectangle {
+            x: 1px;
+            y: 1px;
+            width: 76px;
+            height: 46px;
+            background: root.shown.canvas;
+            Rectangle {
+                width: 100%;
+                height: 32px;
+                background: @linear-gradient(180deg, #7db7e8 0%, #cfe3ee 55%, #6d9a5b 56%, #4d7a43 100%);
+            }
+        }
+        Rectangle {
+            x: 77px;
+            y: 1px;
+            width: 42px;
+            height: 46px;
+            background: root.shown.field;
+            Rectangle { x: 0; y: 4px; height: 9px; background: root.shown.accent; }
+            for line in 2: Rectangle { x: 4px; y: 19px + line * 8px; width: line == 0 ? 32px : 22px; height: 2px; background: root.shown.text; }
+        }
+        Rectangle { x: 6px; y: 50px; width: 108px; height: 3px; border-radius: 1.5px; background: root.shown.border; }
+        Rectangle { x: 6px; y: 50px; width: 44px; height: 3px; border-radius: 1.5px; background: root.shown.accent; }
+        for i in 4: Image {
+            property <bool> own: root.shown.icons[i].width > 0;
+            x: 6px + i * 18px;
+            y: 56px;
+            width: 13px;
+            height: 13px;
+            source: self.own ? root.shown.icons[i] : Icons.sample(i);
+            colorize: self.own && root.shown.colored ? transparent : root.shown.text;
+        }
+        Rectangle { x: 88px; y: 57px; width: 26px; height: 11px; border-radius: 2px; border-width: 1px; border-color: root.shown.border; background: root.shown.button; }
+    }
+    Text {
+        x: 4px;
+        y: 80px;
+        width: parent.width - 8px;
+        text: root.shown.name;
+        color: Theme.foreground;
+        horizontal-alignment: center;
+        overflow: elide;
+    }
+    touch := TouchArea { clicked => { root.clicked(); } }
 }
 
 // The ways of the remote control: which are wanted, and where they are (0: not open).
@@ -66,7 +142,7 @@ export component SettingsWindow inherits Window {
     preferred-height: 600px;
     min-width: 620px;
     min-height: 420px;
-    background: Palette.background;
+    background: Theme.background;
 
     in-out property <int> language;
     in-out property <int> appearance;
@@ -95,6 +171,20 @@ export component SettingsWindow inherits Window {
     in property <string> remote-address;
     in property <image> remote-picture;
     in property <string> remote-problem;
+    // The skins; the first row is "without".
+    in property <[SkinRow]> skins;
+    in property <int> skin-index;
+    // The skin has only colours for: 1 light, 2 dark.
+    in property <int> skin-always;
+    in property <[string]> skin-problems;
+    in property <string> skin-folder;
+    callback skin-chosen(int);
+    callback open-skin-folder;
+    callback look-for-skins;
+    public pure function without-skin() -> string { @tr("Without") }
+    public pure function skin-problem(name: string, too-new: bool, why: string) -> string {
+        too-new ? @tr("{} needs a newer version of the program.", name) : @tr("{} cannot be used: {}", name, why)
+    }
     in property <RemoteWays> remote-ways;
     in property <RemotePorts> remote-ports;
     in property <string> remote-host;
@@ -123,9 +213,6 @@ export component SettingsWindow inherits Window {
     // The command that waits for its new key.
     in-out property <string> waiting;
     callback changed-something;
-    public function use-colours(choice: int) {
-        Palette.color-scheme = choice == 1 ? ColorScheme.light : choice == 2 ? ColorScheme.dark : ColorScheme.unknown;
-    }
     // False: this is no key for a command.
     callback new-key(string, string, bool, bool, bool) -> bool;
     callback remove-key(string);
@@ -156,7 +243,7 @@ export component SettingsWindow inherits Window {
                 spacing: 10px;
                 list := PageList {
                     entries: [
-                        { title: @tr("Program"), page: -1 }, { title: @tr("General"), page: 0 }, { title: @tr("Playback"), page: 1 },
+                        { title: @tr("Program"), page: -1 }, { title: @tr("General"), page: 0 }, { title: @tr("Appearance"), page: 7 }, { title: @tr("Playback"), page: 1 },
                         { title: @tr("System"), page: 2 }, { title: @tr("Keys"), page: 3 },
                         { title: @tr("Extensions"), page: -1 }, { title: @tr("Status"), page: 6 }, { title: @tr("Plugins"), page: 5 },
                     ];
@@ -170,8 +257,8 @@ export component SettingsWindow inherits Window {
                         padding-left: 14px;
                         Text {
                         text: root.page == 0 ? @tr("General") : root.page == 1 ? @tr("Playback") : root.page == 2 ? @tr("System") : root.page == 3 ? @tr("Keys")
-                            : root.page == 5 ? @tr("Plugins") : root.page == 6 ? @tr("Status") : root.shown-plugin.name;
-                        color: Palette.foreground;
+                            : root.page == 7 ? @tr("Appearance") : root.page == 5 ? @tr("Plugins") : root.page == 6 ? @tr("Status") : root.shown-plugin.name;
+                        color: Theme.foreground;
                         font-size: 19px;
                         font-weight: 600;
                         vertical-alignment: center;
@@ -188,8 +275,6 @@ export component SettingsWindow inherits Window {
                                 alignment: start;
                                 Label { text: @tr("Language"); }
                                 ComboBox { model: [@tr("As the system"), "Magyar", "Deutsch", "English"]; current-index <=> root.language; selected => { root.changed-something(); } }
-                                Label { text: @tr("Appearance"); }
-                                ComboBox { model: [@tr("As the system"), @tr("Light"), @tr("Dark")]; current-index <=> root.appearance; selected => { root.changed-something(); } }
                                 Label { text: @tr("Icon of the program"); }
                                 for line in 2: HorizontalLayout {
                                     alignment: start;
@@ -200,11 +285,53 @@ export component SettingsWindow inherits Window {
                                         height: 84px;
                                         border-radius: 10px;
                                         border-width: root.icon-number == self.number ? 3px : 1px;
-                                        border-color: root.icon-number == self.number ? Palette.accent-background : Palette.foreground.with-alpha(0.15);
-                                        background: icon-area.has-hover ? Palette.foreground.with-alpha(0.08) : transparent;
+                                        border-color: root.icon-number == self.number ? Theme.accent-background : Theme.foreground.with-alpha(0.15);
+                                        background: icon-area.has-hover ? Theme.foreground.with-alpha(0.08) : transparent;
                                         Image { width: 64px; height: 64px; source: AppIcons.at(parent.number); }
                                         icon-area := TouchArea { clicked => { root.icon-number = parent.number; root.changed-something(); } }
                                     }
+                                }
+                            }
+                        }
+                        Page {
+                            number: 7;
+                            shown: list.page;
+                            VerticalLayout {
+                                padding: 14px;
+                                spacing: 10px;
+                                Label { text: @tr("Colours"); }
+                                HorizontalLayout {
+                                    spacing: 12px;
+                                    ComboBox { enabled: root.skin-always == 0; model: [@tr("As the system"), @tr("Light"), @tr("Dark")]; current-index <=> root.appearance; selected => { root.changed-something(); } }
+                                    Hint { horizontal-stretch: 1; vertical-alignment: center; text: root.skin-always == 0 ? "" : root.skin-always == 1 ? @tr("This skin is always light.") : @tr("This skin is always dark."); }
+                                }
+                                Label { text: @tr("Skin: other colours and icons"); }
+                                ScrollView {
+                                    vertical-stretch: 1;
+                                    min-height: 120px;
+                                    content-width: cards.width;
+                                    content-height: cards.height;
+                                    cards := Rectangle {
+                                        x: 0;
+                                        y: 0;
+                                        width: 4 * 127px;
+                                        height: ceil(root.skins.length / 4) * 112px;
+                                        for skin[number] in root.skins: SkinCard {
+                                            x: mod(number, 4) * 127px;
+                                            y: floor(number / 4) * 112px;
+                                            shown: skin;
+                                            chosen: number == root.skin-index;
+                                            clicked => { root.skin-chosen(number); }
+                                        }
+                                    }
+                                }
+                                for wrong in root.skin-problems: Hint { text: wrong; color: #d04040; }
+                                Hint { text: @tr("A skin is a folder or a zip file with a skin.toml and, if it has any, icons. It belongs into this folder: {}", root.skin-folder); }
+                                HorizontalLayout {
+                                    alignment: start;
+                                    spacing: 8px;
+                                    Button { text: @tr("Open folder"); clicked => { root.open-skin-folder(); } }
+                                    Button { text: @tr("Look again"); clicked => { root.look-for-skins(); } }
                                 }
                             }
                         }
@@ -276,12 +403,12 @@ export component SettingsWindow inherits Window {
                                     spacing: 3px;
                                     HorizontalLayout {
                                         spacing: 10px;
-                                        Text { width: 90px; text: tool.name; color: Palette.foreground; font-weight: 600; vertical-alignment: center; }
-                                        Text { width: 160px; text: tool.version; color: Palette.foreground; vertical-alignment: center; overflow: elide; }
+                                        Text { width: 90px; text: tool.name; color: Theme.foreground; font-weight: 600; vertical-alignment: center; }
+                                        Text { width: 160px; text: tool.version; color: Theme.foreground; vertical-alignment: center; overflow: elide; }
                                         Text {
                                             horizontal-stretch: 1;
                                             text: tool.health == 0 ? "✓" : tool.health == 1 ? @tr("old") : @tr("missing");
-                                            color: tool.health == 0 ? Palette.foreground : #d04040;
+                                            color: tool.health == 0 ? Theme.foreground : #d04040;
                                             vertical-alignment: center;
                                         }
                                         if tool.by-itself: Button { text: @tr("Update"); enabled: !root.updating; clicked => { root.update-tool(tool.name); } }
@@ -315,23 +442,23 @@ export component SettingsWindow inherits Window {
                                     vertical-stretch: 1;
                                     for row in root.keys: Rectangle {
                                         height: 32px;
-                                        background: root.waiting == row.id ? Palette.accent-background.with-alpha(0.25) : line-area.has-hover ? Palette.foreground.with-alpha(0.06) : transparent;
+                                        background: root.waiting == row.id ? Theme.accent-background.with-alpha(0.25) : line-area.has-hover ? Theme.foreground.with-alpha(0.06) : transparent;
                                         line-area := TouchArea { double-clicked => { root.waiting = row.id; catcher.focus(); } }
                                         HorizontalLayout {
                                             padding-left: 8px;
                                             padding-right: 12px;
                                             spacing: 8px;
-                                            Text { horizontal-stretch: 1; text: row.name; color: Palette.foreground; vertical-alignment: center; overflow: elide; }
+                                            Text { horizontal-stretch: 1; text: row.name; color: Theme.foreground; vertical-alignment: center; overflow: elide; }
                                             Text {
                                                 width: 190px;
                                                 text: root.waiting == row.id ? @tr("Press the new key…") : row.keys == "" ? @tr("No key") : row.keys;
-                                                color: row.keys == "" || root.waiting == row.id ? Palette.foreground.with-alpha(0.6) : Palette.foreground;
+                                                color: row.keys == "" || root.waiting == row.id ? Theme.foreground.with-alpha(0.6) : Theme.foreground;
                                                 font-weight: 600;
                                                 vertical-alignment: center;
                                                 overflow: elide;
                                             }
-                                            IconButton { name: @tr("Change"); icon: @image-url("icons/pencil.svg"); clicked => { root.waiting = row.id; catcher.focus(); } }
-                                            IconButton { name: @tr("Take this key away"); enabled: row.keys != ""; icon: @image-url("icons/cross.svg"); clicked => { root.remove-key(row.id); } }
+                                            IconButton { name: @tr("Change"); icon: Icons.pencil; clicked => { root.waiting = row.id; catcher.focus(); } }
+                                            IconButton { name: @tr("Take this key away"); enabled: row.keys != ""; icon: Icons.cross; clicked => { root.remove-key(row.id); } }
                                         }
                                     }
                                 }
@@ -368,7 +495,7 @@ export component SettingsWindow inherits Window {
                                                     toggled => { root.switch-plugin(plugin.id, self.checked); }
                                                 }
                                                 Hint { text: plugin.about; visible: self.text != ""; height: self.text == "" ? 0px : self.preferred-height; }
-                                                Hint { text: root.about-plugin(plugin); color: plugin.problem != "" ? #d04040 : Palette.foreground.with-alpha(0.65); }
+                                                Hint { text: root.about-plugin(plugin); color: plugin.problem != "" ? #d04040 : Theme.foreground.with-alpha(0.65); }
                                             }
                                             VerticalLayout {
                                                 alignment: center;
@@ -410,7 +537,7 @@ export component SettingsWindow inherits Window {
                                                 Hint { text: plugin.version == "" ? "" : @tr("Version {}", plugin.version); vertical-alignment: center; }
                                             }
                                             if plugin.about != "": Label { text: plugin.about; }
-                                            Hint { text: root.about-plugin(plugin); color: plugin.problem != "" ? #d04040 : Palette.foreground.with-alpha(0.65); }
+                                            Hint { text: root.about-plugin(plugin); color: plugin.problem != "" ? #d04040 : Theme.foreground.with-alpha(0.65); }
                                             if plugin.offers != "": Label { text: @tr("In the menu File → Plugins: {}", plugin.offers); }
                                             if plugin.id == "recorder" && plugin.own && plugin.on && plugin.problem == "": HorizontalLayout {
                                                 alignment: start;

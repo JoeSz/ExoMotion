@@ -149,14 +149,17 @@ impl App {
         }
     }
 
+    pub fn dress_text_window(&self) {
+        self.plugins.text.borrow().iter().for_each(super::skins::dress);
+    }
+
     fn show_text(&self, title: &str, text: &str) {
         let mut borrowed = self.plugins.text.borrow_mut();
         if borrowed.is_none() {
             *borrowed = TextWindow::new().ok();
         }
         let Some(window) = &*borrowed else { return };
-        let settings = self.settings.borrow();
-        window.invoke_use_colours(settings.appearance);
+        super::skins::dress(window);
         window.set_name(title.into());
         window.set_text(text.into());
         let weak = window.as_weak();
@@ -243,12 +246,7 @@ impl App {
         window.on_open_plugin_folder(|| {
             let Some(folder) = plugins::own_folder() else { return };
             let _ = std::fs::create_dir_all(&folder);
-            let program = match std::env::consts::OS {
-                "windows" => "explorer.exe",
-                "macos" => "open",
-                _ => "xdg-open",
-            };
-            let _ = std::process::Command::new(program).arg(folder).spawn();
+            open_folder(&folder);
         });
         self.connect_remote(window);
         let app = self.clone();
@@ -259,4 +257,14 @@ impl App {
             window.on_open_recorder(move || app.show_recorder());
         }
     }
+}
+
+/// In the program of the desktop for files.
+pub fn open_folder(folder: &std::path::Path) {
+    let program = match std::env::consts::OS {
+        "windows" => "explorer.exe",
+        "macos" => "open",
+        _ => "xdg-open",
+    };
+    let _ = std::process::Command::new(program).arg(folder).spawn();
 }

@@ -1,5 +1,6 @@
 // The panels for the sound and for the look of the subtitles.
-import { Button, CheckBox, ComboBox, LineEdit, Palette } from "std-widgets.slint";
+import { Icons, Theme } from "theme.slint";
+import { Button, CheckBox, ComboBox, LineEdit } from "std-widgets.slint";
 import { IconButton } from "icon_button.slint";
 import { JumpSlider } from "jump_slider.slint";
 import { Row } from "picture.slint";
@@ -15,7 +16,7 @@ export struct SoundValues {
 }
 export struct SubtitleValues { size: int, place: int, font: string, colour: int, outline: int, on-box: bool }
 
-component Label inherits Text { color: Palette.foreground; vertical-alignment: center; }
+component Label inherits Text { color: Theme.foreground; vertical-alignment: center; }
 
 component Band inherits VerticalLayout {
     in property <string> name;
@@ -46,14 +47,14 @@ component Panel inherits Rectangle {
     callback done;
     height: rows.preferred-height;
     border-radius: 8px;
-    background: Palette.background.with-alpha(0.93);
+    background: Theme.background.with-alpha(0.93);
     TouchArea { }
     rows := VerticalLayout {
         padding: 12px;
         spacing: 6px;
         HorizontalLayout {
             Label { horizontal-stretch: 1; text: root.title; font-weight: 600; }
-            IconButton { name: @tr("Close"); icon: @image-url("icons/cross.svg"); clicked => { root.done(); } }
+            IconButton { name: @tr("Close"); icon: Icons.cross; clicked => { root.done(); } }
         }
         @children
     }
@@ -78,7 +79,7 @@ export component SoundPanel inherits Panel {
     init => { root.show-choices(); }
     changed sound => { root.show-choices(); }
 
-    if root.untouched: Text { text: @tr("The sound goes to the amplifier as it is: this counts for other sound only."); color: Palette.foreground; wrap: word-wrap; }
+    if root.untouched: Text { text: @tr("The sound goes to the amplifier as it is: this counts for other sound only."); color: Theme.foreground; wrap: word-wrap; }
     HorizontalLayout {
         spacing: 8px;
         Label { text: @tr("Equalizer"); }
@@ -107,7 +108,7 @@ export component SoundPanel inherits Panel {
             selected => { root.sound.channels = self.current-index; root.sound-changed(); }
         }
     }
-    Text { text: @tr("Apart from the equalizer, this is remembered for this video only."); color: Palette.foreground.with-alpha(0.65); font-size: 12px; wrap: word-wrap; }
+    Text { text: @tr("Apart from the equalizer, this is remembered for this video only."); color: Theme.foreground.with-alpha(0.65); font-size: 12px; wrap: word-wrap; }
     HorizontalLayout {
         alignment: start;
         Button { text: @tr("Usual for all videos"); clicked => { root.for-all(); } }
@@ -139,7 +140,7 @@ export component SubtitlePanel inherits Panel {
         LineEdit { text: root.look.font; placeholder-text: @tr("The usual one"); accepted(text) => { root.look.font = text; root.look-changed(); } edited(text) => { root.look.font = text; root.look-changed(); } }
     }
     CheckBox { text: @tr("On a dark box"); checked: root.look.on-box; toggled => { root.look.on-box = self.checked; root.look-changed(); } }
-    Text { text: @tr("Counts for all videos. Subtitles with a look of their own (.ass) keep it."); color: Palette.foreground.with-alpha(0.65); font-size: 12px; wrap: word-wrap; }
+    Text { text: @tr("Counts for all videos. Subtitles with a look of their own (.ass) keep it."); color: Theme.foreground.with-alpha(0.65); font-size: 12px; wrap: word-wrap; }
     HorizontalLayout {
         alignment: start;
         Button { text: @tr("As usual"); clicked => { root.look = { size: 100, place: 100, font: "", colour: 0, outline: 17, on-box: false }; root.look-changed(); } }

@@ -1,5 +1,6 @@
 // Plugins (src/app/plugins.rs): their rows in the settings, and the window for a text that one gives.
-import { Button, Palette, TextEdit } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { Button, TextEdit } from "std-widgets.slint";
 
 // `library`: it runs inside this program. `problem`: why it cannot be used. `own`: it came with the program. `offers`: the names
 // of its actions.
@@ -16,10 +17,7 @@ export component TextWindow inherits Window {
     preferred-height: 360px;
     min-width: 300px;
     min-height: 200px;
-    background: Palette.background;
-    public function use-colours(choice: int) {
-        Palette.color-scheme = choice == 1 ? ColorScheme.light : choice == 2 ? ColorScheme.dark : ColorScheme.unknown;
-    }
+    background: Theme.background;
     VerticalLayout {
         padding: 10px;
         spacing: 8px;

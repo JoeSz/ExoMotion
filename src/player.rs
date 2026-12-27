@@ -667,6 +667,11 @@ impl Player {
         self.mpv.command(&["cycle", "mute"]);
     }
 
+    /// What is around the video.
+    pub fn set_canvas(&self, red: u8, green: u8, blue: u8) {
+        self.mpv.set("background-color", &format!("#{red:02X}{green:02X}{blue:02X}"));
+    }
+
     pub fn set_speed(&self, speed: f64) {
         lock(&self.state).speed = speed;
         self.mpv.set("speed", &speed.to_string());

@@ -23,6 +23,7 @@ mod playlist;
 mod plugins;
 mod preview;
 mod settings;
+mod skin;
 mod sound;
 mod subtitles;
 mod talk;

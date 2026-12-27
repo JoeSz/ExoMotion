@@ -113,7 +113,14 @@ pub fn detach() {}
 pub fn numbers_for_mpv() {}
 
 /// (Slint colours its own widgets, see `use-colours` in ui/main.slint.)
-pub fn set_colours(_choice: i32) {}
+pub fn set_colours(_choice: i32) -> Option<bool> {
+    None
+}
+
+pub fn add_colours(_roles: &[[u32; 2]], _disabled: Option<u32>) {}
+
+/// (There Slint tells it, `system-colours-changed` in ui/main.slint.)
+pub fn on_system_change(_changed: extern "C" fn()) {}
 
 /// The window in front of the others, also when it was minimized.
 pub fn come_forward(window: &MainWindow) {

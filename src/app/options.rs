@@ -1,7 +1,6 @@
 //! The settings window, and making the settings count.
 use super::App;
 use crate::keys::{shown, Keys, COMMANDS};
-use crate::picture;
 use crate::settings::{Settings, ICONS, LANGUAGES};
 use crate::{AppIcons, KeyRow, MainWindow, SettingsWindow, Words};
 use slint::{ComponentHandle, ModelRc, VecModel};
@@ -25,8 +24,7 @@ pub fn use_language_and_colours(window: &MainWindow, settings: &Settings) {
     if let Err(err) = slint::select_bundled_translation(if code == "en" { "" } else { code }) {
         eprintln!("exomotion: language {code}: {err}");
     }
-    window.invoke_use_colours(settings.appearance);
-    picture::set_colours(settings.appearance);
+    super::skins::put_on(window, settings);
     window.set_app_icon(window.global::<AppIcons>().invoke_at(settings.icon_number() as i32));
 }
 
@@ -64,7 +62,7 @@ impl App {
         window.set_appearance(settings.appearance);
         window.set_icon_number(settings.icon_number() as i32);
         // (Every window has colours of its own.)
-        window.invoke_use_colours(settings.appearance);
+        super::skins::dress(window);
         window.set_app_icon(window.global::<AppIcons>().invoke_at(settings.icon_number() as i32));
         window.set_with_folder(settings.with_folder);
         window.set_subtitles(settings.subtitles as i32);
@@ -75,6 +73,7 @@ impl App {
         drop(settings);
         self.show_integration(window);
         self.fill_keys(window);
+        self.fill_skins(window);
     }
 
     fn fill_keys(&self, window: &SettingsWindow) {
@@ -93,6 +92,7 @@ impl App {
         self.connect_integration(window);
         self.connect_status(window);
         self.connect_plugins(window);
+        self.connect_skins(window);
         let (app, weak) = (self.clone(), window.as_weak());
         window.on_changed_something(move || {
             if let Some(window) = weak.upgrade() {
@@ -174,7 +174,8 @@ impl App {
         }
         if (&new.language, new.appearance, &new.icon) != (&before.language, before.appearance, &before.icon) {
             use_language_and_colours(&main, &new);
-            window.invoke_use_colours(new.appearance);
+            self.dress_all();
+            self.fill_skins(window);
             window.set_app_icon(main.get_app_icon());
             self.show_keys();
             self.fill_keys(window);

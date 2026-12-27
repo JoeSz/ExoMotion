@@ -4,7 +4,7 @@
 // (The build script for the C++ would look for it beside this file.)
 #[path = "qt/colours.rs"]
 mod colours;
-pub use colours::set_colours;
+pub use colours::{add_colours, on_system_change, set_colours};
 
 use super::Area;
 use crate::mpv::{Drawing, GetProcAddress};

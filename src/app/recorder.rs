@@ -42,7 +42,7 @@ struct Now {
 
 #[derive(Default)]
 pub struct Recorder {
-    window: RefCell<Option<RecorderWindow>>,
+    pub window: RefCell<Option<RecorderWindow>>,
     /// The plugin, once it was needed.
     worker: RefCell<Option<Worker<Answer>>>,
     found: RefCell<Vec<Source>>,
@@ -131,7 +131,7 @@ impl App {
             };
             self.connect_recorder(&window);
             let settings = self.settings.borrow();
-            window.invoke_use_colours(settings.appearance);
+            super::skins::dress(&window);
             window.set_app_icon(window.global::<AppIcons>().invoke_at(settings.icon_number() as i32));
             let recorder = &settings.recorder;
             window.set_with_computer(recorder.computer);
