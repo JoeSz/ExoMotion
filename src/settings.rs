@@ -3,6 +3,7 @@ use crate::look::Look;
 use crate::playlist::Repeat;
 use crate::sound::{Bands, Sound};
 use crate::subtitles::SubtitleLook;
+use crate::talk_remote::Ways;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -82,11 +83,12 @@ pub struct Remote {
     pub code: String,
     /// It was on before: then an empty code is meant.
     pub known: bool,
+    pub ways: Ways,
 }
 
 impl Default for Remote {
     fn default() -> Remote {
-        Remote { on: false, port: 8010, code: String::new(), known: false }
+        Remote { on: false, port: 8010, code: String::new(), known: false, ways: Ways::default() }
     }
 }
 

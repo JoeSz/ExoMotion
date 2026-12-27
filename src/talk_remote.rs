@@ -10,6 +10,7 @@ pub struct Choice {
 
 /// What the page on the phone shows.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct State {
     /// Empty: nothing is open.
     pub title: String,
@@ -20,6 +21,8 @@ pub struct State {
     /// In percent, up to 200.
     pub volume: f64,
     pub muted: bool,
+    /// 1.0: as it was filmed.
+    pub speed: f64,
     pub full_screen: bool,
     /// The name of the other device on which it is played.
     pub device: String,
@@ -35,6 +38,8 @@ pub struct State {
 #[serde(tag = "do", rename_all = "kebab-case")]
 pub enum Pressed {
     Toggle,
+    Resume,
+    Pause,
     Stop,
     Next,
     Previous,
@@ -50,6 +55,9 @@ pub enum Pressed {
     Volume {
         value: f64,
     },
+    Speed {
+        value: f64,
+    },
     Play {
         id: String,
     },
@@ -61,13 +69,34 @@ pub enum Pressed {
     },
 }
 
+/// The ways in: the own page, and the languages of the apps that there are for other players.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Ways {
+    pub page: bool,
+    pub kodi: bool,
+    pub vlc: bool,
+    pub mpd: bool,
+    /// Its apps know no code.
+    pub mpc: bool,
+}
+
+impl Default for Ways {
+    fn default() -> Ways {
+        // (The page is not offered on Windows, the owner, 2026-12-27.)
+        Ways { page: !cfg!(windows), kodi: true, vlc: true, mpd: false, mpc: false }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "kebab-case")]
 pub enum Order {
-    /// Empty `code`: everybody in the own network may.
+    /// Empty `code`: everybody in the own network may. `port`: for the page.
     Start {
         port: u16,
         code: String,
+        #[serde(default)]
+        ways: Ways,
     },
     Stop,
     State(State),
@@ -80,6 +109,12 @@ pub enum Answer {
     Listens {
         address: String,
         picture: Vec<String>,
+    },
+    /// An app can be used now; `way`: "kodi", "vlc", "mpd" or "mpc".
+    Opened {
+        way: String,
+        address: String,
+        port: u16,
     },
     Failed {
         reason: String,

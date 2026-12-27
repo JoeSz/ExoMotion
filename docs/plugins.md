@@ -131,5 +131,12 @@ Two more special programs of this project, with a part `[cast]` and `[remote]` i
 
 - [plugins/cast](../plugins/cast) finds Chromecasts and televisions (DLNA) in the own network, gives them the file that is played, and tells how far
   they are. Only this file is given out, only to this device, under a random address; what the device does not know is converted by ffmpeg while it plays.
-- [plugins/remote](../plugins/remote) gives a page to the browser of a phone and tells what is pressed there. It only answers devices of the own
-  network, and usually only with a code.
+- [plugins/remote](../plugins/remote) tells what is pressed on a phone. It only answers devices of the own network, and usually only with a code. The ways in
+  (`ways` in the message `start`), each can be switched off:
+  - `kodi` (port 8080, `POST /jsonrpc`): the playing part of Kodi's JSON-RPC, over HTTP with a password. The library is empty; TCP 9090 is not offered, because it knows no password.
+  - `vlc` (port 8080, `/requests/status.xml`, `playlist.xml`, also as `.json`): the web interface of VLC. `browse` is empty and `in_play` does nothing: no files are shown or opened.
+  - `mpd` (port 6600): the text protocol of the Music Player Daemon, with `password` and `idle`. The queue is the list of ExoMotion.
+  - `mpc` (port 13579): the web interface of MPC-HC. It knows no password, so it is off until it is wanted.
+  - `page` (port 8010, not on Windows): a page of its own for the browser of the phone, with a QR code.
+
+  If a port is taken, one of the next three is used; `opened` tells which. Requests from web pages of other places are refused.

@@ -1296,9 +1296,6 @@ msgstr "Új kód"
 msgid "Without a code everybody in your network can control ExoMotion."
 msgstr "Kód nélkül a hálózatodon bárki vezérelheti az ExoMotiont."
 
-msgid "The phone needs it once; it is in the picture below, too."
-msgstr "A telefonnak egyszer kell; a lenti képben is benne van."
-
 msgid "Read this with the camera of the phone, or open {} in its browser."
 msgstr "Olvasd be a telefon kamerájával, vagy nyisd meg a böngészőjében: {}"
 
@@ -1319,3 +1316,24 @@ msgstr "Semmit nem tömörít újra."
 
 msgid "Without packing again they can only begin a little earlier: {}"
 msgstr "Újratömörítés nélkül csak kicsit korábban kezdődhetnek: {}"
+
+msgid "Address: {0}, port: {1}"
+msgstr "Cím: {0}, port: {1}"
+
+msgid "The app asks for it as the password; the user name does not matter."
+msgstr "Az app jelszóként kéri; a felhasználónév mindegy."
+
+msgid "Apps for {}"
+msgstr "Appok ehhez: {}"
+
+msgid "iPhone: only with advertisements."
+msgstr "iPhone: csak reklámmal."
+
+msgid "These apps know no password: everybody in your network can then control ExoMotion."
+msgstr "Ezek az appok nem ismernek jelszót: ilyenkor a hálózatodon bárki vezérelheti az ExoMotiont."
+
+msgid "KDE Connect needs nothing of this: its media control finds ExoMotion by itself."
+msgstr "A KDE Connecthez ebből semmi nem kell: a médiavezérlője magától megtalálja az ExoMotiont."
+
+msgid "A page for the browser of the phone, without an app"
+msgstr "Oldal a telefon böngészőjének, app nélkül"

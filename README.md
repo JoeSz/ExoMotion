@@ -111,8 +111,18 @@ Needs ffmpeg (Linux: the package of the system; Windows: a button loads it). The
 ## On the television, and from the phone
 
 - **Playback → Play on another device** (Ctrl+D): Chromecast and televisions with DLNA in your network. The usual buttons and keys then work there.
-- **Settings → Remote control** (Linux; not in the package for Windows yet): off until you switch it on. Read the picture with the camera of the phone and control ExoMotion in its browser: playing,
-  position, volume, tracks, the list. Only devices of your own network can reach it, and they need the code.
+- **Settings → Remote control**: off until you switch it on. Then the free apps for other players control ExoMotion, too: playing, position, volume, tracks, the list.
+  Put the address, the port and the code (as the password) that you see there into the app:
+
+  | | Android | iPhone |
+  |---|---|---|
+  | Kodi | [Kore](https://github.com/xbmc/Kore), Yatse | [Official Kodi Remote](https://github.com/xbmc/Official-Kodi-Remote-iOS), SYBU for Kodi |
+  | VLC | [VlcFreemote](https://github.com/nicolasbrailo/VlcFreemote), Wifi Remote Play | only with advertisements |
+  | MPD | [M.A.L.P.](https://gitlab.com/gateship-one/malp) | [MaximumMPD](https://github.com/rbackhouse/MaximumMPD) |
+  | MPC-HC (without a password) | Wifi Remote Play | |
+
+  On Linux there is also a page for the browser of the phone, without an app: read the QR code with its camera. Only devices of your own network can reach any of this.
+- **KDE Connect** needs no setting: its media control finds ExoMotion by itself, on Linux and on Windows.
 
 ## Plugins
 

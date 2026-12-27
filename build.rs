@@ -1,5 +1,7 @@
 //! Turns the .slint files into Rust, puts the translations in, and on Linux compiles the few lines of C++ for Qt.
 
+include!("build_windows.rs");
+
 fn main() {
     let system = std::env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
     let style = match system.as_str() {
@@ -20,18 +22,13 @@ fn main() {
     }
 }
 
-/// The icon into the exe. (tools/ico.py makes each .ico out of its .svg.)
+/// The icons into the exe (tools/ico.py makes each .ico out of its .svg), and what it is.
 fn embed_icon() {
     println!("cargo:rerun-if-changed=ui/icons/app");
-    let out = std::path::PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR")).join("icon.o");
-    let windres = if cfg!(windows) { "windres" } else { "x86_64-w64-mingw32-windres" };
-    let mut command = std::process::Command::new(windres);
-    command.args(["-O", "coff", "-I", "ui/icons/app", "ui/icons/app/exomotion.rc", "-o"]).arg(&out);
-    match command.status() {
-        Ok(status) if status.success() => println!("cargo:rustc-link-arg-bins={}", out.display()),
-        // No icon is no reason to fail the build.
-        _ => println!("cargo:warning=no {windres}: the exe gets no icon"),
-    }
+    println!("cargo:rerun-if-changed=build_windows.rs");
+    let place = std::env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR").replace('\\', "/") + "/ui/icons/app";
+    let icons = std::fs::read_to_string("ui/icons/app/exomotion.rc").expect("exomotion.rc");
+    describe_for_windows("exomotion", &icons.replace("ICON \"", &format!("ICON \"{place}/")));
 }
 
 /// The C++ in src/picture/qt.rs, with the Qt that Slint uses (its place comes from the crate qttypes).

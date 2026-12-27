@@ -1,9 +1,9 @@
 //! The remote control for phones (plugins/remote). It is off until the user switches it on in the settings.
 use super::{options, App};
 use crate::plugins::{Worker, REMOTE};
-use crate::talk_remote::{Answer, Choice, Order, Pressed, State};
+use crate::talk_remote::{Answer, Choice, Order, Pressed, State, Ways};
 use crate::tracks::{Kind, Track};
-use crate::{Act, SettingsWindow};
+use crate::{Act, RemotePorts, RemoteWays, SettingsWindow};
 use slint::{Image, Rgba8Pixel, SharedPixelBuffer};
 use std::cell::{Cell, RefCell};
 use std::hash::{BuildHasher, Hasher};
@@ -17,6 +17,8 @@ pub struct Remote {
     address: RefCell<String>,
     picture: RefCell<Vec<String>>,
     problem: RefCell<String>,
+    /// Each way that is open for apps, its address and its port.
+    opened: RefCell<Vec<(String, String, u16)>>,
     told: Cell<Option<Instant>>,
 }
 
@@ -43,15 +45,15 @@ fn draw(rows: &[String]) -> Image {
 impl App {
     /// Starts it, stops it, or starts it with another code: as the settings say.
     pub fn fit_remote(&self) {
-        // (Its end is also the end of the page.)
+        // (Its end is also the end of everything that it gives out.)
         drop(self.remote.worker.take());
-        self.remote.address.borrow_mut().clear();
-        self.remote.picture.borrow_mut().clear();
+        self.forget_places();
         self.remote.problem.borrow_mut().clear();
         let settings = self.settings.borrow().remote.clone();
         if let (true, Some(plugin)) = (settings.on, self.plugin(REMOTE)) {
             let started = plugin.path().and_then(|path| Worker::start(&path)).and_then(|mut worker| {
-                let order = Order::Start { port: settings.port, code: settings.code.clone() };
+                let order =
+                    Order::Start { port: settings.port, code: settings.code.clone(), ways: settings.ways };
                 worker.say(&order).then_some(worker).ok_or_else(|| "the plugin has ended".into())
             });
             match started {
@@ -62,6 +64,12 @@ impl App {
         self.show_remote();
     }
 
+    fn forget_places(&self) {
+        self.remote.address.borrow_mut().clear();
+        self.remote.picture.borrow_mut().clear();
+        self.remote.opened.borrow_mut().clear();
+    }
+
     /// In the settings window, if it is there.
     pub fn show_remote(&self) {
         let options = self.options.borrow();
@@ -69,6 +77,24 @@ impl App {
         let settings = self.settings.borrow();
         window.set_remote_on(settings.remote.on);
         window.set_remote_code(settings.remote.code.as_str().into());
+        let ways = settings.remote.ways;
+        window.set_remote_ways(RemoteWays {
+            page: ways.page,
+            kodi: ways.kodi,
+            vlc: ways.vlc,
+            mpd: ways.mpd,
+            mpc: ways.mpc,
+        });
+        window.set_remote_can_page(!cfg!(windows));
+        let opened = self.remote.opened.borrow();
+        let port = |way: &str| opened.iter().find(|one| one.0 == way).map_or(0, |one| i32::from(one.2));
+        window.set_remote_host(opened.first().map(|one| one.1.as_str()).unwrap_or_default().into());
+        window.set_remote_ports(RemotePorts {
+            kodi: port("kodi"),
+            vlc: port("vlc"),
+            mpd: port("mpd"),
+            mpc: port("mpc"),
+        });
         window.set_remote_address(self.remote.address.borrow().as_str().into());
         window.set_remote_problem(self.remote.problem.borrow().as_str().into());
         let picture = self.remote.picture.borrow();
@@ -87,6 +113,13 @@ impl App {
                 }
                 settings.known |= on;
             }
+            app.settings.borrow().save();
+            app.fit_remote();
+        });
+        let app = self.clone();
+        window.on_remote_ways_changed(move |ways| {
+            let RemoteWays { page, kodi, vlc, mpd, mpc } = ways;
+            App::remote_settings(&app).ways = Ways { page, kodi, vlc, mpd, mpc };
             app.settings.borrow().save();
             app.fit_remote();
         });
@@ -134,6 +167,7 @@ impl App {
             duration: state.duration,
             volume,
             muted,
+            speed: state.speed,
             full_screen: window.as_ref().is_some_and(|window| window.get_full()),
             device: self.cast_name().unwrap_or_default(),
             list: list.items.iter().map(item).collect(),
@@ -146,6 +180,8 @@ impl App {
     fn pressed(self: &Rc<App>, what: Pressed) {
         match what {
             Pressed::Toggle => self.act(Act::Toggle),
+            Pressed::Resume => self.resume(),
+            Pressed::Pause => self.set_playing(false),
             Pressed::Stop => self.act(Act::Stop),
             Pressed::Next => self.act(Act::NextFile),
             Pressed::Previous => self.act(Act::PreviousFile),
@@ -154,6 +190,8 @@ impl App {
             Pressed::Jump { value } => self.jump(value.clamp(-3600.0, 3600.0)),
             Pressed::GoTo { value } => self.go_to(value.max(0.0)),
             Pressed::Volume { value } => self.set_volume(value.clamp(0.0, 200.0)),
+            Pressed::Speed { value } if (0.25..=4.0).contains(&value) => self.player.set_speed(value),
+            Pressed::Speed { .. } => {}
             Pressed::Play { id } => self.play_item(&id),
             // (Only the numbers of tracks and "no" are known to the player.)
             Pressed::Audio { id } if id.parse::<i64>().is_ok() => {
@@ -184,6 +222,10 @@ impl App {
                     self.remote.picture.replace(picture);
                     self.show_remote();
                 }
+                Ok(Some(Answer::Opened { way, address, port })) => {
+                    self.remote.opened.borrow_mut().push((way, address, port));
+                    self.show_remote();
+                }
                 Ok(Some(Answer::Failed { reason })) => {
                     self.remote.problem.replace(reason);
                     self.show_remote();
@@ -191,8 +233,7 @@ impl App {
                 Ok(None) => break,
                 Err(()) => {
                     self.remote.worker.replace(None);
-                    self.remote.address.borrow_mut().clear();
-                    self.remote.picture.borrow_mut().clear();
+                    self.forget_places();
                     self.show_remote();
                     return;
                 }

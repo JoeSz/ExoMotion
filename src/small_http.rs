@@ -12,6 +12,8 @@ pub struct Request {
     pub method: String,
     /// Without what follows the question mark.
     pub path: String,
+    /// What follows it, as it came.
+    pub query: String,
     /// The names in small letters.
     pub headers: BTreeMap<String, String>,
     pub body: String,
@@ -29,7 +31,8 @@ pub fn read(from: impl Read) -> Option<Request> {
     from.read_line(&mut line).ok()?;
     let mut words = line.split_whitespace();
     let (method, address) = (words.next()?.to_string(), words.next()?);
-    let path = address.split('?').next()?.to_string();
+    let (path, query) = address.split_once('?').unwrap_or((address, ""));
+    let (path, query) = (path.to_string(), query.to_string());
     let mut headers = BTreeMap::new();
     loop {
         let mut line = String::new();
@@ -49,7 +52,7 @@ pub fn read(from: impl Read) -> Option<Request> {
     }
     let mut body = vec![0; length];
     from.read_exact(&mut body).ok()?;
-    Some(Request { method, path, headers, body: String::from_utf8(body).ok()? })
+    Some(Request { method, path, query, headers, body: String::from_utf8(body).ok()? })
 }
 
 /// `head`: more lines, each with its end.
@@ -156,8 +159,8 @@ mod tests {
             "POST /do?x=1 HTTP/1.1\r\nHost: 10.0.0.2:8\r\nContent-Length: 4\r\nX-A: b: c\r\n\r\n{\"a\"";
         let request = read(text.as_bytes()).unwrap();
         assert_eq!(
-            (request.method.as_str(), request.path.as_str(), request.body.as_str()),
-            ("POST", "/do", "{\"a\"")
+            (request.method.as_str(), request.path.as_str(), request.query.as_str(), request.body.as_str()),
+            ("POST", "/do", "x=1", "{\"a\"")
         );
         assert_eq!(
             (request.header("host"), request.header("x-a"), request.header("none")),

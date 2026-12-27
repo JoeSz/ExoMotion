@@ -1296,9 +1296,6 @@ msgstr "Neuer Code"
 msgid "Without a code everybody in your network can control ExoMotion."
 msgstr "Ohne Code kann jeder in Ihrem Netz ExoMotion steuern."
 
-msgid "The phone needs it once; it is in the picture below, too."
-msgstr "Das Handy braucht ihn einmal; er steckt auch im Bild unten."
-
 msgid "Read this with the camera of the phone, or open {} in its browser."
 msgstr "Mit der Kamera des Handys einlesen oder {} in seinem Browser öffnen."
 
@@ -1319,3 +1316,24 @@ msgstr "Nichts wird neu komprimiert."
 
 msgid "Without packing again they can only begin a little earlier: {}"
 msgstr "Ohne neues Komprimieren können sie nur etwas früher beginnen: {}"
+
+msgid "Address: {0}, port: {1}"
+msgstr "Adresse: {0}, Port: {1}"
+
+msgid "The app asks for it as the password; the user name does not matter."
+msgstr "Die App fragt danach als Passwort; der Benutzername ist egal."
+
+msgid "Apps for {}"
+msgstr "Apps für {}"
+
+msgid "iPhone: only with advertisements."
+msgstr "iPhone: nur mit Werbung."
+
+msgid "These apps know no password: everybody in your network can then control ExoMotion."
+msgstr "Diese Apps kennen kein Passwort: Dann kann jeder in Ihrem Netz ExoMotion steuern."
+
+msgid "KDE Connect needs nothing of this: its media control finds ExoMotion by itself."
+msgstr "KDE Connect braucht nichts davon: Seine Mediensteuerung findet ExoMotion von selbst."
+
+msgid "A page for the browser of the phone, without an app"
+msgstr "Eine Seite für den Browser des Handys, ohne App"

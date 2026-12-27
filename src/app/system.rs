@@ -12,11 +12,8 @@ impl App {
     /// What the media keys, the desktop or a second start ask for.
     pub fn take_orders(&self) {
         while let Ok(order) = self.orders.try_recv() {
-            let state = self.player.state();
             match order {
-                Order::Play if self.cast_state().is_some() => self.set_playing(true),
-                Order::Play if state.file.is_none() || state.paused || state.ended => self.player.toggle(),
-                Order::Play => {}
+                Order::Play => self.resume(),
                 Order::Pause => self.set_playing(false),
                 Order::Toggle => self.toggle(),
                 Order::Stop => {
@@ -37,6 +34,16 @@ impl App {
                     let _ = slint::quit_event_loop();
                 }
             }
+        }
+    }
+
+    /// Plays, if it does not play already.
+    pub fn resume(&self) {
+        let state = self.player.state();
+        if self.cast_state().is_some() {
+            self.set_playing(true);
+        } else if state.file.is_none() || state.paused || state.ended {
+            self.player.toggle();
         }
     }
 

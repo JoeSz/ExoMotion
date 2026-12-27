@@ -5,6 +5,7 @@ edition = "2021"
 license = "GPL-3.0-or-later"
 description = "Plugin of ExoMotion: plays on a Chromecast or a television"
 publish = false
+build = "../build.rs"
 
 [[bin]]
 name = "cast"

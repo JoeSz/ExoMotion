@@ -35,6 +35,29 @@ component Hint inherits Text {
     wrap: word-wrap;
 }
 
+// The ways of the remote control: which are wanted, and where they are (0: not open).
+export struct RemoteWays { page: bool, kodi: bool, vlc: bool, mpd: bool, mpc: bool }
+export struct RemotePorts { kodi: int, vlc: int, mpd: int, mpc: int }
+
+component RemoteWay inherits VerticalLayout {
+    in property <string> name;
+    in property <string> apps;
+    in property <string> host;
+    in property <int> port;
+    in property <bool> on;
+    callback toggled(bool);
+    spacing: 2px;
+    CheckBox { text: root.name; checked: root.on; toggled => { root.toggled(self.checked); } }
+    HorizontalLayout {
+        padding-left: 26px;
+        VerticalLayout {
+            spacing: 2px;
+            Hint { text: root.apps; }
+            if root.port > 0: Label { text: @tr("Address: {0}, port: {1}", root.host, root.port); }
+        }
+    }
+}
+
 export component SettingsWindow inherits Window {
     title: @tr("Settings") + " – ExoMotion";
     in property <image> app-icon;
@@ -72,6 +95,11 @@ export component SettingsWindow inherits Window {
     in property <string> remote-address;
     in property <image> remote-picture;
     in property <string> remote-problem;
+    in property <RemoteWays> remote-ways;
+    in property <RemotePorts> remote-ports;
+    in property <string> remote-host;
+    in property <bool> remote-can-page;
+    callback remote-ways-changed(RemoteWays);
     callback remote-changed(bool, string);
     callback remote-new-code;
     property <PluginRow> shown-plugin: root.plugins[max(0, root.page - 100)];
@@ -365,50 +393,87 @@ export component SettingsWindow inherits Window {
                             shown: list.page >= 100 ? 1 : 0;
                             VerticalLayout {
                                 padding: 14px;
-                                spacing: 10px;
-                                alignment: start;
-                                // (Made anew with every plugin, so that the switch shows this one.)
-                                for plugin in root.page >= 100 ? [root.shown-plugin] : []: VerticalLayout {
-                                    spacing: 10px;
-                                    HorizontalLayout {
+                                // (The one of the remote control is long.)
+                                ScrollView {
+                                    vertical-stretch: 1;
+                                    VerticalLayout {
                                         alignment: start;
-                                        spacing: 12px;
-                                        CheckBox { text: @tr("Switched on"); checked: plugin.on; toggled => { root.switch-plugin(plugin.id, self.checked); } }
-                                        Hint { text: plugin.version == "" ? "" : @tr("Version {}", plugin.version); vertical-alignment: center; }
-                                    }
-                                    if plugin.about != "": Label { text: plugin.about; }
-                                    Hint { text: root.about-plugin(plugin); color: plugin.problem != "" ? #d04040 : Palette.foreground.with-alpha(0.65); }
-                                    if plugin.offers != "": Label { text: @tr("In the menu File → Plugins: {}", plugin.offers); }
-                                    if plugin.id == "recorder" && plugin.own && plugin.on && plugin.problem == "": HorizontalLayout {
-                                        alignment: start;
-                                        Button { text: @tr("Record the screen…"); clicked => { root.open-recorder(); } }
-                                    }
-                                    if plugin.id == "cast" && plugin.own: Hint { text: @tr("In the menu Playback, when a video is open."); }
-                                    if plugin.id == "remote" && plugin.own && plugin.on && plugin.problem == "": VerticalLayout {
-                                        spacing: 8px;
-                                        CheckBox { text: @tr("Phones in my network may control ExoMotion"); checked: root.remote-on; toggled => { root.remote-changed(self.checked, code.text); } }
-                                        HorizontalLayout {
-                                            alignment: start;
-                                            spacing: 8px;
-                                            Hint { text: @tr("Code"); vertical-alignment: center; }
-                                            code := LineEdit { width: 160px; text: root.remote-code; accepted(text) => { root.remote-changed(root.remote-on, text); } }
-                                            Button { text: @tr("Use it"); enabled: code.text != root.remote-code; clicked => { root.remote-changed(root.remote-on, code.text); } }
-                                            Button { text: @tr("New code"); clicked => { root.remote-new-code(); } }
+                                        spacing: 10px;
+                                        padding-right: 10px;
+                                        // (Made anew with every plugin, so that the switch shows this one.)
+                                        for plugin in root.page >= 100 ? [root.shown-plugin] : []: VerticalLayout {
+                                            spacing: 10px;
+                                            HorizontalLayout {
+                                                alignment: start;
+                                                spacing: 12px;
+                                                CheckBox { text: @tr("Switched on"); checked: plugin.on; toggled => { root.switch-plugin(plugin.id, self.checked); } }
+                                                Hint { text: plugin.version == "" ? "" : @tr("Version {}", plugin.version); vertical-alignment: center; }
+                                            }
+                                            if plugin.about != "": Label { text: plugin.about; }
+                                            Hint { text: root.about-plugin(plugin); color: plugin.problem != "" ? #d04040 : Palette.foreground.with-alpha(0.65); }
+                                            if plugin.offers != "": Label { text: @tr("In the menu File → Plugins: {}", plugin.offers); }
+                                            if plugin.id == "recorder" && plugin.own && plugin.on && plugin.problem == "": HorizontalLayout {
+                                                alignment: start;
+                                                Button { text: @tr("Record the screen…"); clicked => { root.open-recorder(); } }
+                                            }
+                                            if plugin.id == "cast" && plugin.own: Hint { text: @tr("In the menu Playback, when a video is open."); }
+                                            if plugin.id == "remote" && plugin.own && plugin.on && plugin.problem == "": VerticalLayout {
+                                                spacing: 8px;
+                                                CheckBox { text: @tr("Phones in my network may control ExoMotion"); checked: root.remote-on; toggled => { root.remote-changed(self.checked, code.text); } }
+                                                HorizontalLayout {
+                                                    alignment: start;
+                                                    spacing: 8px;
+                                                    Hint { text: @tr("Code"); vertical-alignment: center; }
+                                                    code := LineEdit { width: 160px; text: root.remote-code; accepted(text) => { root.remote-changed(root.remote-on, text); } }
+                                                    Button { text: @tr("Use it"); enabled: code.text != root.remote-code; clicked => { root.remote-changed(root.remote-on, code.text); } }
+                                                    Button { text: @tr("New code"); clicked => { root.remote-new-code(); } }
+                                                }
+                                                Hint { text: root.remote-code == "" ? @tr("Without a code everybody in your network can control ExoMotion.") : @tr("The app asks for it as the password; the user name does not matter."); }
+                                                if root.remote-problem != "": Hint { text: @tr("It cannot be used: {}", root.remote-problem); color: #d04040; }
+                                                RemoteWay {
+                                                    name: @tr("Apps for {}", "Kodi");
+                                                    apps: "Android: Kore, Yatse. iPhone: Official Kodi Remote, SYBU for Kodi.";
+                                                    on: root.remote-ways.kodi; host: root.remote-host; port: root.remote-ports.kodi;
+                                                    toggled(on) => { root.remote-ways-changed({ page: root.remote-ways.page, kodi: on, vlc: root.remote-ways.vlc, mpd: root.remote-ways.mpd, mpc: root.remote-ways.mpc }); }
+                                                }
+                                                RemoteWay {
+                                                    name: @tr("Apps for {}", "VLC");
+                                                    apps: "Android: VlcFreemote, Wifi Remote Play. " + @tr("iPhone: only with advertisements.");
+                                                    on: root.remote-ways.vlc; host: root.remote-host; port: root.remote-ports.vlc;
+                                                    toggled(on) => { root.remote-ways-changed({ page: root.remote-ways.page, kodi: root.remote-ways.kodi, vlc: on, mpd: root.remote-ways.mpd, mpc: root.remote-ways.mpc }); }
+                                                }
+                                                RemoteWay {
+                                                    name: @tr("Apps for {}", "MPD (Music Player Daemon)");
+                                                    apps: "Android: M.A.L.P. iPhone: MaximumMPD.";
+                                                    on: root.remote-ways.mpd; host: root.remote-host; port: root.remote-ports.mpd;
+                                                    toggled(on) => { root.remote-ways-changed({ page: root.remote-ways.page, kodi: root.remote-ways.kodi, vlc: root.remote-ways.vlc, mpd: on, mpc: root.remote-ways.mpc }); }
+                                                }
+                                                RemoteWay {
+                                                    name: @tr("Apps for {}", "MPC-HC");
+                                                    apps: "Android: Wifi Remote Play. " + @tr("These apps know no password: everybody in your network can then control ExoMotion.");
+                                                    on: root.remote-ways.mpc; host: root.remote-host; port: root.remote-ports.mpc;
+                                                    toggled(on) => { root.remote-ways-changed({ page: root.remote-ways.page, kodi: root.remote-ways.kodi, vlc: root.remote-ways.vlc, mpd: root.remote-ways.mpd, mpc: on }); }
+                                                }
+                                                Hint { text: @tr("KDE Connect needs nothing of this: its media control finds ExoMotion by itself."); }
+                                                if root.remote-can-page: CheckBox {
+                                                    text: @tr("A page for the browser of the phone, without an app");
+                                                    checked: root.remote-ways.page;
+                                                    toggled => { root.remote-ways-changed({ page: self.checked, kodi: root.remote-ways.kodi, vlc: root.remote-ways.vlc, mpd: root.remote-ways.mpd, mpc: root.remote-ways.mpc }); }
+                                                }
+                                                if root.remote-address != "": Label { text: @tr("Read this with the camera of the phone, or open {} in its browser.", root.remote-address); }
+                                                if root.remote-address != "": HorizontalLayout {
+                                                    alignment: start;
+                                                    Image { width: 190px; height: 190px; source: root.remote-picture; image-rendering: pixelated; accessible-label: root.remote-address; }
+                                                }
+                                            }
+                                            if plugin.id == "cutter" && plugin.own && plugin.on && plugin.problem == "": HorizontalLayout {
+                                                alignment: start;
+                                                Button { text: @tr("Convert videos…"); clicked => { root.open-converter(); } }
+                                            }
+                                            if plugin.id == "cutter" && plugin.own: Hint { text: @tr("Cutting is in the menu File, when a video is open."); }
+                                            if plugin.id == "recorder" && plugin.own: Hint { text: @tr("{} starts and stops it from everywhere.", "Ctrl+Shift+F9"); }
                                         }
-                                        Hint { text: root.remote-code == "" ? @tr("Without a code everybody in your network can control ExoMotion.") : @tr("The phone needs it once; it is in the picture below, too."); }
-                                        if root.remote-problem != "": Hint { text: @tr("It cannot be used: {}", root.remote-problem); color: #d04040; }
-                                        if root.remote-address != "": Label { text: @tr("Read this with the camera of the phone, or open {} in its browser.", root.remote-address); }
-                                        if root.remote-address != "": HorizontalLayout {
-                                            alignment: start;
-                                            Image { width: 190px; height: 190px; source: root.remote-picture; image-rendering: pixelated; accessible-label: root.remote-address; }
-                                        }
                                     }
-                                    if plugin.id == "cutter" && plugin.own && plugin.on && plugin.problem == "": HorizontalLayout {
-                                        alignment: start;
-                                        Button { text: @tr("Convert videos…"); clicked => { root.open-converter(); } }
-                                    }
-                                    if plugin.id == "cutter" && plugin.own: Hint { text: @tr("Cutting is in the menu File, when a video is open."); }
-                                    if plugin.id == "recorder" && plugin.own: Hint { text: @tr("{} starts and stops it from everywhere.", "Ctrl+Shift+F9"); }
                                 }
                             }
                         }
