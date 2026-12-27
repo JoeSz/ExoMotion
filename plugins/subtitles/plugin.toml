@@ -1,0 +1,11 @@
+api = 2
+type = "program"
+name = "Subtitles from the internet"
+names = { de = "Untertitel aus dem Internet", hu = "Felirat az internetről" }
+about = "Finds subtitles for the video on OpenSubtitles.com and puts them beside it."
+abouts = { de = "Findet Untertitel zum Video auf OpenSubtitles.com und legt sie daneben.", hu = "Feliratot keres a videóhoz az OpenSubtitles.com-on, és mellé menti." }
+version = "1.0.0"
+file = "subtitles"
+
+# It looks for subtitles (docs/plugins.md, "Subtitles from the internet").
+[subtitles]

@@ -28,7 +28,7 @@ export component IconButton inherits Rectangle {
         width: 20px;
         height: 20px;
         source: root.icon.image;
-        colorize: root.icon.colored ? transparent : root.lit ? Theme.accent-background : Theme.foreground;
+        colorize: root.icon.colored ? transparent : root.lit ? Theme.accent-ink : Theme.foreground;
         opacity: root.enabled ? 1 : 0.35;
     }
 }

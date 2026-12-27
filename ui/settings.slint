@@ -543,6 +543,7 @@ export component SettingsWindow inherits Window {
                                                 alignment: start;
                                                 Button { text: @tr("Record the screen…"); clicked => { root.open-recorder(); } }
                                             }
+                                            if plugin.id == "subtitles" && plugin.own: Hint { text: @tr("In the menu Subtitles, when a video is open."); }
                                             if plugin.id == "cast" && plugin.own: Hint { text: @tr("In the menu Playback, when a video is open."); }
                                             if plugin.id == "remote" && plugin.own && plugin.on && plugin.problem == "": VerticalLayout {
                                                 spacing: 8px;

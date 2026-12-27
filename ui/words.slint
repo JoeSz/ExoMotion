@@ -80,6 +80,7 @@ export global Words {
             : @tr("Only the sound");
     }
     pure public function saving-to(folder: string) -> string { return @tr("The video is saved in {}", folder); }
+    pure public function stream-needs-ffmpeg() -> string { return @tr("Saving a stream needs ffmpeg: File → Convert videos tells how to get it."); }
     pure public function saving-done() -> string { return @tr("The video is saved."); }
     pure public function saving-stopped() -> string { return @tr("Saving was stopped."); }
     pure public function saving-failed(reason: string) -> string { return @tr("The video could not be saved: {}", reason); }
@@ -90,6 +91,13 @@ export global Words {
     pure public function only-camera(name: string) -> string { return @tr("Only the camera: {}", name); }
     pure public function no-camera(reason: string) -> string { return @tr("The camera cannot be shown: {}", reason); }
     pure public function cast-failed(reason: string) -> string { return @tr("It cannot be played there: {}", reason); }
+    pure public function no-subtitles-found() -> string { return @tr("Nothing was found. Try other words, for example the original name of the film."); }
+    pure public function subtitles-taken(file: string, left: int) -> string { return @tr("It is there: {}", file) + (left < 0 ? "" : "  " + @tr("{} more today.", left)); }
+    pure public function subtitles-no-key() -> string { return @tr("This build of ExoMotion has no key for OpenSubtitles.com."); }
+    pure public function subtitles-limit(hours: int) -> string { return @tr("OpenSubtitles.com gives five subtitles a day, and they are used up. More in {} hours.", hours); }
+    pure public function subtitles-no-network(reason: string) -> string { return @tr("OpenSubtitles.com cannot be reached: {}", reason); }
+    pure public function subtitles-failed(reason: string) -> string { return @tr("That did not work: {}", reason); }
+    pure public function subtitles-not-written(reason: string) -> string { return @tr("The file cannot be written: {}", reason); }
     pure public function only-files() -> string { return @tr("Only files of this computer can be played on another device."); }
     pure public function cast-converts() -> string { return @tr("The device does not know this format: it is converted while it plays."); }
     // Comes into the name of the new file: "film (cut).mkv"
@@ -194,6 +202,7 @@ export global Words {
             : id == "add-files" ? @tr("Add to the list…")
             : id == "save-list" ? @tr("Save the list…")
             : id == "add-subtitle" ? @tr("Add a subtitle file…")
+            : id == "find-subtitles" ? @tr("Find subtitles on the internet…")
             : id == "add-audio" ? @tr("Add a sound file…")
             : id == "settings" ? @tr("Settings…")
             : id == "plugins" ? @tr("Manage plugins…")

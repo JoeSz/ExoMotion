@@ -59,7 +59,7 @@ fn short(number: f64) -> String {
     text.trim_end_matches('0').trim_end_matches('.').into()
 }
 
-fn bytes(size: f64) -> String {
+pub fn bytes(size: f64) -> String {
     match size {
         size if size >= 1e9 => format!("{:.2} GB", size / 1e9),
         size if size >= 1e6 => format!("{:.1} MB", size / 1e6),

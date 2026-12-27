@@ -1,12 +1,14 @@
 //! Addresses and the window: opening them, the quality, waiting, saving a video, and the page "Status" of the settings.
 use super::App;
+use crate::live::{self, Way};
 use crate::player::State;
 use crate::web::{self, address, format, is_address, is_page, Health, Tool, Tools, Update};
 use crate::{MainWindow, SettingsWindow, ToolRow, Words};
 use slint::{ComponentHandle, ModelRc, VecModel};
-use std::io::{BufRead, BufReader};
-use std::process::{Child, Stdio};
-use std::sync::mpsc::{channel, Receiver};
+use std::io::{BufRead, BufReader, Write};
+use std::path::Path;
+use std::process::{Child, ChildStdin, Stdio};
+use std::sync::mpsc::{channel, Receiver, RecvTimeoutError};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -29,6 +31,8 @@ pub struct Search {
 
 pub struct Saving {
     child: Arc<Mutex<Child>>,
+    /// Of ffmpeg: it finishes the file when it hears a "q".
+    input: Option<ChildStdin>,
     /// Percent, then how it ended.
     news: Receiver<Result<String, Result<(), String>>>,
 }
@@ -165,6 +169,10 @@ impl App {
 
     pub fn toggle_saving(&self, window: &MainWindow) {
         let words = window.global::<Words>();
+        // A stream is only finished: the end is told as that of every other one (`watch_saving`).
+        if let Some(input) = self.saving.borrow_mut().as_mut().and_then(|saving| saving.input.take()) {
+            return finish(input);
+        }
         if let Some(saving) = self.saving.take() {
             if let Ok(mut child) = saving.child.lock() {
                 let _ = child.kill();
@@ -173,7 +181,14 @@ impl App {
             window.invoke_show_note(words.invoke_saving_stopped());
             return;
         }
-        let Some(file) = self.player.state().file.filter(|file| file.starts_with("http")) else { return };
+        let state = self.player.state();
+        let Some(file) = state.file.clone().filter(|file| is_address(file)) else { return };
+        let folder = directories::UserDirs::new();
+        let folder = folder.map(|dirs| dirs.video_dir().unwrap_or(dirs.home_dir()).join("ExoMotion"));
+        let folder = folder.unwrap_or_else(|| std::env::temp_dir().join("ExoMotion"));
+        if let Way::Stream(parts) = live::way(&file, state.page.as_ref()) {
+            return self.save_stream(window, &parts, &folder, &state.title());
+        }
         let search = self.search.borrow();
         let Some((tools, tool)) =
             search.found.as_ref().and_then(|tools| Some((tools, tools.yt_dlp.as_ref()?)))
@@ -184,9 +199,6 @@ impl App {
             window.invoke_show_note(words.invoke_yt_dlp_missing());
             return;
         };
-        let folder = directories::UserDirs::new();
-        let folder = folder.map(|dirs| dirs.video_dir().unwrap_or(dirs.home_dir()).join("ExoMotion"));
-        let folder = folder.unwrap_or_else(|| std::env::temp_dir().join("ExoMotion"));
         let words_for_it = tools.save_words(&file, self.settings.borrow().quality, &folder);
         let started = std::fs::create_dir_all(&folder).and_then(|()| {
             web::command(&tool.place).args(words_for_it).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn()
@@ -195,7 +207,33 @@ impl App {
             Ok(child) => {
                 window.set_saving("0%".into());
                 window.invoke_show_note(words.invoke_saving_to(folder.display().to_string().into()));
-                self.saving.replace(Some(follow(child)));
+                self.saving.replace(Some(follow_video(child)));
+            }
+            Err(err) => window.invoke_show_note(words.invoke_saving_failed(err.to_string().into())),
+        }
+    }
+
+    /// "Save this stream" and not "Save this video".
+    pub fn saves_a_stream(&self, state: &State) -> bool {
+        let file = state.file.as_deref().filter(|file| is_address(file));
+        file.is_some_and(|file| live::way(file, state.page.as_ref()) != Way::Video)
+    }
+
+    fn save_stream(&self, window: &MainWindow, parts: &[live::Part], folder: &Path, title: &str) {
+        let words = window.global::<Words>();
+        let Some(ffmpeg) = super::cutter::tool("ffmpeg") else {
+            return window.invoke_show_note(words.invoke_stream_needs_ffmpeg());
+        };
+        let started = std::fs::create_dir_all(folder).and_then(|()| {
+            let mut command = web::command(&ffmpeg);
+            command.args(live::words(parts, &live::target(folder, title)));
+            command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn()
+        });
+        match started {
+            Ok(child) => {
+                window.set_saving("0:00".into());
+                window.invoke_show_note(words.invoke_saving_to(folder.display().to_string().into()));
+                self.saving.replace(Some(follow_stream(child)));
             }
             Err(err) => window.invoke_show_note(words.invoke_saving_failed(err.to_string().into())),
         }
@@ -219,7 +257,18 @@ impl App {
     }
 
     pub fn stop_saving(&self) {
-        if let Some(saving) = self.saving.take() {
+        if let Some(mut saving) = self.saving.take() {
+            if let Some(input) = saving.input.take() {
+                finish(input);
+                // (The program ends: it gets a moment for the end of the file. Without it the file can be played, too.)
+                let until = Instant::now() + Duration::from_secs(3);
+                while Instant::now() < until {
+                    match saving.news.recv_timeout(Duration::from_millis(100)) {
+                        Ok(Ok(_)) | Err(RecvTimeoutError::Timeout) => {}
+                        Ok(Err(_)) | Err(RecvTimeoutError::Disconnected) => return,
+                    }
+                }
+            }
             if let Ok(mut child) = saving.child.lock() {
                 let _ = child.kill();
             }
@@ -310,8 +359,29 @@ impl App {
     }
 }
 
-/// Reads what yt-dlp tells until it ends.
-fn follow(mut child: Child) -> Saving {
+/// Tells ffmpeg to end well.
+fn finish(mut input: ChildStdin) {
+    let _ = input.write_all(b"q").and_then(|()| input.flush());
+}
+
+fn follow_stream(mut child: Child) -> Saving {
+    let input = child.stdin.take();
+    let mut progress = live::Progress::default();
+    follow(child, input, |_| true, move |line| progress.hear(line))
+}
+
+fn follow_video(child: Child) -> Saving {
+    let percent = |line: &str| Some(line.strip_prefix("EXO ")?.trim().to_string());
+    follow(child, None, |line| line.starts_with("ERROR"), percent)
+}
+
+/// Reads what a program tells until it ends. `told`: how far it is; `is_reason`: this line says why it failed.
+fn follow(
+    mut child: Child,
+    input: Option<ChildStdin>,
+    is_reason: fn(&str) -> bool,
+    mut told: impl FnMut(&str) -> Option<String> + Send + 'static,
+) -> Saving {
     let (send, news) = channel();
     let (out, errors) = (child.stdout.take(), child.stderr.take());
     let child = Arc::new(Mutex::new(child));
@@ -321,16 +391,16 @@ fn follow(mut child: Child) -> Saving {
         let reason = std::thread::spawn(move || {
             let lines =
                 errors.into_iter().flat_map(|errors| BufReader::new(errors).lines().map_while(Result::ok));
-            lines.filter(|line| line.starts_with("ERROR")).last().unwrap_or_default()
+            lines.filter(|line| is_reason(line)).last().unwrap_or_default()
         });
         for line in out.into_iter().flat_map(|out| BufReader::new(out).lines().map_while(Result::ok)) {
-            if let Some(percent) = line.strip_prefix("EXO ") {
-                let _ = send.send(Ok(percent.trim().to_string()));
+            if let Some(text) = told(&line) {
+                let _ = send.send(Ok(text));
             }
         }
         let reason = reason.join().unwrap_or_default();
         let good = ended.lock().is_ok_and(|mut child| child.wait().is_ok_and(|status| status.success()));
         let _ = send.send(Err(if good { Ok(()) } else { Err(reason) }));
     });
-    Saving { child, news }
+    Saving { child, input, news }
 }

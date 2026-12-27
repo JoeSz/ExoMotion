@@ -1,7 +1,7 @@
 //! The plugins in the window: their actions in the menu, their pages in the settings, and the one that is running.
 use super::{later, options, App};
 use crate::plugins::{
-    self, in_language, Found, Given, Input, Kind, Media, Plugin, Switched, CAST, CUTTER, RECORDER,
+    self, in_language, Found, Given, Input, Kind, Media, Plugin, Switched, CAST, CUTTER, RECORDER, SUBTITLES,
 };
 use crate::{Entry, PageEntry, PluginRow, SettingsWindow, TextWindow, Words};
 use slint::{ComponentHandle, ModelRc, VecModel};
@@ -77,6 +77,7 @@ impl App {
         self.plugins.offered.replace(offered);
         window.set_can_record(self.plugin(RECORDER).is_some());
         window.set_can_cast(self.plugin(CAST).is_some());
+        window.set_can_find_subtitles(self.plugin(SUBTITLES).is_some());
         window.set_can_cut(self.plugin(CUTTER).is_some());
         if !window.get_can_cut() {
             window.set_cutting(false);

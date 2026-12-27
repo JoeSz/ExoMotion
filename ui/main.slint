@@ -10,8 +10,9 @@ import { RecorderWindow } from "recorder.slint";
 import { ConvertRow, ConvertValues, ConvertWindow, CutBar, CutPart } from "cutter.slint";
 import { PageEntry } from "page_list.slint";
 import { PluginRow, TextWindow } from "plugins.slint";
+import { FoundSubtitle, SubtitleWindow } from "subtitle_search.slint";
 import { AppIcons, KeyRow, RemotePorts, RemoteWays, SettingsWindow, SkinRow, ToolRow } from "settings.slint";
-export { Act, AppIcons, Icons, ConvertRow, ConvertValues, ConvertWindow, CutPart, Entry, KeyRow, Keys, LookValues, PageEntry, PluginRow, RecorderWindow, RemotePorts, RemoteWays, SettingsWindow, SkinColors, SkinRow, SoundValues, SubtitleValues, TextWindow, Theme, ToolRow, Words }
+export { Act, AppIcons, Icons, ConvertRow, ConvertValues, ConvertWindow, CutPart, Entry, FoundSubtitle, KeyRow, Keys, LookValues, PageEntry, PluginRow, RecorderWindow, RemotePorts, RemoteWays, SettingsWindow, SkinColors, SkinRow, SoundValues, SubtitleValues, SubtitleWindow, TextWindow, Theme, ToolRow, Words }
 
 export struct Info {
     file: string, container: string, video: string, colours: string, decoder: string, sound: string, untouched: bool, lost: string
@@ -81,8 +82,11 @@ export component MainWindow inherits Window {
     callback pick-quality(int);
     // An address with http.
     in property <bool> on-web;
+    // What is open has no end, or none that is known: it is saved from now on.
+    in property <bool> on-stream;
     in property <bool> can-record;
     in property <bool> can-cast;
+    in property <bool> can-find-subtitles;
     in property <[Entry]> devices;
     in property <bool> searching;
     // The name of the device that plays now instead of this computer.
@@ -356,7 +360,7 @@ export component MainWindow inherits Window {
                 for number in 7: MenuItem { title: Words.quality(number); checkable: true; checked: root.quality == number; activated => { root.pick-quality(number); } }
             }
             MenuItem {
-                title: (root.saving == "" ? @tr("Save this video from the web") : @tr("Stop saving ({})", root.saving)) + Keys.of("save-video", Keys.version);
+                title: (root.saving == "" ? (root.on-stream ? @tr("Save this stream from now on") : @tr("Save this video from the web")) : @tr("Stop saving ({})", root.saving)) + Keys.of("save-video", Keys.version);
                 enabled: root.on-web || root.saving != "";
                 activated => { root.act(Act.save-video); }
             }
@@ -400,6 +404,7 @@ export component MainWindow inherits Window {
             for entry in root.subtitle-tracks: MenuItem { title: entry.name; checkable: true; checked: entry.chosen; activated => { root.pick-subtitle(entry.id); } }
             MenuSeparator { }
             MenuItem { title: @tr("Add a subtitle file…"); enabled: root.loaded; activated => { root.act(Act.add-subtitle); } }
+            if root.can-find-subtitles: MenuItem { title: @tr("Find subtitles on the internet…") + Keys.of("find-subtitles", Keys.version); enabled: root.loaded && !root.music; activated => { root.act(Act.find-subtitles); } }
             MenuItem { title: @tr("Hide or show") + Keys.of("toggle-subtitles", Keys.version); enabled: root.has-subtitle; activated => { root.act(Act.toggle-subtitles); } }
             MenuSeparator { }
             MenuItem { title: @tr("Subtitles later") + Keys.of("subtitle-later", Keys.version); enabled: root.has-subtitle; activated => { root.act(Act.subtitle-later); } }
@@ -463,6 +468,7 @@ export component MainWindow inherits Window {
                         MenuItem { title: @tr("No subtitles"); checkable: true; checked: !root.has-subtitle; enabled: root.loaded; activated => { root.pick-subtitle("no"); } }
                         for entry in root.subtitle-tracks: MenuItem { title: entry.name; checkable: true; checked: entry.chosen; activated => { root.pick-subtitle(entry.id); } }
                         MenuItem { title: @tr("Add a subtitle file…"); activated => { root.act(Act.add-subtitle); } }
+                        if root.can-find-subtitles: MenuItem { title: @tr("Find subtitles on the internet…") + Keys.of("find-subtitles", Keys.version); enabled: root.loaded && !root.music; activated => { root.act(Act.find-subtitles); } }
                     }
                     MenuSeparator { }
                     MenuItem { title: (root.only-video ? @tr("With menu and bars") : @tr("Only the video")) + Keys.of("only-video", Keys.version); activated => { root.act(Act.only-video); } }

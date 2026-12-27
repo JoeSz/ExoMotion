@@ -1239,7 +1239,7 @@ dependencies = [
 
 [[package]]
 name = "exomotion"
-version = "0.15.0"
+version = "0.16.0"
 dependencies = [
  "cpp",
  "cpp_build",
@@ -4547,6 +4547,15 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "subtitles"
+version = "1.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "ureq",
 ]
 
 [[package]]

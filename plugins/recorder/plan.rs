@@ -224,7 +224,8 @@ fn input(way: Way, wishes: &Wishes) -> Vec<String> {
         (Way::Capture, source) => {
             let what = match source {
                 Source::Screen { handle, .. } => format!("hmonitor={handle}"),
-                Source::Window { handle } => format!("hwnd={handle}"),
+                // (Made larger or smaller meanwhile: it is fitted into the first size, nothing is cut off.)
+                Source::Window { handle } => format!("hwnd={handle}:resize_mode=scale_aspect"),
                 Source::Area { handle, cut: [left, top, right, bottom], .. } => format!(
                     "hmonitor={handle}:crop_left={left}:crop_top={top}:crop_right={right}:crop_bottom={bottom}"
                 ),

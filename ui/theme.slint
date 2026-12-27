@@ -3,7 +3,7 @@ import { Palette } from "std-widgets.slint";
 
 // Those of a skin; transparent: not in it.
 export struct SkinColors {
-    window: color, text: color, alternate: color, button: color, accent: color, accent-text: color, border: color, canvas: color
+    window: color, text: color, alternate: color, button: color, accent: color, accent-text: color, accent-ink: color, border: color, canvas: color
 }
 
 // (As in ExoImageViewer.)
@@ -14,6 +14,8 @@ export global Theme {
     out property <brush> control-background: root.skin.button.alpha > 0 ? root.skin.button : Palette.control-background;
     out property <brush> control-foreground: root.skin.text.alpha > 0 ? root.skin.text : Palette.control-foreground;
     out property <brush> accent-background: root.skin.accent.alpha > 0 ? root.skin.accent : Palette.accent-background;
+    // The accent as the colour of an icon or a text: dark or light enough to be seen on the window.
+    out property <brush> accent-ink: root.skin.accent-ink.alpha > 0 ? root.skin.accent-ink : root.accent-background;
     out property <brush> selection-background: root.skin.accent.alpha > 0 ? root.skin.accent : Palette.selection-background;
     out property <brush> selection-foreground: root.skin.accent-text.alpha > 0 ? root.skin.accent-text : Palette.selection-foreground;
     out property <brush> border: root.skin.border.alpha > 0 ? root.skin.border : Palette.border;

@@ -82,6 +82,8 @@ Rust 1.88 or later. `cargo build --release --workspace`
 - The pages of video sites need [yt-dlp](https://github.com/yt-dlp/yt-dlp) on your system, YouTube also Deno (or Node 22). They have to be new, so they do
   not come with ExoMotion: **Settings → Status** shows what is there, what is old, and how to get or update it.
 - Menu **Video**: the quality, and saving a video (into the folder "ExoMotion" among your videos). Pages with copy protection (DRM) are not supported.
+- **Save this stream from now on** (menu Video, on live streams): ffmpeg writes down what comes, as it is, until you stop it. The file has the full size and quality of the
+  stream, whatever the window does, and it goes on while you pause. The stream is loaded a second time for that.
 
 ## Recording (Windows)
 
@@ -129,10 +131,15 @@ Needs ffmpeg (Linux: the package of the system; Windows: a button loads it). The
 **Settings → Plugins** shows what is there; the recorder is one of them and can be switched off. Others are folders that are put beside the settings
 (**Open folder**), and they stay off until you switch them on. Their actions are in **File → Plugins**. How to write one: [docs/plugins.md](docs/plugins.md).
 
+## Subtitles from the internet
+
+**Subtitles → Find subtitles on the internet**: first those that were made for exactly this file, else by the name of the film. They come beside the film and are shown at once.
+From [OpenSubtitles.com](https://www.opensubtitles.com), five a day without an account. Nothing is asked before you open this window.
+
 ## Appearance
 
-**Settings → Appearance**: light, dark or as the system, and **skins**, which bring other colours and, if they have any, other icons. Three come with the program
-(Midnight, Paper, High contrast). A skin is a folder or one zip file and works in ExoImageViewer, ExoImageBrowser and ExoMotion alike. How to make one: [docs/skins.md](docs/skins.md).
+**Settings → Appearance**: light, dark or as the system, and **skins**, which bring other colours and, if they have any, other icons. Sixteen come with the program,
+thirteen of them with icons (their licences are inside). A skin is a folder or one zip file and works in ExoImageViewer, ExoImageBrowser and ExoMotion alike. How to make one: [docs/skins.md](docs/skins.md).
 
 ## Picture
 

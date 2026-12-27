@@ -10,6 +10,7 @@ mod hotkey;
 mod info;
 mod integrate;
 mod keys;
+mod live;
 #[cfg(windows)]
 mod load_mpv;
 mod look;
@@ -32,6 +33,7 @@ mod talk_cutter;
 #[cfg(windows)]
 mod talk_recorder;
 mod talk_remote;
+mod talk_subtitles;
 mod tracks;
 #[cfg(any(windows, test))]
 mod unzip;

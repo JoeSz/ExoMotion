@@ -9,6 +9,7 @@ mod plugins;
 mod recorder;
 mod remote;
 mod skins;
+mod subtitle_search;
 mod system;
 mod watching;
 mod web;
@@ -80,6 +81,7 @@ struct App {
     cutter: cutter::Cutter,
     cast: cast::Cast,
     remote: remote::Remote,
+    subtitle_search: subtitle_search::SubtitleSearch,
     #[cfg(windows)]
     recorder: recorder::Recorder,
 }
@@ -213,6 +215,7 @@ impl App {
             Act::SubtitleLater => self.delay(&window, Kind::Subtitle, Some(DELAY)),
             Act::SubtitleInTime => self.delay(&window, Kind::Subtitle, None),
             Act::AddAudio => self.ask_for_track(&window, Kind::Audio),
+            Act::FindSubtitles => self.show_subtitle_search(),
             Act::AddSubtitle => self.ask_for_track(&window, Kind::Subtitle),
             Act::Passthrough => {
                 let on = !window.get_passthrough();
@@ -352,7 +355,8 @@ impl App {
         let normal = (state.speed - 1.0).abs() < 0.001;
         window.set_speed(if normal { SharedString::new() } else { format!("{}×", state.speed).into() });
         window.set_file_name(if state.file.is_some() { state.title().into() } else { SharedString::new() });
-        window.set_on_web(state.file.as_deref().is_some_and(|file| file.starts_with("http")));
+        window.set_on_web(state.file.as_deref().is_some_and(crate::web::is_address));
+        window.set_on_stream(self.saves_a_stream(&state));
         let message = state.error.map(|reason| {
             let last = self.player.last().unwrap_or_default();
             let text = window.global::<Words>().invoke_cannot_play(name(&last).into(), reason.into());
@@ -526,6 +530,7 @@ pub fn run(
         cutter: cutter::Cutter::default(),
         cast: cast::Cast::default(),
         remote: remote::Remote::default(),
+        subtitle_search: subtitle_search::SubtitleSearch::default(),
         #[cfg(windows)]
         recorder: recorder::Recorder::default(),
     });
@@ -736,6 +741,7 @@ pub fn run(
         on.watch_cutter();
         on.watch_cast();
         on.watch_remote();
+        on.watch_subtitle_search();
         #[cfg(windows)]
         on.watch_recorder();
     });
@@ -762,6 +768,7 @@ pub fn run(
     app.end_cutter();
     app.end_cast();
     app.end_remote();
+    app.end_subtitle_search();
     #[cfg(windows)]
     app.end_recorder();
     // First what matters: the rest is only tidying up.

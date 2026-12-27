@@ -75,6 +75,8 @@ pub struct State {
     pub opening: bool,
     /// The title that a page gives its video.
     pub page_title: Option<String>,
+    /// What yt-dlp has told about where the video is; nothing if it was not needed.
+    pub page: Option<crate::live::Page>,
     pub tracks: Vec<Track>,
     pub chapters: Vec<Chapter>,
     /// The one that is played now.
@@ -105,6 +107,7 @@ impl Default for State {
             loads: 0,
             opening: false,
             page_title: None,
+            page: None,
             tracks: Vec::new(),
             chapters: Vec::new(),
             chapter: None,
@@ -156,7 +159,11 @@ impl State {
                 "time-pos" => self.position = 0.0,
                 "duration" => self.duration = 0.0,
                 "eof-reached" => self.ended = false,
-                PAGE => self.page_title = value.as_deref().and_then(title_of_page),
+                PAGE => {
+                    let told = value.as_deref().and_then(told_of_page);
+                    self.page_title = told.as_ref().and_then(title_of_page);
+                    self.page = told.as_ref().map(crate::live::page);
+                }
                 "track-list" => self.tracks = list(value.as_deref()),
                 "chapter-list" => self.chapters = list(value.as_deref()),
                 // (-1: before the first one.)
@@ -187,7 +194,9 @@ impl State {
                 "eof-reached" => self.ended = value,
                 _ => {}
             },
-            Event::Started => (self.error, self.opening, self.page_title) = (None, true, None),
+            Event::Started => {
+                (self.error, self.opening, self.page_title, self.page) = (None, true, None, None);
+            }
             Event::Loaded => {
                 self.loads += 1;
                 self.opening = false;
@@ -691,12 +700,16 @@ fn spdif(on: bool) -> &'static str {
     }
 }
 
-/// The title in what yt-dlp has told (JSON; perhaps once more packed as a text).
-fn title_of_page(json: &str) -> Option<String> {
+/// What yt-dlp has told (JSON; perhaps once more packed as a text).
+fn told_of_page(json: &str) -> Option<serde_json::Value> {
     let mut told: serde_json::Value = serde_json::from_str(json).ok()?;
     if let Some(inside) = told.as_str() {
         told = serde_json::from_str(inside).ok()?;
     }
+    told.is_object().then_some(told)
+}
+
+fn title_of_page(told: &serde_json::Value) -> Option<String> {
     let title = told.get("title")?.as_str()?.trim();
     (!title.is_empty()).then(|| title.to_string())
 }
@@ -848,8 +861,9 @@ mod tests {
         assert_eq!(state.title(), "A title");
         state.take(Event::Text(PAGE.into(), Some(r#"{"id":"x","title":"Of the page"}"#.into())));
         assert_eq!(state.title(), "Of the page");
-        assert_eq!(title_of_page(r#""{\"title\":\"Packed\"}""#).as_deref(), Some("Packed"));
-        assert_eq!(title_of_page("ERROR"), None);
+        let title = |json: &str| told_of_page(json).as_ref().and_then(title_of_page);
+        assert_eq!(title(r#""{\"title\":\"Packed\"}""#).as_deref(), Some("Packed"));
+        assert_eq!(title("ERROR"), None);
         state.take(Event::Started);
         assert_eq!(state.title(), "A title");
     }

@@ -142,6 +142,7 @@ impl App {
     pub fn dress_all(&self) {
         self.options.borrow().iter().for_each(dress);
         self.cutter.window.borrow().iter().for_each(dress);
+        self.subtitle_search.window.borrow().iter().for_each(dress);
         self.dress_text_window();
         #[cfg(windows)]
         self.recorder.window.borrow().iter().for_each(dress);
@@ -268,6 +269,7 @@ fn for_slint(colors: &Colors) -> SkinColors {
         button: shown(colors.button),
         accent: shown(colors.accent),
         accent_text: shown(colors.accent.map(Rgb::ink)),
+        accent_ink: shown(colors.accent_ink()),
         border: shown(colors.border),
         canvas: shown(colors.canvas),
     }
@@ -357,10 +359,25 @@ mod tests {
     #[test]
     fn our_own_skins_are_right() {
         let found = crate::skin::find(&[Path::new(env!("CARGO_MANIFEST_DIR")).join("skins")]);
-        assert_eq!(found.len(), 3);
+        assert_eq!(found.len(), 16);
         for found in found {
             let skin = found.skin.unwrap_or_else(|problem| panic!("{}: {problem:?}", found.id));
-            assert!(skin.name("hu") != skin.name("en") && skin.name("de") != skin.name("en"), "{}", found.id);
+            // (Some names are the same in all languages.)
+            assert!(
+                ["en", "hu", "de"].iter().all(|language| !skin.name(language).trim().is_empty()),
+                "{}",
+                found.id
+            );
+            // All icons or none, and all of them can be drawn; the licence of pictures by others is with them.
+            let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("skins").join(&found.id);
+            if folder.join("icons").is_dir() {
+                assert!(folder.join("LICENSE.txt").is_file(), "{}", found.id);
+                for name in ICONS {
+                    let svg =
+                        skin.icon(&[name], Rgb([255; 3])).unwrap_or_else(|| panic!("{} {name}", found.id));
+                    assert!(Image::load_from_svg_data(&svg).is_ok(), "{} {name}", found.id);
+                }
+            }
             for dark in [false, true] {
                 let colors = skin.colors(dark);
                 for below in [colors.window, colors.field, colors.button, colors.canvas] {

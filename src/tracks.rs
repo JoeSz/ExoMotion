@@ -137,7 +137,7 @@ fn short(code: &str) -> &str {
 }
 
 /// The language by its own name, as everybody looks for his own.
-fn language(code: &str) -> String {
+pub fn language(code: &str) -> String {
     let known = short(code);
     LANGUAGES
         .iter()

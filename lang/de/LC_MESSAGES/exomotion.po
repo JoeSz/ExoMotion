@@ -1358,3 +1358,72 @@ msgstr "Skin: andere Farben und Symbole"
 
 msgid "A skin is a folder or a zip file with a skin.toml and, if it has any, icons. It belongs into this folder: {}"
 msgstr "Ein Skin ist ein Ordner oder eine Zip-Datei mit einer skin.toml und, falls vorhanden, mit Symbolen. Er gehört in diesen Ordner: {}"
+
+msgid "Subtitles from the internet"
+msgstr "Untertitel aus dem Internet"
+
+msgid "Name of the film"
+msgstr "Name des Films"
+
+msgid "Languages"
+msgstr "Sprachen"
+
+msgid "Search"
+msgstr "Suchen"
+
+msgid "Languages by their letters, the best one first: hu, en, de. If a series does not come up, write it like this: Name S02E05"
+msgstr "Sprachen mit ihren Buchstaben, die beste zuerst: hu, en, de. Wenn eine Serie nicht gefunden wird, schreiben Sie sie so: Name S02E05"
+
+msgid "made for exactly this file"
+msgstr "genau für diese Datei gemacht"
+
+msgid "{} downloads"
+msgstr "{} Downloads"
+
+msgid "for the deaf"
+msgstr "für Gehörlose"
+
+msgid "translated by a machine"
+msgstr "maschinell übersetzt"
+
+msgid "The service gets a fingerprint of the file and the languages; if nothing fits the file, or when you search, also the name above. Never the file or where it is."
+msgstr "Der Dienst bekommt einen Fingerabdruck der Datei und die Sprachen; wenn nichts zur Datei passt oder wenn Sie suchen, auch den Namen oben. Nie die Datei oder ihren Ort."
+
+msgid "The service gets the name above and the languages."
+msgstr "Der Dienst bekommt den Namen oben und die Sprachen."
+
+msgid "Take this one"
+msgstr "Diesen nehmen"
+
+msgid "Find subtitles on the internet…"
+msgstr "Untertitel im Internet suchen…"
+
+msgid "Nothing was found. Try other words, for example the original name of the film."
+msgstr "Nichts gefunden. Versuchen Sie andere Wörter, zum Beispiel den Originaltitel des Films."
+
+msgid "It is there: {}"
+msgstr "Er ist da: {}"
+
+msgid "{} more today."
+msgstr "Heute noch {}."
+
+msgid "This build of ExoMotion has no key for OpenSubtitles.com."
+msgstr "Diese Fassung von ExoMotion hat keinen Schlüssel für OpenSubtitles.com."
+
+msgid "OpenSubtitles.com gives five subtitles a day, and they are used up. More in {} hours."
+msgstr "OpenSubtitles.com gibt fünf Untertitel am Tag, und sie sind aufgebraucht. Mehr in {} Stunden."
+
+msgid "OpenSubtitles.com cannot be reached: {}"
+msgstr "OpenSubtitles.com ist nicht erreichbar: {}"
+
+msgid "The file cannot be written: {}"
+msgstr "Die Datei kann nicht geschrieben werden: {}"
+
+msgid "In the menu Subtitles, when a video is open."
+msgstr "Im Menü Untertitel, wenn ein Video offen ist."
+
+msgid "Save this stream from now on"
+msgstr "Diesen Stream ab jetzt speichern"
+
+msgid "Saving a stream needs ffmpeg: File → Convert videos tells how to get it."
+msgstr "Um einen Stream zu speichern, wird ffmpeg gebraucht: Datei → Videos umwandeln sagt, woher."

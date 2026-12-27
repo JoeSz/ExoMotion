@@ -140,3 +140,12 @@ Two more special programs of this project, with a part `[cast]` and `[remote]` i
   - `page` (port 8010, not on Windows): a page of its own for the browser of the phone, with a QR code.
 
   If a port is taken, one of the next three is used; `opened` tells which. Requests from web pages of other places are refused.
+
+## Subtitles from the internet
+
+[plugins/subtitles](../plugins/subtitles), with a part `[subtitles]` in its `plugin.toml`, looks for subtitles on [OpenSubtitles.com](https://www.opensubtitles.com). Its messages are in
+[talk_subtitles.rs](../src/talk_subtitles.rs). It gives the service a fingerprint of the file and the languages, and the words that the user sees in the window if nothing fits
+the file. The subtitles come beside the film as `FILM.LANGUAGE.srt`; a file that is there already is never written over.
+
+The service wants one key for each program. It is not in this code: put one of your own into `opensubtitles.key` beside `Cargo.toml` before you build
+(<https://www.opensubtitles.com/en/consumers>, free). Without it everything works but this search.
