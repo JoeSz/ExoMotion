@@ -1,0 +1,258 @@
+// Cutting (a bar below the video) and the window that converts. The work is done by the plugin "cutter" (src/app/cutter.rs).
+import { Button, CheckBox, ComboBox, LineEdit, ListView, Palette, ProgressIndicator, SpinBox } from "std-widgets.slint";
+import { IconButton } from "icon_button.slint";
+import { Keys } from "words.slint";
+
+component Label inherits Text { width: 110px; color: Palette.foreground; vertical-alignment: center; wrap: word-wrap; }
+component Hint inherits Text { color: Palette.foreground.with-alpha(0.65); font-size: 12px; wrap: word-wrap; }
+
+// A part that shall be kept.
+export struct CutPart { from: float, to: float, name: string }
+
+export component CutBar inherits Rectangle {
+    in property <[CutPart]> parts;
+    // "1: 0:08.0, 2: 0:28.0": where they really begin, if it is not there.
+    in property <string> begins;
+    in-out property <bool> exact;
+    in-out property <bool> together;
+    in property <bool> busy;
+    // 0 ffmpeg is there, 1 it is missing, 2 it can be loaded.
+    in property <int> missing;
+    callback begin;
+    callback end;
+    callback play(int);
+    callback remove(int);
+    callback save;
+    callback convert;
+    callback load-ffmpeg;
+    callback changed-wishes;
+    callback done;
+    background: Palette.background;
+    preferred-height: rows.preferred-height;
+    height: rows.preferred-height;
+
+    TouchArea { }
+    rows := VerticalLayout {
+        padding: 8px;
+        padding-bottom: 2px;
+        spacing: 6px;
+        HorizontalLayout {
+            spacing: 8px;
+            Button { text: @tr("Begins here") + Keys.of("cut-begin", Keys.version); clicked => { root.begin(); } }
+            Button { text: @tr("Ends here") + Keys.of("cut-end", Keys.version); enabled: root.parts.length > 0; clicked => { root.end(); } }
+            CheckBox { horizontal-stretch: 0; text: @tr("Exactly to the picture"); checked <=> root.exact; toggled => { root.changed-wishes(); } }
+            if root.parts.length > 1: CheckBox { horizontal-stretch: 0; text: @tr("All parts in one file"); checked <=> root.together; toggled => { root.changed-wishes(); } }
+            Rectangle { horizontal-stretch: 1; }
+            if root.missing == 0: Button { text: @tr("Convert…"); enabled: !root.busy; clicked => { root.convert(); } }
+            if root.missing == 0: Button { text: @tr("Save"); primary: true; enabled: root.parts.length > 0 && !root.busy; clicked => { root.save(); } }
+            if root.missing == 2: Button { text: @tr("Load ffmpeg (90 MB)"); primary: true; enabled: !root.busy; clicked => { root.load-ffmpeg(); } }
+            IconButton { name: @tr("Close"); icon: @image-url("icons/cross.svg"); clicked => { root.done(); } }
+        }
+        if root.missing != 0: Hint {
+            text: root.missing == 1 ? @tr("Cutting needs ffmpeg: install the package “ffmpeg” of your system.") : @tr("Cutting needs ffmpeg. It is loaded from the builds that the ffmpeg project recommends, and checked.");
+        }
+        // (Without bars: they would lie over it. It is dragged, or moved with the wheel.)
+        if root.parts.length > 0: Flickable {
+            height: 34px;
+            content-width: max(self.width, chips.preferred-width);
+            chips := HorizontalLayout {
+                alignment: start;
+                spacing: 6px;
+                for part[number] in root.parts: Rectangle {
+                    border-radius: 6px;
+                    background: Palette.accent-background.with-alpha(0.16);
+                    HorizontalLayout {
+                        padding-left: 8px;
+                        spacing: 0px;
+                        Text { text: (number + 1) + ":  " + part.name; color: Palette.foreground; vertical-alignment: center; }
+                        IconButton { name: @tr("Play this part"); icon: @image-url("icons/play.svg"); clicked => { root.play(number); } }
+                        IconButton { name: @tr("Take this part away"); icon: @image-url("icons/cross.svg"); clicked => { root.remove(number); } }
+                    }
+                }
+            }
+        }
+        // (Always one line: the buttons above do not jump away from the mouse.)
+        if root.parts.length > 0: Hint {
+            wrap: no-wrap;
+            overflow: elide;
+            text: root.exact ? @tr("Only the pictures around the cuts are packed again.")
+                : root.begins == "" ? @tr("Nothing is packed again.")
+                : @tr("Without packing again they can only begin a little earlier: {}", root.begins);
+        }
+    }
+}
+
+// `state`: 0 waiting, 1 at work, 2 done, 3 left out, 4 failed.
+export struct ConvertRow { name: string, about: string, chosen: bool, state: int, part: float, note: string }
+
+export struct ConvertValues {
+    video: int, crf: int, crf-av1: int, speed: int, ten-bit: bool, detail: bool, extra: string, height: int, bars: bool, hdr: int, audio: int, form: int
+}
+
+export component ConvertWindow inherits Window {
+    // 0 ready, 1 looking at files, 2 at work, 3 paused.
+    in property <int> state;
+    title: (state >= 2 ? round(all * 100) + " % – " : "") + @tr("Convert videos") + " – ExoMotion";
+    in property <image> app-icon;
+    icon: app-icon;
+    preferred-width: 820px;
+    preferred-height: 760px;
+    min-width: 640px;
+    min-height: 480px;
+    background: Palette.background;
+
+    in property <[ConvertRow]> files;
+    in-out property <ConvertValues> wishes;
+    in-out property <bool> below;
+    // So much of everything is done; and in words.
+    in property <float> all;
+    in property <string> now;
+    in property <string> message;
+    // A dropped file or folder.
+    callback dropped(data-transfer);
+    in property <bool> usable: true;
+    in property <int> missing;
+    in property <bool> has-last;
+    callback add-files;
+    callback add-folder;
+    callback clear;
+    callback choose(int, bool);
+    callback start;
+    callback try-it;
+    callback pause;
+    callback skip;
+    callback stop;
+    callback play-last;
+    callback load-ffmpeg;
+    callback done;
+    public function use-colours(choice: int) {
+        Palette.color-scheme = choice == 1 ? ColorScheme.light : choice == 2 ? ColorScheme.dark : ColorScheme.unknown;
+    }
+
+    // Only the sound; nothing is packed again; which coder.
+    property <bool> only-sound: wishes.form >= 4;
+    property <bool> copies: wishes.video == 4;
+    property <bool> av1: wishes.video == 2 || wishes.form == 2;
+    property <bool> ready: state == 0;
+
+    DropArea {
+        can-drop(event) => { return root.ready ? event.proposed-action : DragAction.none; }
+        dropped(event) => {
+            root.dropped(event.data);
+            return event.proposed-action;
+        }
+
+        VerticalLayout {
+            padding: 14px;
+            spacing: 10px;
+
+            HorizontalLayout {
+                spacing: 8px;
+                Button { text: @tr("Add videos…"); enabled: root.ready; clicked => { root.add-files(); } }
+                Button { text: @tr("Add a folder…"); enabled: root.ready; clicked => { root.add-folder(); } }
+                CheckBox { horizontal-stretch: 0; text: @tr("With the folders in it"); enabled: root.ready; checked <=> root.below; }
+                Rectangle { horizontal-stretch: 1; }
+                Button { text: @tr("Empty the list"); enabled: root.ready && root.files.length > 0; clicked => { root.clear(); } }
+            }
+
+            Rectangle {
+                vertical-stretch: 1;
+                min-height: 130px;
+                border-width: 1px;
+                border-color: Palette.border;
+                border-radius: 4px;
+                if root.files.length == 0: Text { text: root.state == 1 ? @tr("One moment…") : @tr("Drop videos or folders here."); color: Palette.foreground.with-alpha(0.65); }
+                ListView {
+                    x: 2px;
+                    y: 2px;
+                    width: parent.width - 4px;
+                    height: parent.height - 4px;
+                    for file[number] in root.files: Rectangle {
+                        height: 44px;
+                        background: file.state == 1 ? Palette.accent-background.with-alpha(0.14) : transparent;
+                        HorizontalLayout {
+                            padding-left: 8px;
+                            padding-right: 12px;
+                            spacing: 8px;
+                            CheckBox { width: 26px; text: ""; enabled: root.ready; checked: file.chosen; toggled => { root.choose(number, self.checked); } }
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                alignment: center;
+                                Text { text: file.name; color: Palette.foreground; overflow: elide; }
+                                Text { text: file.about; color: Palette.foreground.with-alpha(0.65); font-size: 12px; overflow: elide; }
+                            }
+                            Text {
+                                max-width: 320px;
+                                text: file.state == 1 ? round(file.part * 100) + " %" : (file.state == 2 ? "✔ " : file.state == 4 ? "✖ " : "") + file.note;
+                                color: file.state == 4 ? #d04040 : Palette.foreground;
+                                vertical-alignment: center;
+                                horizontal-alignment: right;
+                                font-size: 12px;
+                                wrap: word-wrap;
+                                overflow: elide;
+                            }
+                        }
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 8px;
+                Label { text: @tr("Into"); }
+                ComboBox { min-width: 170px; enabled: root.ready; model: ["MKV", "MP4", "WebM", @tr("As it is"), @tr("Only sound: MP3"), @tr("Only sound: M4A"), @tr("Only sound: FLAC")]; current-index: root.wishes.form; selected => { root.wishes.form = self.current-index; } }
+                if !root.only-sound: ComboBox { min-width: 270px; enabled: root.ready && root.wishes.form != 2; model: [@tr("H.265 (x265): small and fine"), @tr("H.264 (x264): plays everywhere"), @tr("AV1: smallest, slow"), @tr("Graphics card: quick, larger"), @tr("Do not pack the picture again")]; current-index: root.wishes.form == 2 ? 2 : root.wishes.video; selected => { root.wishes.video = self.current-index; } }
+                Rectangle { horizontal-stretch: 1; }
+            }
+            if !root.only-sound && !root.copies: HorizontalLayout {
+                spacing: 8px;
+                Label { text: "CRF"; }
+                if !root.av1: SpinBox { enabled: root.ready; minimum: 10; maximum: 40; value: root.wishes.crf; edited(to) => { root.wishes.crf = to; } }
+                if root.av1: SpinBox { enabled: root.ready; minimum: 15; maximum: 55; value: root.wishes.crf-av1; edited(to) => { root.wishes.crf-av1 = to; } }
+                ComboBox { enabled: root.ready; model: ["medium", "slow", "slower"]; current-index: root.wishes.speed; selected => { root.wishes.speed = self.current-index; } }
+                CheckBox { horizontal-stretch: 0; text: @tr("10 bits"); enabled: root.ready && root.wishes.video != 1; checked: root.wishes.ten-bit; toggled => { root.wishes.ten-bit = self.checked; } }
+                CheckBox { horizontal-stretch: 0; text: @tr("Keep fine details"); enabled: root.ready && root.wishes.video != 3; checked: root.wishes.detail; toggled => { root.wishes.detail = self.checked; } }
+                Rectangle { horizontal-stretch: 1; }
+            }
+            if !root.only-sound && !root.copies: Hint { text: @tr("A smaller CRF is finer and makes a larger file; 20 to 28 is usual (AV1: 25 to 35). “Keep fine details” smooths less: nothing looks washed out, but the file becomes larger."); }
+            if !root.only-sound && !root.copies: HorizontalLayout {
+                spacing: 8px;
+                Label { text: @tr("Size"); }
+                ComboBox { enabled: root.ready; model: [@tr("As it is"), "1080p", "720p", "480p"]; current-index: root.wishes.height; selected => { root.wishes.height = self.current-index; } }
+                CheckBox { horizontal-stretch: 0; text: @tr("Find black bars and cut them off"); enabled: root.ready; checked: root.wishes.bars; toggled => { root.wishes.bars = self.checked; } }
+                Rectangle { horizontal-stretch: 1; }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                if !root.only-sound: Label { text: @tr("Sound"); }
+                if !root.only-sound: ComboBox { min-width: 270px; enabled: root.ready; model: [@tr("Pack again only if that saves something"), @tr("As it is"), @tr("Always pack again")]; current-index: root.wishes.audio; selected => { root.wishes.audio = self.current-index; } }
+                if !root.only-sound && !root.copies: Text { text: "HDR"; color: Palette.foreground; vertical-alignment: center; }
+                if !root.only-sound && !root.copies: ComboBox { min-width: 200px; enabled: root.ready; model: [@tr("Stays HDR"), @tr("Into usual colours (SDR)"), @tr("Leave such videos out")]; current-index: root.wishes.hdr; selected => { root.wishes.hdr = self.current-index; } }
+                Rectangle { horizontal-stretch: 1; }
+            }
+            if !root.only-sound && root.wishes.video == 0 && root.wishes.form != 2: HorizontalLayout {
+                spacing: 8px;
+                Label { text: @tr("More for x265"); }
+                LineEdit { enabled: root.ready; placeholder-text: "aq-strength=0.8:psy-rd=2.5"; text: root.wishes.extra; edited(text) => { root.wishes.extra = text; } }
+            }
+
+            if root.state >= 2: ProgressIndicator { progress: root.all; }
+            if root.now != "": Text { text: root.now; color: Palette.foreground; wrap: word-wrap; }
+            if root.message != "": Text { text: root.message; color: Palette.foreground; wrap: word-wrap; }
+            if root.missing != 0: Hint {
+                text: root.missing == 1 ? @tr("Converting needs ffmpeg: install the package “ffmpeg” of your system.") : @tr("Converting needs ffmpeg. It is loaded from the builds that the ffmpeg project recommends, and checked.");
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                if root.state < 2 && root.missing == 0: Button { text: @tr("Convert"); primary: true; enabled: root.ready && root.files.length > 0; clicked => { root.start(); } }
+                if root.state < 2 && root.missing == 0: Button { text: @tr("Try 10 seconds"); enabled: root.ready && root.files.length > 0; clicked => { root.try-it(); } }
+                if root.missing == 2: Button { text: @tr("Load ffmpeg (90 MB)"); primary: true; enabled: root.ready; clicked => { root.load-ffmpeg(); } }
+                if root.state >= 2: Button { text: root.state == 3 ? @tr("Go on") : @tr("Pause"); clicked => { root.pause(); } }
+                if root.state >= 2: Button { text: @tr("Leave this one out"); clicked => { root.skip(); } }
+                if root.state >= 1: Button { text: @tr("Stop"); clicked => { root.stop(); } }
+                Rectangle { horizontal-stretch: 1; }
+                if root.has-last: Button { text: @tr("Play the last one"); clicked => { root.play-last(); } }
+                Button { text: @tr("Close"); clicked => { root.done(); } }
+            }
+        }
+    }
+}

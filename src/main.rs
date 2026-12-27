@@ -26,8 +26,11 @@ mod settings;
 mod sound;
 mod subtitles;
 mod talk;
+mod talk_cast;
+mod talk_cutter;
 #[cfg(windows)]
 mod talk_recorder;
+mod talk_remote;
 mod tracks;
 #[cfg(any(windows, test))]
 mod unzip;

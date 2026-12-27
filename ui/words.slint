@@ -87,6 +87,42 @@ export global Words {
     pure public function area() -> string { return @tr("A part of the screen…"); }
     pure public function area-of(size: string) -> string { return @tr("A part of the screen ({})", size); }
     pure public function track-program() -> string { return @tr("Program"); }
+    pure public function only-camera(name: string) -> string { return @tr("Only the camera: {}", name); }
+    pure public function no-camera(reason: string) -> string { return @tr("The camera cannot be shown: {}", reason); }
+    pure public function cast-failed(reason: string) -> string { return @tr("It cannot be played there: {}", reason); }
+    pure public function only-files() -> string { return @tr("Only files of this computer can be played on another device."); }
+    pure public function cast-converts() -> string { return @tr("The device does not know this format: it is converted while it plays."); }
+    // Comes into the name of the new file: "film (cut).mkv"
+    pure public function cut-word() -> string { return @tr("cut"); }
+    pure public function to-the-end() -> string { return @tr("to the end"); }
+    pure public function ends-before() -> string { return @tr("The part would end before it begins."); }
+    pure public function is-cut() -> string { return @tr("Cutting"); }
+    pure public function not-cut(reason: string) -> string { return @tr("That did not work: {}", reason); }
+    pure public function cut-saved(name: string, notes: string) -> string { return @tr("Saved: {}", name) + (notes == "" ? "" : "  " + notes); }
+    pure public function so-many-parts(count: int) -> string { return @tr("{} parts of it", count); }
+    pure public function spatial() -> string { return @tr("Dolby Atmos or DTS:X (is lost when the sound is packed again)"); }
+    pure public function still-works() -> string { return @tr("A video is still being made. Close once more to give it up."); }
+    pure public function converts(number: int, count: int) -> string { return @tr("Converting {}/{}", number, count); }
+    pure public function converts-now(number: string, name: string, left: string, speed: string, size: string) -> string {
+        return number + "  " + name + "\n" + @tr("Left: about {}    Speed: {}    This file will have about {}", left, speed, size);
+    }
+    pure public function converted(done: int, left-out: int, failed: int, saved: string) -> string {
+        return @tr("Done: {}, left out: {}, failed: {}. Space saved: {}", done, left-out, failed, saved);
+    }
+    pure public function tried(size: string) -> string { return @tr("The 10 seconds are played now. The whole file would have about {}.", size); }
+    // In the order of `Note` in src/talk_cutter.rs.
+    pure public function cutter-note(note: int) -> string {
+        return note == 0 ? @tr("The new file is there already.")
+            : note == 1 ? @tr("There is no such track in it.")
+            : note == 2 ? @tr("HDR: left out.")
+            : note == 3 ? @tr("Dolby Vision: left out, its extra data would be lost.")
+            : note == 4 ? @tr("Stopped.")
+            : note == 5 ? @tr("Without the subtitles that are pictures: they do not fit into this form.")
+            : note == 6 ? @tr("HDR became usual colours.")
+            : note == 7 ? @tr("Take care: data for HDR are missing in the new file.")
+            : note == 8 ? @tr("It could not be joined exactly, so the whole part was packed again.")
+            : @tr("This video cannot be cut exactly; it begins a little earlier.");
+    }
     pure public function track-computer() -> string { return @tr("Computer"); }
     pure public function track-microphone() -> string { return @tr("Microphone"); }
     pure public function recorded(file: string) -> string { return @tr("Recorded: {}", file); }
@@ -161,6 +197,11 @@ export global Words {
             : id == "add-audio" ? @tr("Add a sound file…")
             : id == "settings" ? @tr("Settings…")
             : id == "plugins" ? @tr("Manage plugins…")
+            : id == "cut" ? @tr("Cut…")
+            : id == "cut-begin" ? @tr("Cutting: a part begins here")
+            : id == "cut-end" ? @tr("Cutting: the part ends here")
+            : id == "convert" ? @tr("Convert videos…")
+            : id == "cast" ? @tr("Play on another device…")
             : id == "recorder" ? @tr("Record the screen…")
             : id == "address" ? @tr("Open an address…")
             : id == "paste-address" ? @tr("Open the address on the clipboard")

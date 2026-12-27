@@ -1025,3 +1025,297 @@ msgstr "Folytatás"
 
 msgid "Cancel"
 msgstr "Mégse"
+
+msgid "The last {} min"
+msgstr "Az utolsó {} perc"
+
+msgid "Save"
+msgstr "Mentés"
+
+msgid "Switch off"
+msgstr "Kikapcsolás"
+
+msgid "{} saves them from everywhere."
+msgstr "A {} bárhonnan elmenti."
+
+msgid "Afterwards"
+msgstr "Utólag"
+
+msgid "Keep them"
+msgstr "Megőrzés"
+
+msgid "Only the camera: {}"
+msgstr "Csak a kamera: {}"
+
+msgid "The camera cannot be shown: {}"
+msgstr "A kamera képe nem jeleníthető meg: {}"
+
+msgid "Camera"
+msgstr "Kamera"
+
+msgid "In the corner"
+msgstr "A sarokban"
+
+msgid "In the recording of a single window the camera would not be seen."
+msgstr "Egyetlen ablak felvételén a kamera nem látszana."
+
+msgid "Drag it with the mouse; the wheel makes it larger or smaller, also while it records."
+msgstr "Egérrel húzhatod, görgővel méretezheted, felvétel közben is."
+
+msgid "Begins here"
+msgstr "Itt kezdődik"
+
+msgid "Ends here"
+msgstr "Itt a vége"
+
+msgid "Exactly to the picture"
+msgstr "Pontosan, képkockára"
+
+msgid "All parts in one file"
+msgstr "Minden részlet egy fájlba"
+
+msgid "Convert…"
+msgstr "Átalakítás…"
+
+msgid "Cutting needs ffmpeg: install the package “ffmpeg” of your system."
+msgstr "A vágáshoz ffmpeg kell: telepítsd a rendszered „ffmpeg” csomagját."
+
+msgid "Cutting needs ffmpeg. It is loaded from the builds that the ffmpeg project recommends, and checked."
+msgstr "A vágáshoz ffmpeg kell. Az ffmpeg projekt által ajánlott csomagból tölti le, és ellenőrzi."
+
+msgid "Play this part"
+msgstr "A részlet lejátszása"
+
+msgid "Take this part away"
+msgstr "A részlet törlése"
+
+msgid "Convert videos"
+msgstr "Videók átalakítása"
+
+msgid "Add videos…"
+msgstr "Videók hozzáadása…"
+
+msgid "Add a folder…"
+msgstr "Mappa hozzáadása…"
+
+msgid "With the folders in it"
+msgstr "Almappákkal együtt"
+
+msgid "Drop videos or folders here."
+msgstr "Húzz ide videókat vagy mappákat."
+
+msgid "Into"
+msgstr "Mire"
+
+msgid "As it is"
+msgstr "Ahogy van"
+
+msgid "Only sound: MP3"
+msgstr "Csak a hang: MP3"
+
+msgid "Only sound: M4A"
+msgstr "Csak a hang: M4A"
+
+msgid "Only sound: FLAC"
+msgstr "Csak a hang: FLAC"
+
+msgid "H.265 (x265): small and fine"
+msgstr "H.265 (x265): kicsi és szép"
+
+msgid "H.264 (x264): plays everywhere"
+msgstr "H.264 (x264): mindenhol megy"
+
+msgid "AV1: smallest, slow"
+msgstr "AV1: a legkisebb, lassú"
+
+msgid "Graphics card: quick, larger"
+msgstr "Videókártya: gyors, nagyobb"
+
+msgid "Do not pack the picture again"
+msgstr "A képet ne tömörítse újra"
+
+msgid "10 bits"
+msgstr "10 bit"
+
+msgid "Keep fine details"
+msgstr "Részletek megtartása"
+
+msgid "A smaller CRF is finer and makes a larger file; 20 to 28 is usual (AV1: 25 to 35). “Keep fine details” smooths less: nothing looks washed out, but the file becomes larger."
+msgstr "A kisebb CRF szebb, de nagyobb fájl; 20 és 28 között szokás (AV1-nél 25 és 35 között). A „Részletek megtartása” kevésbé simít: nem mosódik össze a kép, de nagyobb lesz a fájl."
+
+msgid "Find black bars and cut them off"
+msgstr "Fekete sávok keresése és levágása"
+
+msgid "Pack again only if that saves something"
+msgstr "Csak akkor tömöríti újra, ha megéri"
+
+msgid "Always pack again"
+msgstr "Mindig tömörítse újra"
+
+msgid "Stays HDR"
+msgstr "HDR marad"
+
+msgid "Into usual colours (SDR)"
+msgstr "Rendes színekre (SDR)"
+
+msgid "Leave such videos out"
+msgstr "Az ilyen videó kimarad"
+
+msgid "More for x265"
+msgstr "További x265"
+
+msgid "Converting needs ffmpeg: install the package “ffmpeg” of your system."
+msgstr "Az átalakításhoz ffmpeg kell: telepítsd a rendszered „ffmpeg” csomagját."
+
+msgid "Converting needs ffmpeg. It is loaded from the builds that the ffmpeg project recommends, and checked."
+msgstr "Az átalakításhoz ffmpeg kell. Az ffmpeg projekt által ajánlott csomagból tölti le, és ellenőrzi."
+
+msgid "Convert"
+msgstr "Átalakítás"
+
+msgid "Try 10 seconds"
+msgstr "Próba 10 másodpercen"
+
+msgid "Leave this one out"
+msgstr "Ezt hagyja ki"
+
+msgid "Cut…"
+msgstr "Vágás…"
+
+msgid "Convert videos…"
+msgstr "Videók átalakítása…"
+
+msgid "Cutting is in the menu File, when a video is open."
+msgstr "A vágás a Fájl menüben van, ha nyitva van egy videó."
+
+msgid "Cutting: a part begins here"
+msgstr "Vágás: itt kezdődik egy részlet"
+
+msgid "Cutting: the part ends here"
+msgstr "Vágás: itt a részlet vége"
+
+msgid "cut"
+msgstr "vágott"
+
+msgid "to the end"
+msgstr "a végéig"
+
+msgid "The part would end before it begins."
+msgstr "A részlet vége az eleje előtt lenne."
+
+msgid "Cutting"
+msgstr "Vágás"
+
+msgid "That did not work: {}"
+msgstr "Ez nem sikerült: {}"
+
+msgid "{} parts of it"
+msgstr "{} részlet belőle"
+
+msgid "Dolby Atmos or DTS:X (is lost when the sound is packed again)"
+msgstr "Dolby Atmos vagy DTS:X (a hang újratömörítésekor elvész)"
+
+msgid "A video is still being made. Close once more to give it up."
+msgstr "Még készül egy videó. Ha mégis abbahagyod, zárd be még egyszer."
+
+msgid "Converting {}/{}"
+msgstr "Átalakítás {}/{}"
+
+msgid "Left: about {}    Speed: {}    This file will have about {}"
+msgstr "Hátravan: kb. {}    Sebesség: {}    A fájl várható mérete: {}"
+
+msgid "Done: {}, left out: {}, failed: {}. Space saved: {}"
+msgstr "Kész: {}, kihagyva: {}, hibás: {}. Megtakarított hely: {}"
+
+msgid "The 10 seconds are played now. The whole file would have about {}."
+msgstr "Most a 10 másodperces próbát látod. Az egész fájl kb. {} lenne."
+
+msgid "The new file is there already."
+msgstr "Az új fájl már megvan."
+
+msgid "There is no such track in it."
+msgstr "Nincs benne ilyen sáv."
+
+msgid "HDR: left out."
+msgstr "HDR: kimaradt."
+
+msgid "Dolby Vision: left out, its extra data would be lost."
+msgstr "Dolby Vision: kimaradt, mert elveszne a külön adata."
+
+msgid "Stopped."
+msgstr "Megszakítva."
+
+msgid "Without the subtitles that are pictures: they do not fit into this form."
+msgstr "A képes feliratok nélkül: ebbe a formába nem férnek bele."
+
+msgid "HDR became usual colours."
+msgstr "A HDR rendes színekké alakult."
+
+msgid "Take care: data for HDR are missing in the new file."
+msgstr "Figyelem: az új fájlból hiányoznak HDR-adatok."
+
+msgid "It could not be joined exactly, so the whole part was packed again."
+msgstr "Pontosan nem lehetett összeilleszteni, ezért az egész részlet újra lett tömörítve."
+
+msgid "This video cannot be cut exactly; it begins a little earlier."
+msgstr "Ez a videó nem vágható pontosan, kicsit korábban kezdődik."
+
+msgid "Play on another device"
+msgstr "Lejátszás másik eszközön"
+
+msgid "Play on another device…"
+msgstr "Lejátszás másik eszközön…"
+
+msgid "Looking for devices…"
+msgstr "Eszközök keresése…"
+
+msgid "Nothing was found. The device has to be switched on and in the same network."
+msgstr "Nincs találat. Az eszköz legyen bekapcsolva, és ugyanazon a hálózaton."
+
+msgid "On this computer"
+msgstr "Ezen a gépen"
+
+msgid "Plays on: {}"
+msgstr "Itt megy: {}"
+
+msgid "In the menu Playback, when a video is open."
+msgstr "A Lejátszás menüben van, ha nyitva van egy videó."
+
+msgid "Phones in my network may control ExoMotion"
+msgstr "A hálózatomon lévő telefonok vezérelhetik az ExoMotiont"
+
+msgid "Code"
+msgstr "Kód"
+
+msgid "Use it"
+msgstr "Ez legyen"
+
+msgid "New code"
+msgstr "Új kód"
+
+msgid "Without a code everybody in your network can control ExoMotion."
+msgstr "Kód nélkül a hálózatodon bárki vezérelheti az ExoMotiont."
+
+msgid "The phone needs it once; it is in the picture below, too."
+msgstr "A telefonnak egyszer kell; a lenti képben is benne van."
+
+msgid "Read this with the camera of the phone, or open {} in its browser."
+msgstr "Olvasd be a telefon kamerájával, vagy nyisd meg a böngészőjében: {}"
+
+msgid "It cannot be played there: {}"
+msgstr "Ott nem játszható le: {}"
+
+msgid "Only files of this computer can be played on another device."
+msgstr "Másik eszközön csak a gépen lévő fájlok játszhatók le."
+
+msgid "The device does not know this format: it is converted while it plays."
+msgstr "Az eszköz nem ismeri ezt a formátumot, ezért lejátszás közben átalakítom."
+
+msgid "Only the pictures around the cuts are packed again."
+msgstr "Csak a vágások körüli képkockákat tömöríti újra."
+
+msgid "Nothing is packed again."
+msgstr "Semmit nem tömörít újra."
+
+msgid "Without packing again they can only begin a little earlier: {}"
+msgstr "Újratömörítés nélkül csak kicsit korábban kezdődhetnek: {}"

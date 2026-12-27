@@ -1,13 +1,13 @@
 [package]
 name = "exomotion"
-version = "0.11.0"
+version = "0.13.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 description = "Video player with two modes, later also a screen recorder"
 publish = false
 
 [workspace]
-members = ["plugins/recorder", "plugins/example-program"]
+members = ["plugins/cast", "plugins/cutter", "plugins/recorder", "plugins/remote", "plugins/example-program"]
 exclude = ["spikes"]
 
 [dependencies]

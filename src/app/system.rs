@@ -14,19 +14,20 @@ impl App {
         while let Ok(order) = self.orders.try_recv() {
             let state = self.player.state();
             match order {
+                Order::Play if self.cast_state().is_some() => self.set_playing(true),
                 Order::Play if state.file.is_none() || state.paused || state.ended => self.player.toggle(),
                 Order::Play => {}
-                Order::Pause => self.player.pause(),
-                Order::Toggle => self.player.toggle(),
+                Order::Pause => self.set_playing(false),
+                Order::Toggle => self.toggle(),
                 Order::Stop => {
                     self.end_watching();
                     self.player.stop();
                 }
                 Order::Next => self.go_next(false),
                 Order::Previous => self.go_previous(),
-                Order::Jump(seconds) => self.player.jump(seconds),
-                Order::GoTo(seconds) => self.player.go_to(seconds),
-                Order::Volume(volume) => self.player.set_volume(volume * 100.0),
+                Order::Jump(seconds) => self.jump(seconds),
+                Order::GoTo(seconds) => self.go_to(seconds),
+                Order::Volume(volume) => self.set_volume(volume * 100.0),
                 Order::Open(files) => {
                     self.open(files);
                     self.come_forward();

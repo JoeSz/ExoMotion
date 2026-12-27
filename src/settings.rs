@@ -72,6 +72,42 @@ pub struct Plugins {
     pub off: Vec<String>,
 }
 
+/// The remote control for phones.
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(default)]
+pub struct Remote {
+    pub on: bool,
+    pub port: u16,
+    /// Empty: everybody in the own network may.
+    pub code: String,
+    /// It was on before: then an empty code is meant.
+    pub known: bool,
+}
+
+impl Default for Remote {
+    fn default() -> Remote {
+        Remote { on: false, port: 8010, code: String::new(), known: false }
+    }
+}
+
+/// What was chosen for cutting, and beside the list of the window that converts.
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(default)]
+pub struct Cutting {
+    /// To the picture, not only to the key picture before.
+    pub exact: bool,
+    /// All parts in one file.
+    pub together: bool,
+    /// Of a folder also what is in the folders below.
+    pub below: bool,
+}
+
+impl Default for Cutting {
+    fn default() -> Cutting {
+        Cutting { exact: false, together: true, below: true }
+    }
+}
+
 /// What was chosen in the window of the recorder.
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(default)]
@@ -81,6 +117,8 @@ pub struct Recorder {
     pub microphone: bool,
     /// As Windows calls it; empty: the usual one.
     pub microphone_id: String,
+    /// The camera that was chosen last. (Not whether it was on: it never goes on by itself.)
+    pub camera_id: String,
     /// Of a window only what its program plays.
     pub only_program: bool,
     pub pointer: bool,
@@ -88,6 +126,8 @@ pub struct Recorder {
     pub clicks: bool,
     /// So many seconds before it begins.
     pub countdown: i32,
+    /// So many of the last minutes are kept, once that is switched on.
+    pub keep: i32,
     pub mp4: bool,
     pub fps: i32,
     /// 0 small files, 1 good, 2 very good.
@@ -100,10 +140,12 @@ impl Default for Recorder {
             computer: true,
             microphone: false,
             microphone_id: String::new(),
+            camera_id: String::new(),
             only_program: false,
             pointer: true,
             clicks: false,
             countdown: 3,
+            keep: 5,
             mp4: false,
             fps: 60,
             quality: 1,
@@ -146,6 +188,10 @@ pub struct Settings {
     pub sound: Sound,
     pub subtitle_look: SubtitleLook,
     pub recorder: Recorder,
+    pub remote: Remote,
+    pub cutting: Cutting,
+    /// How videos are converted.
+    pub convert: crate::talk_cutter::Wishes,
     pub plugins: Plugins,
     /// How a video without a look of its own is shown. (This and the keys are the last ones: tables of their own in the file.)
     pub look: Look,
@@ -176,6 +222,9 @@ impl Default for Settings {
             sound: Sound::default(),
             subtitle_look: SubtitleLook::default(),
             recorder: Recorder::default(),
+            remote: Remote::default(),
+            cutting: Cutting::default(),
+            convert: crate::talk_cutter::Wishes::default(),
             plugins: Plugins::default(),
             look: Look::default(),
             keys: BTreeMap::new(),

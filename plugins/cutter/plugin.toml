@@ -1,0 +1,11 @@
+api = 2
+type = "program"
+name = "Cutting and converting"
+names = { de = "Schneiden und Umwandeln", hu = "Vágás és átalakítás" }
+about = "Cuts parts out of a video and converts videos, also a whole folder."
+abouts = { de = "Schneidet Teile aus einem Video und wandelt Videos um, auch einen ganzen Ordner.", hu = "Részleteket vág ki egy videóból, és videókat alakít át, akár egy egész mappát." }
+version = "1.0.0"
+file = "cutter"
+
+# It cuts and converts (docs/plugins.md, "The cutter").
+[cutter]

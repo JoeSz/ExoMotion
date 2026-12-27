@@ -656,6 +656,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "cast"
+version = "1.0.0"
+dependencies = [
+ "ring",
+ "rustls",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "cc"
 version = "1.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -966,6 +976,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f27ae1dd37df86211c42e150270f82743308803d90a6f6e6651cd730d5e1732f"
 
 [[package]]
+name = "cutter"
+version = "1.0.0"
+dependencies = [
+ "natord",
+ "serde",
+ "serde_json",
+ "windows-sys 0.59.0",
+]
+
+[[package]]
 name = "data-url"
 version = "0.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1219,7 +1239,7 @@ dependencies = [
 
 [[package]]
 name = "exomotion"
-version = "0.11.0"
+version = "0.13.0"
 dependencies = [
  "cpp",
  "cpp_build",
@@ -3744,7 +3764,7 @@ dependencies = [
 
 [[package]]
 name = "recorder"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -3818,6 +3838,14 @@ name = "regex-syntax"
 version = "0.8.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
+
+[[package]]
+name = "remote"
+version = "1.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "renderdoc-sys"
@@ -4010,6 +4038,7 @@ dependencies = [
  "aws-lc-rs",
  "log",
  "once_cell",
+ "ring",
  "rustls-pki-types",
  "rustls-webpki",
  "subtle",

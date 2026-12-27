@@ -1,15 +1,16 @@
 // The window. Where nothing is drawn, the picture of mpv is seen (src/picture).
 import { Button, LineEdit, Palette } from "std-widgets.slint";
 import { Act, Controls } from "controls.slint";
-import { SoundPanel, SoundValues, SubtitlePanel, SubtitleValues } from "panels.slint";
+import { DevicePanel, SoundPanel, SoundValues, SubtitlePanel, SubtitleValues } from "panels.slint";
 import { Entry, PlaylistBar } from "playlist.slint";
 import { LookValues, PicturePanel } from "picture.slint";
 import { Keys, Words } from "words.slint";
 import { RecorderWindow } from "recorder.slint";
+import { ConvertRow, ConvertValues, ConvertWindow, CutBar, CutPart } from "cutter.slint";
 import { PageEntry } from "page_list.slint";
 import { PluginRow, TextWindow } from "plugins.slint";
 import { AppIcons, KeyRow, SettingsWindow, ToolRow } from "settings.slint";
-export { Act, AppIcons, Entry, KeyRow, Keys, LookValues, PageEntry, PluginRow, RecorderWindow, SettingsWindow, SoundValues, SubtitleValues, TextWindow, ToolRow, Words }
+export { Act, AppIcons, ConvertRow, ConvertValues, ConvertWindow, CutPart, Entry, KeyRow, Keys, LookValues, PageEntry, PluginRow, RecorderWindow, SettingsWindow, SoundValues, SubtitleValues, TextWindow, ToolRow, Words }
 
 export struct Info {
     file: string, container: string, video: string, colours: string, decoder: string, sound: string, untouched: bool, lost: string
@@ -80,6 +81,23 @@ export component MainWindow inherits Window {
     // An address with http.
     in property <bool> on-web;
     in property <bool> can-record;
+    in property <bool> can-cast;
+    in property <[Entry]> devices;
+    in property <bool> searching;
+    // The name of the device that plays now instead of this computer.
+    in property <string> casting;
+    // "here", "look", or the id of a device
+    callback pick-device(string);
+    in property <bool> can-cut;
+    // The bar for cutting is open.
+    in-out property <bool> cutting;
+    in property <[CutPart]> cut-parts;
+    in property <string> cut-begins;
+    in-out property <bool> cut-exact;
+    in-out property <bool> cut-together;
+    in property <int> ffmpeg-missing;
+    // "begin", "end", "play", "remove" (which part), "save", "load", "wishes"
+    callback cut(string, int);
     // `chosen`: it needs a file that is open.
     in property <[Entry]> plugin-actions;
     // The name of the action that runs, and how much of it is done.
@@ -91,7 +109,7 @@ export component MainWindow inherits Window {
     // "Loading: 40 %"
     in property <string> busy;
     in-out property <LookValues> look;
-    // 0: none, 1: picture, 2: sound, 3: subtitles.
+    // 0: none, 1: picture, 2: sound, 3: subtitles, 4: other devices.
     in-out property <int> panel;
     in-out property <SoundValues> sound;
     in property <[int]> bands;
@@ -172,7 +190,8 @@ export component MainWindow inherits Window {
     property <bool> bare: only-video || full;
     property <bool> shown: true;
     out property <length> picture-y: 0px;
-    out property <length> picture-height: root.height - (bare ? 0px : controls-place.height);
+    property <length> cut-height: root.cutting && !root.bare ? cut-bar.height : 0px;
+    out property <length> picture-height: root.height - (bare ? 0px : controls-place.height) - cut-height;
     out property <length> picture-width: root.width - (bare || !list-open ? 0px : playlist.width);
     changed picture-width => { root.area-changed(); }
     out property <length> content-height: root.height;
@@ -229,6 +248,8 @@ export component MainWindow inherits Window {
             MenuItem { title: @tr("Save the list…"); enabled: root.list-count > 0; activated => { root.act(Act.save-list); } }
             MenuItem { title: @tr("Empty the list"); enabled: root.list-count > 0; activated => { root.act(Act.clear-list); } }
             if root.can-record: MenuItem { title: @tr("Record the screen…") + Keys.of("recorder", Keys.version); activated => { root.act(Act.recorder); } }
+            if root.can-cut: MenuItem { title: @tr("Cut…") + Keys.of("cut", Keys.version); checkable: true; checked: root.cutting; enabled: root.loaded && !root.on-web; activated => { root.act(Act.cut); } }
+            if root.can-cut: MenuItem { title: @tr("Convert videos…") + Keys.of("convert", Keys.version); activated => { root.act(Act.convert); } }
             Menu {
                 title: @tr("Plugins");
                 for entry[number] in root.plugin-actions: MenuItem { title: entry.name; enabled: root.plugin-running == "" && (!entry.chosen || root.loaded); activated => { root.run-plugin(number); } }
@@ -282,6 +303,7 @@ export component MainWindow inherits Window {
                 MenuSeparator { }
                 for entry in root.bookmarks: MenuItem { title: entry.name; activated => { root.pick-bookmark(entry.id); } }
             }
+            if root.can-cast: MenuItem { title: @tr("Play on another device…") + Keys.of("cast", Keys.version); enabled: root.loaded; activated => { root.act(Act.cast); } }
             MenuItem { title: @tr("Go to a time…") + Keys.of("ask-time", Keys.version); enabled: root.loaded; activated => { root.act(Act.ask-time); } }
             MenuItem {
                 title: (root.part == 0 ? @tr("Repeat a part: from here") : root.part == 1 ? @tr("Repeat a part: up to here") : @tr("Do not repeat the part any more")) + Keys.of("part", Keys.version);
@@ -589,6 +611,34 @@ export component MainWindow inherits Window {
             }
         }
 
+        // Another device plays: here the picture stands still.
+        if root.casting != "": Rectangle {
+            x: (root.picture-width - self.width) / 2;
+            y: root.picture-y + (root.picture-height - self.height) / 2;
+            width: min(root.picture-width - 32px, there.preferred-width);
+            height: there.preferred-height;
+            border-radius: 8px;
+            background: Palette.background.with-alpha(0.93);
+            TouchArea { }
+            there := HorizontalLayout {
+                padding: 14px;
+                spacing: 14px;
+                Text { text: @tr("Plays on: {}", root.casting); color: Palette.foreground; font-size: 16px; vertical-alignment: center; overflow: elide; }
+                Button { text: @tr("On this computer"); clicked => { root.pick-device("here"); keys.focus(); } }
+            }
+        }
+
+        if root.panel == 4: DevicePanel {
+            x: 16px;
+            y: root.picture-y + 16px;
+            width: min(360px, root.picture-width - 32px);
+            devices: root.devices;
+            searching: root.searching;
+            casting: root.casting;
+            pick(id) => { root.pick-device(id); keys.focus(); }
+            done => { root.act(Act.cast); keys.focus(); }
+        }
+
         if root.panel == 1 && root.loaded: PicturePanel {
             x: 16px;
             y: root.picture-y + 16px;
@@ -727,6 +777,28 @@ export component MainWindow inherits Window {
             dropped(data) => { root.dropped(data, true); }
         }
 
+        cut-bar := CutBar {
+            x: 0;
+            y: root.picture-y + root.picture-height;
+            width: root.width;
+            visible: root.cutting && !root.bare;
+            parts: root.cut-parts;
+            begins: root.cut-begins;
+            exact <=> root.cut-exact;
+            together <=> root.cut-together;
+            busy: root.plugin-running != "";
+            missing: root.ffmpeg-missing;
+            begin => { root.cut("begin", 0); keys.focus(); }
+            end => { root.cut("end", 0); keys.focus(); }
+            play(number) => { root.cut("play", number); keys.focus(); }
+            remove(number) => { root.cut("remove", number); keys.focus(); }
+            save => { root.cut("save", 0); keys.focus(); }
+            load-ffmpeg => { root.cut("load", 0); }
+            changed-wishes => { root.cut("wishes", 0); keys.focus(); }
+            convert => { root.act(Act.convert); }
+            done => { root.act(Act.cut); keys.focus(); }
+        }
+
         controls-place := Rectangle {
             property <length> room: root.width - (root.bare && root.list-open ? playlist.width : 0px);
             x: (self.room - self.width) / 2;
@@ -749,6 +821,7 @@ export component MainWindow inherits Window {
                 can-next: root.can-next;
                 can-previous: root.can-previous;
                 list-open: root.list-open;
+                parts: root.cutting ? root.cut-parts : [];
                 duration: root.duration;
                 position <=> root.position;
                 volume <=> root.volume;

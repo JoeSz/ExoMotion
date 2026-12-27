@@ -4,7 +4,7 @@ use crate::hotkey::HotKey;
 use crate::load_mpv;
 use crate::player::clock;
 use crate::plugins::{Worker, RECORDER};
-use crate::talk_recorder::{Answer, Heard, Microphone, Order, Sound, Source, Start};
+use crate::talk_recorder::{Answer, Camera, Heard, Microphone, Order, Sound, Source, Start};
 use crate::{AppIcons, RecorderWindow, Words};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::cell::{Cell, RefCell};
@@ -16,8 +16,12 @@ use std::time::{Duration, Instant};
 
 /// In the order of the window, in seconds.
 const COUNTDOWNS: [i32; 4] = [0, 3, 5, 10];
+/// In the order of the window, in minutes.
+const MINUTES: [i32; 6] = [1, 2, 5, 10, 15, 30];
 /// Starts and stops from everywhere.
 const HOT_KEY: &str = "Ctrl+Shift+F9";
+/// Saves the last minutes from everywhere.
+const SAVE_KEY: &str = "Ctrl+Shift+F10";
 
 /// "A part of the screen" before one was chosen.
 const NO_AREA: Source = Source::Area { handle: 0, x: 0, y: 0, width: 0, height: 0 };
@@ -31,6 +35,9 @@ struct Now {
     silent: Vec<String>,
     stopping: bool,
     paused: bool,
+    /// Not 0: only the last minutes are kept.
+    keeps: i32,
+    saving: bool,
 }
 
 #[derive(Default)]
@@ -41,6 +48,9 @@ pub struct Recorder {
     found: RefCell<Vec<Source>>,
     names: RefCell<Vec<String>>,
     microphones: RefCell<Vec<Microphone>>,
+    cameras: RefCell<Vec<Camera>>,
+    /// The camera is seen in its small window.
+    camera_shown: Cell<bool>,
     /// The best way on this computer; it is looked for once.
     way: RefCell<Option<(String, String)>>,
     looking: Cell<bool>,
@@ -54,6 +64,8 @@ pub struct Recorder {
     height: Cell<f32>,
     last: RefCell<Option<PathBuf>>,
     hot_key: RefCell<Option<(HotKey, Receiver<()>)>>,
+    /// Only while the last minutes are kept.
+    save_key: RefCell<Option<(HotKey, Receiver<()>)>>,
 }
 
 /// ffmpeg: loaded by the button, beside this program, or that of the system.
@@ -130,6 +142,8 @@ impl App {
             window.set_mp4(recorder.mp4);
             let countdown = COUNTDOWNS.iter().position(|seconds| *seconds == recorder.countdown);
             window.set_countdown(countdown.unwrap_or(0) as i32);
+            let minutes = MINUTES.iter().position(|minutes| *minutes == recorder.keep);
+            window.set_keep(minutes.unwrap_or(2) as i32);
             window.set_quality(recorder.quality);
             window.set_fps(i32::from(recorder.fps > 30));
             if self.recorder.hot_key.borrow().is_some() {
@@ -147,13 +161,23 @@ impl App {
 
     fn connect_recorder(self: &Rc<App>, window: &RecorderWindow) {
         let app = self.clone();
-        window.on_record(move || app.start_recording());
+        window.on_record(move || app.start_recording(false));
+        let app = self.clone();
+        window.on_keep_last(move || app.start_recording(true));
+        let app = self.clone();
+        window.on_save_last(move || app.save_last());
         let app = self.clone();
         window.on_stop(move || app.stop_recording());
         let app = self.clone();
         window.on_pause(move || app.pause_recording());
         let app = self.clone();
         window.on_source_chosen(move || app.source_chosen(true));
+        let (app, weak) = (self.clone(), window.as_weak());
+        window.on_camera_changed(move || {
+            if let Some(window) = weak.upgrade() {
+                app.camera_changed(&window);
+            }
+        });
         let app = self.clone();
         window.on_look_again(move || app.look_for_sources());
         let app = self.clone();
@@ -170,9 +194,10 @@ impl App {
             let _ = std::fs::create_dir_all(&folder);
             let _ = std::process::Command::new("explorer.exe").arg(folder).spawn();
         });
-        let weak = window.as_weak();
+        let (app, weak) = (self.clone(), window.as_weak());
         window.on_done(move || {
             if let Some(window) = weak.upgrade() {
+                app.camera_off(&window);
                 let _ = window.hide();
             }
         });
@@ -180,6 +205,9 @@ impl App {
         let (app, weak) = (self.clone(), window.as_weak());
         window.window().on_close_requested(move || {
             if app.recorder.now.borrow().is_none() {
+                if let Some(window) = weak.upgrade() {
+                    app.camera_off(&window);
+                }
                 return slint::CloseRequestResponse::HideWindow;
             }
             if let Some(window) = weak.upgrade() {
@@ -197,11 +225,43 @@ impl App {
         let told = self
             .tell_recorder(&Order::Sources { without: std::process::id() })
             .and_then(|()| self.tell_recorder(&Order::Microphones));
+        self.look_for_cameras();
         if let (Err(reason), Some(window), Some(main)) =
             (told, &*self.recorder.window.borrow(), self.window.upgrade())
         {
             window.set_message(main.global::<Words>().invoke_not_recorded(reason.into()));
         }
+    }
+
+    /// (It is ffmpeg that knows them.)
+    fn look_for_cameras(&self) {
+        if let Some(ffmpeg) = ffmpeg() {
+            let _ = self.tell_recorder(&Order::Cameras { ffmpeg: ffmpeg.to_string_lossy().into() });
+        }
+    }
+
+    /// Shows the small window of the camera, moves it to what is recorded, or takes it away.
+    fn camera_changed(&self, window: &RecorderWindow) {
+        let recorder = &self.recorder;
+        let source = recorder.found.borrow().get(window.get_source().max(0) as usize).cloned();
+        let id = recorder.cameras.borrow().get(window.get_camera().max(0) as usize).map(|one| one.id.clone());
+        let inside = source.filter(|source| {
+            let fits = matches!(source, Source::Screen { .. } | Source::Area { .. });
+            window.get_with_camera() && fits && *source != NO_AREA
+        });
+        if let (Some(inside), Some(id), Some(ffmpeg)) = (inside, id, ffmpeg()) {
+            self.settings.borrow_mut().recorder.camera_id = id.clone();
+            let order = Order::ShowCamera { ffmpeg: ffmpeg.to_string_lossy().into(), id, inside };
+            recorder.camera_shown.set(self.tell_recorder(&order).is_ok());
+        } else if recorder.camera_shown.replace(false) {
+            let _ = self.tell_recorder(&Order::HideCamera);
+        }
+    }
+
+    /// The window of the recorder is closed: nobody would know any more why the camera is on.
+    fn camera_off(&self, window: &RecorderWindow) {
+        window.set_with_camera(false);
+        self.camera_changed(window);
     }
 
     /// Is ffmpeg there, and which way is the best one? Some seconds.
@@ -243,6 +303,8 @@ impl App {
         let Some(window) = &*borrowed else { return };
         let chosen = self.recorder.found.borrow().get(window.get_source().max(0) as usize).cloned();
         window.set_is_window(matches!(chosen, Some(Source::Window { .. })));
+        window.set_is_camera(matches!(chosen, Some(Source::Camera { .. })));
+        self.camera_changed(window);
         if by_hand && matches!(chosen, Some(Source::Area { .. })) {
             // The window of the recorder would lie in the way.
             let _ = window.hide();
@@ -277,8 +339,8 @@ impl App {
         }
     }
 
-    /// The button, or the key: with a countdown it begins a little later.
-    fn start_recording(&self) {
+    /// The button, or the key: with a countdown it begins a little later. `keeps`: only the last minutes, and at once.
+    fn start_recording(&self, keeps: bool) {
         let recorder = &self.recorder;
         let borrowed = recorder.window.borrow();
         let Some(window) = &*borrowed else { return };
@@ -290,12 +352,29 @@ impl App {
             drop(borrowed);
             return self.source_chosen(true);
         }
+        if keeps {
+            let minutes = MINUTES.get(window.get_keep().max(0) as usize).copied().unwrap_or(5);
+            drop(borrowed);
+            return self.begin_recording(minutes);
+        }
         let seconds = COUNTDOWNS.get(window.get_countdown().max(0) as usize).copied().unwrap_or(0);
         recorder.begins.set(Some(Instant::now() + Duration::from_secs(seconds as u64)));
         window.set_message("".into());
     }
 
-    fn begin_recording(&self) {
+    /// The last minutes into a file.
+    fn save_last(&self) {
+        let mut now = self.recorder.now.borrow_mut();
+        if let Some(now) = now.as_mut().filter(|now| now.keeps > 0 && !now.saving && !now.stopping) {
+            let folder = folder();
+            let _ = std::fs::create_dir_all(&folder);
+            let path = folder.join(format!("{}.mkv", name_of_now())).to_string_lossy().into();
+            now.saving = self.tell_recorder(&Order::Save { path }).is_ok();
+        }
+    }
+
+    /// `keeps`: 0, or so many of the last minutes.
+    fn begin_recording(&self, keeps: i32) {
         let recorder = &self.recorder;
         let borrowed = recorder.window.borrow();
         let (Some(window), Some(main)) = (&*borrowed, self.window.upgrade()) else { return };
@@ -312,6 +391,7 @@ impl App {
         (wanted.clicks, wanted.mp4) = (window.get_clicks(), window.get_mp4());
         wanted.only_program = window.get_only_program();
         wanted.countdown = COUNTDOWNS.get(window.get_countdown().max(0) as usize).copied().unwrap_or(0);
+        wanted.keep = MINUTES.get(window.get_keep().max(0) as usize).copied().unwrap_or(5);
         wanted.fps = if window.get_fps() > 0 { 60 } else { 30 };
         let microphone = recorder.microphones.borrow().get(window.get_microphone().max(0) as usize).cloned();
         wanted.microphone_id = microphone.map(|microphone| microphone.id).unwrap_or_default();
@@ -345,13 +425,21 @@ impl App {
             quality: wanted.quality,
             mp4: wanted.mp4,
             path: target.to_string_lossy().into(),
+            keep: keeps as u32,
         });
         let started = std::fs::create_dir_all(&folder).map_err(|err| err.to_string());
         match started.and_then(|()| self.tell_recorder(&order)) {
             Ok(()) => {
                 window.set_message("".into());
-                recorder.last.replace(Some(target));
-                recorder.now.replace(Some(Now::default()));
+                recorder.now.replace(Some(Now { keeps, ..Now::default() }));
+                if keeps == 0 {
+                    recorder.last.replace(Some(target));
+                    return;
+                }
+                let (send, pressed) = channel();
+                let key = HotKey::start(SAVE_KEY, send);
+                window.set_save_key(if key.is_some() { SAVE_KEY } else { "" }.into());
+                recorder.save_key.replace(key.map(|key| (key, pressed)));
             }
             Err(err) => window.set_message(words.invoke_not_recorded(err.into())),
         }
@@ -416,6 +504,29 @@ impl App {
                     window.set_microphone(place.unwrap_or(0) as i32);
                     recorder.microphones.replace(microphones);
                 }
+                Answer::Cameras { cameras } => {
+                    // Behind everything else; what is chosen stays chosen.
+                    let chosen = window.get_source();
+                    let mut found = recorder.found.borrow_mut();
+                    let mut names = recorder.names.borrow_mut();
+                    names.truncate(found.len());
+                    for camera in &cameras {
+                        found.push(Source::Camera { id: camera.id.clone() });
+                        names.push(words.invoke_only_camera(camera.name.clone().into()).into());
+                    }
+                    window.set_sources(list(names.clone()));
+                    window.set_source(chosen);
+                    let wanted = self.settings.borrow().recorder.camera_id.clone();
+                    let place = cameras.iter().position(|camera| camera.id == wanted);
+                    window.set_cameras(list(cameras.iter().map(|one| one.name.clone())));
+                    window.set_camera(place.unwrap_or(0) as i32);
+                    recorder.cameras.replace(cameras);
+                }
+                Answer::NoCamera { reason } => {
+                    recorder.camera_shown.set(false);
+                    window.set_with_camera(false);
+                    window.set_message(words.invoke_no_camera(reason.into()));
+                }
                 Answer::Way { way, coder } => {
                     recorder.looking.set(false);
                     window.set_way(format!("{}, {}", name_of_way(&way), name_of_coder(&coder)).into());
@@ -450,6 +561,21 @@ impl App {
                     recorder.last.replace(Some(path.into()));
                     window.set_has_last(true);
                 }
+                Answer::Saved { path } => {
+                    if let Some(now) = &mut *recorder.now.borrow_mut() {
+                        now.saving = false;
+                    }
+                    window.set_message(words.invoke_recorded(path.clone().into()));
+                    recorder.last.replace(Some(path.into()));
+                    window.set_has_last(true);
+                }
+                Answer::NotSaved { reason } => {
+                    if let Some(now) = &mut *recorder.now.borrow_mut() {
+                        now.saving = false;
+                    }
+                    window.set_message(words.invoke_not_recorded(reason.into()));
+                }
+                Answer::Ended => drop(recorder.now.take()),
                 Answer::Failed { reason } => {
                     recorder.now.replace(None);
                     window.set_message(words.invoke_not_recorded(reason.into()));
@@ -466,6 +592,11 @@ impl App {
         if pressed {
             self.hot_key_pressed();
         }
+        let wants_save =
+            recorder.save_key.borrow().as_ref().is_some_and(|(_, pressed)| pressed.try_iter().count() > 0);
+        if wants_save {
+            self.save_last();
+        }
         let borrowed = recorder.window.borrow();
         let (Some(window), Some(main)) = (&*borrowed, self.window.upgrade()) else { return };
         let words = main.global::<Words>();
@@ -474,7 +605,10 @@ impl App {
         if let Some(loaded) = loaded {
             recorder.loading.replace(None);
             match loaded {
-                Ok(()) => self.prepare_recorder(),
+                Ok(()) => {
+                    self.look_for_cameras();
+                    self.prepare_recorder();
+                }
                 Err(reason) => window.set_message(words.invoke_ffmpeg_failed(reason.into())),
             }
         }
@@ -492,13 +626,21 @@ impl App {
                 size = format!("{size}, {}", words.invoke_dropped(now.lost as i32));
             }
             window.set_size(size.into());
+            window.set_keeps(now.keeps);
+            window.set_saving(now.saving);
             state = if now.stopping {
                 3
+            } else if now.keeps > 0 {
+                8
             } else if now.paused {
                 7
             } else {
                 2
             };
+        }
+        if recorder.now.borrow().is_none() {
+            // (The key is free for other programs again.)
+            drop(recorder.save_key.take());
         }
         if let Some(begins) = recorder.begins.get() {
             let left = begins.saturating_duration_since(Instant::now());
@@ -506,7 +648,7 @@ impl App {
             window.set_time((left.as_secs_f32().ceil() as i32).to_string().into());
             if left.is_zero() {
                 recorder.begins.set(None);
-                self.begin_recording();
+                self.begin_recording(0);
                 state = 2;
             }
         }
@@ -520,6 +662,10 @@ impl App {
     }
 
     fn hot_key_pressed(self: &Rc<App>) {
+        // (The last minutes are not given up by mistake.)
+        if self.recorder.now.borrow().as_ref().is_some_and(|now| now.keeps > 0) {
+            return;
+        }
         if self.recorder.now.borrow().is_some() || self.recorder.begins.get().is_some() {
             return self.stop_recording();
         }
@@ -530,7 +676,7 @@ impl App {
             self.show_recorder();
         }
         if self.recorder.way.borrow().is_some() {
-            self.start_recording();
+            self.start_recording(false);
         }
     }
 
@@ -538,6 +684,7 @@ impl App {
     pub fn end_recorder(&self) {
         drop(self.recorder.worker.take());
         drop(self.recorder.hot_key.take());
+        drop(self.recorder.save_key.take());
     }
 }
 

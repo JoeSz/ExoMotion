@@ -77,6 +77,9 @@ cpp! {{
 
     static QPointer<ExoPicture> exo_picture;
     static QPointer<ExoAbove> exo_above;
+    // Where the picture shall be, until that is done.
+    static QRect exo_place;
+    static bool exo_moves = false;
 }}
 
 struct Shown {
@@ -215,11 +218,19 @@ pub fn place(_player: &Player, area: Area) {
     let (width, height) = ((area.width.round() as c_int).max(1), (bottom - y).max(1));
     cpp!(unsafe [y as "int", width as "int", height as "int"] {
         if (!exo_picture || !exo_above) return;
-        const QRect picture(0, y, width, height);
-        exo_picture->setGeometry(picture);
-        exo_above->picture = picture;
-        exo_above->setGeometry(exo_above->parentWidget()->rect());
-        exo_above->raise();
-        exo_above->update();
+        exo_place = QRect(0, y, width, height);
+        if (exo_moves) return;
+        exo_moves = true;
+        // Not at once: Slint tells it also while Qt paints the window. Qt would go on with the old picture, which is gone after this,
+        // and crash.
+        QMetaObject::invokeMethod(exo_picture.data(), [] {
+            exo_moves = false;
+            if (!exo_picture || !exo_above) return;
+            exo_picture->setGeometry(exo_place);
+            exo_above->picture = exo_place;
+            exo_above->setGeometry(exo_above->parentWidget()->rect());
+            exo_above->raise();
+            exo_above->update();
+        }, Qt::QueuedConnection);
     });
 }

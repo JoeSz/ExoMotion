@@ -6,11 +6,11 @@ component Label inherits Text { width: 110px; color: Palette.foreground; vertica
 component Hint inherits Text { color: Palette.foreground.with-alpha(0.65); font-size: 12px; wrap: word-wrap; }
 
 export component RecorderWindow inherits Window {
-    // 0 ready, 1 looking for the best way, 2 recording, 3 finishing, 4 ffmpeg is missing, 5 loading it, 6 counting, 7 paused.
+    // 0 ready, 1 looking for the best way, 2 recording, 3 finishing, 4 ffmpeg is missing, 5 loading it, 6 counting, 7 paused, 8 only keeping the last minutes.
     in property <int> state;
     in property <string> time;
     in property <string> size;
-    title: state == 2 ? "● " + time + " – ExoMotion" : state == 7 ? "❚❚ " + time + " – ExoMotion" : @tr("Record the screen") + " – ExoMotion";
+    title: state == 2 ? "● " + time + " – ExoMotion" : state == 7 ? "❚❚ " + time + " – ExoMotion" : state == 8 ? "◉ " + @tr("The last {} min", keeps) + " – ExoMotion" : @tr("Record the screen") + " – ExoMotion";
     in property <image> app-icon;
     icon: app-icon;
     preferred-width: 480px;
@@ -27,10 +27,23 @@ export component RecorderWindow inherits Window {
     // The source is a window.
     in property <bool> is-window;
     in-out property <bool> only-program;
+    // The source is a camera.
+    in property <bool> is-camera;
+    in property <[string]> cameras;
+    in-out property <int> camera;
+    in-out property <bool> with-camera;
+    callback camera-changed;
     in-out property <bool> clicks;
     in-out property <bool> mp4;
     in-out property <int> countdown;
     callback pause;
+    // Which number of minutes is chosen; and how many are being kept.
+    in-out property <int> keep;
+    in property <int> keeps;
+    in property <bool> saving;
+    in property <string> save-key;
+    callback keep-last;
+    callback save-last;
     callback source-chosen;
     in-out property <int> fps;
     in-out property <int> quality;
@@ -83,6 +96,26 @@ export component RecorderWindow inherits Window {
                 Button { text: root.state == 3 ? @tr("Finishing…") : @tr("Stop"); primary: true; enabled: root.state != 3; clicked => { root.stop(); } }
             }
 
+            if root.state == 8: VerticalLayout {
+                spacing: 10px;
+                HorizontalLayout {
+                    spacing: 12px;
+                    VerticalLayout {
+                        alignment: center;
+                        Rectangle { width: 16px; height: 16px; border-radius: 8px; border-width: 4px; border-color: #e03030; }
+                    }
+                    Text { text: @tr("The last {} min", root.keeps); color: Palette.foreground; font-size: 20px; font-weight: 600; vertical-alignment: center; }
+                    Text { horizontal-stretch: 1; text: root.time + ", " + root.size; color: Palette.foreground.with-alpha(0.65); vertical-alignment: center; }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Button { text: root.saving ? @tr("One moment…") : @tr("Save"); primary: true; enabled: !root.saving; clicked => { root.save-last(); } }
+                    if root.has-last: Button { text: @tr("Play the last one"); clicked => { root.play-last(); } }
+                    Button { text: @tr("Switch off"); enabled: !root.saving; clicked => { root.stop(); } }
+                }
+                if root.save-key != "": Hint { text: @tr("{} saves them from everywhere.", root.save-key); }
+            }
+
             if root.state == 4 || root.state == 5: VerticalLayout {
                 spacing: 10px;
                 Text { text: @tr("Recording needs ffmpeg. It is loaded from the builds that the ffmpeg project recommends, and checked."); color: Palette.foreground; wrap: word-wrap; }
@@ -120,7 +153,16 @@ export component RecorderWindow inherits Window {
                     ComboBox { model: [@tr("Small files"), @tr("Good"), @tr("Very good")]; current-index <=> root.quality; }
                     ComboBox { model: ["30 fps", "60 fps"]; current-index <=> root.fps; }
                 }
-                HorizontalLayout {
+                if root.cameras.length > 0 && !root.is-camera: HorizontalLayout {
+                    spacing: 8px;
+                    Label { text: @tr("Camera"); }
+                    CheckBox { text: @tr("In the corner"); enabled: !root.is-window; checked <=> root.with-camera; toggled => { root.camera-changed(); } }
+                    ComboBox { horizontal-stretch: 1; enabled: !root.is-window; model: root.cameras; current-index <=> root.camera; selected => { root.camera-changed(); } }
+                }
+                if root.with-camera && !root.is-camera: Hint {
+                    text: root.is-window ? @tr("In the recording of a single window the camera would not be seen.") : @tr("Drag it with the mouse; the wheel makes it larger or smaller, also while it records.");
+                }
+                if !root.is-camera: HorizontalLayout {
                     spacing: 8px;
                     Label { }
                     CheckBox { text: @tr("With the mouse pointer"); checked <=> root.pointer; }
@@ -138,10 +180,16 @@ export component RecorderWindow inherits Window {
                     if root.has-last: Button { text: @tr("Play the last one"); clicked => { root.play-last(); } }
                     Button { text: @tr("Folder"); clicked => { root.show-folder(); } }
                 }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Label { text: @tr("Afterwards"); }
+                    ComboBox { model: [@tr("The last {} min", 1), @tr("The last {} min", 2), @tr("The last {} min", 5), @tr("The last {} min", 10), @tr("The last {} min", 15), @tr("The last {} min", 30)]; current-index <=> root.keep; }
+                    Button { text: @tr("Keep them"); enabled: root.state == 0; clicked => { root.keep-last(); } }
+                }
                 if root.hot-key != "": Hint { text: @tr("{} starts and stops it from everywhere.", root.hot-key); }
             }
             if root.message != "": Text { text: root.message; color: Palette.foreground; wrap: word-wrap; }
-            if root.way != "" && (root.state < 4 || root.state == 7): Hint { text: root.way; }
+            if root.way != "" && (root.state < 4 || root.state >= 7): Hint { text: root.way; }
         }
     }
 }

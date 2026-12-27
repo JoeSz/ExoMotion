@@ -70,23 +70,66 @@ All messages are in [talk_recorder.rs](../src/talk_recorder.rs), which both side
 |---|---|
 | `sources` | `without`: a process whose windows are not told |
 | `microphones` | |
+| `cameras` | `ffmpeg` |
+| `show-camera`, `hide-camera` | `ffmpeg`, `id`, `inside` (a source): in a small window at its corner |
 | `select-area` | lets the user choose a part of a screen |
 | `find-way` | `ffmpeg`, `source`: which way works best here? |
-| `start` | `ffmpeg`, `way`, `coder`, `source`, `sounds`, `pointer`, `clicks`, `fps`, `quality` (0 to 2), `mp4`, `path` |
-| `pause`, `go-on`, `stop` | `stop` finishes the file, nothing is thrown away |
+| `start` | `ffmpeg`, `way`, `coder`, `source`, `sounds`, `pointer`, `clicks`, `fps`, `quality` (0 to 2), `mp4`, `path`, `keep` (not 0: only so many of the last minutes are kept) |
+| `pause`, `go-on`, `stop` | `stop` finishes the file, nothing is thrown away (with `keep`: what was not saved is gone) |
+| `save` | `path`: the last minutes into this file, and the keeping goes on |
 
 | From the program: `type` | Fields |
 |---|---|
 | `sources` | `sources`: a list, each with its `name`; the screens first |
 | `microphones` | `microphones`: a list with `id` and `name` |
+| `cameras` | `cameras`: a list with `id` and `name` |
+| `no-camera` | `reason`: it cannot be shown (any more) |
 | `area` or `no-area` | `source` |
 | `way` or `no-way` | `way`, `coder` |
 | `progress` | `seconds`, `bytes`, `lost` (pictures) |
 | `paused`, `goes-on` | |
 | `silent` | `text`: a track without sound, and why |
 | `recorded` or `failed` | `path` or `reason`: the end |
+| `saved` or `not-saved` | `path` or `reason`, after `save` |
+| `ended` | after `stop`, with `keep` |
 
-A source is `{"kind":"screen","handle":1,"x":0,"y":0,"width":1920,"height":1080}`, the same with `area`, or `{"kind":"window","handle":1,"process":2}`.
+A source is `{"kind":"screen","handle":1,"x":0,"y":0,"width":1920,"height":1080}`, the same with `area`, `{"kind":"window","handle":1,"process":2}`, or
+`{"kind":"camera","id":"..."}`.
 A sound is `{"name":"...","kind":"computer"}`, `{"name":"...","kind":"program","process":2}` or `{"name":"...","kind":"microphone","id":"..."}`.
 
 When the input ends while it records, it finishes the file and ends then.
+
+## The cutter
+
+A program with a part `[cutter]` cuts and converts. The bar and the window belong to ExoMotion. The only one so far is [plugins/cutter](../plugins/cutter); this part
+may still change. All messages are in [talk_cutter.rs](../src/talk_cutter.rs).
+
+| From ExoMotion: `type` | Fields |
+|---|---|
+| `tools` | `ffmpeg`, `ffprobe`: always first |
+| `look` | `paths` (files and folders), `below` (also the folders in them) |
+| `keys` | `path`, `parts`: where would they begin without packing again? |
+| `cut` | `path`, `parts` (each `{"from":1.5,"to":3.0}`), `exact`, `together`, `word` (for the name), `otherwise` (a folder, if nothing can be written beside the file) |
+| `convert` | `jobs` (each with `path`, and `parts` if not everything), `wishes`, `trial` (only so many seconds from the middle), `otherwise` |
+| `pause`, `go-on`, `skip`, `cancel` | go past the work that is being done |
+
+| From the program: `type` | Fields |
+|---|---|
+| `looked`, at last `looked-all` | `path`, `about` |
+| `keys` | `path`, `begins`: one for every part |
+| `progress` | `number` (which file, from 0), `value`, `all` (both from 0 to 1), `speed`, `left` (seconds; negative: not known yet), `bytes` (how large it will probably be) |
+| `paused`, `goes-on` | |
+| `file` | `number`, `end` (`done`, `skipped`, `failed`), `path`, `reason`, `notes`, `before`, `after` (bytes) |
+| `finished` | everything of the last `look`, `cut` or `convert` is over |
+
+When the input ends it stops at once; the file that is not complete is deleted.
+
+## Other devices, and the remote control
+
+Two more special programs of this project, with a part `[cast]` and `[remote]` in their `plugin.toml`. Their messages are in
+[talk_cast.rs](../src/talk_cast.rs) and [talk_remote.rs](../src/talk_remote.rs); they may still change.
+
+- [plugins/cast](../plugins/cast) finds Chromecasts and televisions (DLNA) in the own network, gives them the file that is played, and tells how far
+  they are. Only this file is given out, only to this device, under a random address; what the device does not know is converted by ffmpeg while it plays.
+- [plugins/remote](../plugins/remote) gives a page to the browser of a phone and tells what is pressed there. It only answers devices of the own
+  network, and usually only with a code.

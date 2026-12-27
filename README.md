@@ -3,7 +3,8 @@
 A video player with two modes: with menu and bars, or only the video, where the controls come with the mouse. On Windows it also
 records the screen. Written in Rust with Slint; the playing is done by [mpv](https://mpv.io) (libmpv).
 
-**It is young: the player is nearly complete**, the recorder has just begun (Windows first, Linux follows).
+**It is young: the player is nearly complete**, the recorder works on Windows (Linux follows), and cutting, converting, playing on televisions and the remote
+control are new.
 
 - Linux with a native Qt window, Windows. macOS is meant to work, but nobody has tried it yet.
 - English, German and Hungarian.
@@ -37,6 +38,9 @@ All of them can be changed in the settings (Ctrl+P); language, colours, the icon
 | F, F11, double click | full screen |
 | Ctrl+H | only the video |
 | Ctrl+N, Ctrl+V | open an address; the one on the clipboard |
+| Ctrl+X, I, O | cut: open the bar, a part begins, it ends |
+| Ctrl+K | convert videos |
+| Ctrl+D | play on another device |
 | Ctrl+Alt+R | record the screen (Windows); Ctrl+Shift+F9 starts and stops it from everywhere |
 | Ctrl+O, Ctrl+F, Ctrl+Q | open files, open a folder, quit |
 | Ctrl+P, Ctrl+B | settings, boss key (stops and hides) |
@@ -57,7 +61,7 @@ Rust 1.88 or later. `cargo build --release --workspace`
 
 - Linux: Qt 6 with its headers (qmake6) and a C++ compiler for building, libmpv (package `mpv`) for running.
 - Windows: MinGW (windres) for the icons. The recorder is a program of its own: `recorder.exe` and its `plugin.toml` belong into `plugins/recorder` beside
-  `exomotion.exe`.
+  `exomotion.exe`; the same with `cutter`, on Linux too.
 
 ## Playlist and music
 
@@ -84,10 +88,31 @@ Rust 1.88 or later. `cargo build --release --workspace`
 - **File → Record the screen**: a screen, a part of it or one window, with everything that is heard and the microphone. With both, the first sound track
   has them together, and each one follows on a track of its own. Of a window it can also be only the sound of its program (Windows 11, or a late Windows 10).
 - A pause in between, a countdown before it, a yellow ring where the mouse is clicked, and an MP4 at the end (packed anew, not compressed again), if you like.
+- **Camera**: in the corner, as a small window that is dragged with the mouse and made larger with the wheel, also while it records; or only the camera.
+  It never goes on by itself.
+- **Afterwards**: ExoMotion can keep the last 1 to 30 minutes, and a button or Ctrl+Shift+F10 saves them. It is off until you switch it on, it is
+  seen while it runs, and what is not saved is deleted.
 - It needs ffmpeg and offers to load it. It finds out by itself what works best on this computer: Windows.Graphics.Capture and the graphics card, or the old
   way and the processor.
 - A red point and the time are always seen while it records; the window of the recorder is not in the recording. The files are Matroska (.mkv) in the
   folder "ExoMotion" among your videos, written every second: also after a power cut they can be played.
+
+## Cutting and converting
+
+Needs ffmpeg (Linux: the package of the system; Windows: a button loads it). The old file is never changed.
+
+- **File → Cut** (Ctrl+X): I sets where a part begins, O where it ends; as many parts as you like, into one file or each into its own.
+- Usually nothing is packed again: that is quick and loses nothing, but a part begins at the key picture before it, and ExoMotion says where that is.
+  **Exactly to the picture** packs only the pictures around the cut again (H.264 and HEVC; others are packed again as a whole).
+- **File → Convert videos** (Ctrl+K): files or whole folders into MKV, MP4 or WebM with x265, x264, AV1 or the graphics card, or only the sound (MP3, M4A, FLAC).
+  CRF, speed, 10 bits, size, black bars; HDR stays HDR or becomes usual colours; a trial of 10 seconds shows how it will look and how large it will be.
+- New files are called `NAME_q24.done.mkv`. What is there already is left out, so a folder can be gone on with later.
+
+## On the television, and from the phone
+
+- **Playback → Play on another device** (Ctrl+D): Chromecast and televisions with DLNA in your network. The usual buttons and keys then work there.
+- **Settings → Remote control** (Linux; not in the package for Windows yet): off until you switch it on. Read the picture with the camera of the phone and control ExoMotion in its browser: playing,
+  position, volume, tracks, the list. Only devices of your own network can reach it, and they need the code.
 
 ## Plugins
 

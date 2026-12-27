@@ -1,10 +1,13 @@
 //! Connects the window with the player.
+mod cast;
+mod cutter;
 mod list;
 mod options;
 mod panels;
 mod plugins;
 #[cfg(windows)]
 mod recorder;
+mod remote;
 mod system;
 mod watching;
 mod web;
@@ -73,6 +76,9 @@ struct App {
     /// Since then nothing is seen, because something is being opened or loaded.
     waiting_since: Cell<Option<Instant>>,
     plugins: plugins::Plugins,
+    cutter: cutter::Cutter,
+    cast: cast::Cast,
+    remote: remote::Remote,
     #[cfg(windows)]
     recorder: recorder::Recorder,
 }
@@ -82,8 +88,9 @@ impl App {
         let Some(window) = self.window.upgrade() else { return };
         let (player, words) = (&self.player, window.global::<Words>());
         match what {
-            Act::Toggle => player.toggle(),
+            Act::Toggle => self.toggle(),
             Act::Stop => {
+                self.play_here(&window, false);
                 self.end_watching();
                 player.stop();
             }
@@ -104,7 +111,20 @@ impl App {
             #[cfg(not(windows))]
             Act::Recorder => {}
             Act::Plugins => self.show_settings_page(PLUGINS_PAGE),
-            Act::StopPlugin => self.stop_plugin(),
+            Act::StopPlugin => {
+                self.stop_plugin();
+                self.stop_cutter();
+            }
+            Act::Cut => self.toggle_cutting(&window),
+            Act::CutBegin => self.mark_cut(&window, true),
+            Act::CutEnd => self.mark_cut(&window, false),
+            Act::Convert => self.show_converter(),
+            Act::Cast => {
+                toggle_panel(&window, 4);
+                if window.get_panel() == 4 {
+                    self.look_for_devices(&window);
+                }
+            }
             Act::SaveList => self.ask_where_to_save(),
             Act::ClearList => self.clear_list(),
             Act::ClearRecent => self.clear_recent(),
@@ -118,11 +138,11 @@ impl App {
                 window.set_with_folder(on);
                 self.settings.borrow_mut().with_folder = on;
             }
-            Act::Back => player.jump(-10.0),
-            Act::Forward => player.jump(10.0),
+            Act::Back => self.jump(-10.0),
+            Act::Forward => self.jump(10.0),
             Act::Louder => self.change_volume(LOUDER),
             Act::Quieter => self.change_volume(-LOUDER),
-            Act::Mute => player.toggle_mute(),
+            Act::Mute => self.toggle_mute(),
             Act::Faster => player.change_speed(true),
             Act::Slower => player.change_speed(false),
             Act::NormalSpeed => player.set_speed(1.0),
@@ -149,6 +169,7 @@ impl App {
             }
             Act::Settings => self.show_settings(),
             Act::Boss => {
+                self.set_playing(false);
                 player.pause();
                 window.set_full(false);
                 window.window().set_minimized(true);
@@ -161,7 +182,9 @@ impl App {
                 });
             }
             Act::Quit => {
-                let _ = slint::quit_event_loop();
+                if self.may_close() {
+                    let _ = slint::quit_event_loop();
+                }
             }
             Act::NextAudio => {
                 self.chose_track(Kind::Audio);
@@ -239,7 +262,9 @@ impl App {
     }
 
     fn change_volume(&self, by: f64) {
-        if self.player.state().untouched_sound() {
+        if let Some((_, _, volume, _)) = self.cast_state() {
+            self.set_volume(volume + by);
+        } else if self.player.state().untouched_sound() {
             if let Some(window) = self.window.upgrade() {
                 window.invoke_show_note(window.global::<Words>().invoke_at_amplifier());
             }
@@ -497,6 +522,9 @@ pub fn run(
         saving: RefCell::default(),
         waiting_since: Cell::default(),
         plugins: plugins::Plugins::default(),
+        cutter: cutter::Cutter::default(),
+        cast: cast::Cast::default(),
+        remote: remote::Remote::default(),
         #[cfg(windows)]
         recorder: recorder::Recorder::default(),
     });
@@ -525,7 +553,7 @@ pub fn run(
         let wish = name.and_then(|name| on.keys.borrow().find(&name)).map(|command| command.wish);
         match wish {
             Some(Wish::Act(what)) => on.act(what),
-            Some(Wish::Jump(seconds)) => on.player.jump(seconds),
+            Some(Wish::Jump(seconds)) => on.jump(seconds),
             None => return false,
         }
         true
@@ -537,11 +565,16 @@ pub fn run(
     });
     app.show_keys();
     let on = app.clone();
-    window.on_drag(move |to| on.player.drag(f64::from(to)));
+    // (Another device only jumps when the slider is let go.)
+    window.on_drag(move |to| {
+        if on.cast_state().is_none() {
+            on.player.drag(f64::from(to));
+        }
+    });
     let on = app.clone();
-    window.on_go_to(move |to| on.player.go_to(f64::from(to)));
+    window.on_go_to(move |to| on.go_to(f64::from(to)));
     let on = app.clone();
-    window.on_set_volume(move |to| on.player.set_volume(f64::from(to)));
+    window.on_set_volume(move |to| on.set_volume(f64::from(to)));
     let on = app.clone();
     window.on_wheel(move |by| {
         if by != 0.0 {
@@ -591,10 +624,32 @@ pub fn run(
         }
     });
     app.show_quality(&window);
+    let (on, weak) = (app.clone(), window.as_weak());
+    window.on_pick_device(move |id| {
+        let Some(window) = weak.upgrade() else { return };
+        match id.as_str() {
+            "here" => on.play_here(&window, true),
+            "look" => on.look_for_devices(&window),
+            id => on.play_on(&window, id),
+        }
+    });
+    let (on, weak) = (app.clone(), window.as_weak());
+    window.on_cut(move |what, number| {
+        let Some(window) = weak.upgrade() else { return };
+        match what.as_str() {
+            "begin" => on.mark_cut(&window, true),
+            "end" => on.mark_cut(&window, false),
+            "play" => on.play_part(number),
+            "remove" => on.remove_part(&window, number),
+            "save" => on.save_cut(&window),
+            "load" => on.load_ffmpeg_for_cutter(),
+            _ => on.take_cut_wishes(&window),
+        }
+    });
     let on = app.clone();
     window.on_answer(move |go_on| on.answer(go_on));
     let on = app.clone();
-    window.on_pick_bookmark(move |time| on.player.go_to(time.parse().unwrap_or_default()));
+    window.on_pick_bookmark(move |time| on.go_to(time.parse().unwrap_or_default()));
     let on = app.clone();
     window.on_pick_look(move |id| on.pick_look(&id));
     let on = app.clone();
@@ -656,14 +711,18 @@ pub fn run(
     window.on_typed_time(move |text| {
         let to = seconds(&text);
         if let Some(to) = to {
-            on.player.go_to(to);
+            on.go_to(to);
         }
         to.is_some()
     });
     let on = app.clone();
     window.on_area_changed(move || on.place());
     // Also when the settings or the recorder are still open: without the main window there is no program.
-    window.window().on_close_requested(|| {
+    let on = app.clone();
+    window.window().on_close_requested(move || {
+        if !on.may_close() {
+            return slint::CloseRequestResponse::KeepWindowShown;
+        }
         let _ = slint::quit_event_loop();
         slint::CloseRequestResponse::HideWindow
     });
@@ -673,10 +732,14 @@ pub fn run(
     clockwork.start(slint::TimerMode::Repeated, Duration::from_millis(100), move || {
         on.refresh();
         on.watch_plugins();
+        on.watch_cutter();
+        on.watch_cast();
+        on.watch_remote();
         #[cfg(windows)]
         on.watch_recorder();
     });
     app.offer_plugins();
+    app.fit_remote();
     // Once the window has its size.
     let on = app.clone();
     slint::Timer::single_shot(Duration::from_millis(1), move || on.place());
@@ -694,6 +757,9 @@ pub fn run(
     let ended = slint::run_event_loop();
     app.end_watching();
     app.stop_saving();
+    app.end_cutter();
+    app.end_cast();
+    app.end_remote();
     #[cfg(windows)]
     app.end_recorder();
     // First what matters: the rest is only tidying up.

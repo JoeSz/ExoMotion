@@ -1025,3 +1025,297 @@ msgstr "Fortsetzen"
 
 msgid "Cancel"
 msgstr "Abbrechen"
+
+msgid "The last {} min"
+msgstr "Die letzten {} Min."
+
+msgid "Save"
+msgstr "Speichern"
+
+msgid "Switch off"
+msgstr "Ausschalten"
+
+msgid "{} saves them from everywhere."
+msgstr "{} speichert sie von überall."
+
+msgid "Afterwards"
+msgstr "Nachträglich"
+
+msgid "Keep them"
+msgstr "Aufbewahren"
+
+msgid "Only the camera: {}"
+msgstr "Nur die Kamera: {}"
+
+msgid "The camera cannot be shown: {}"
+msgstr "Die Kamera kann nicht gezeigt werden: {}"
+
+msgid "Camera"
+msgstr "Kamera"
+
+msgid "In the corner"
+msgstr "In der Ecke"
+
+msgid "In the recording of a single window the camera would not be seen."
+msgstr "In der Aufnahme eines einzelnen Fensters wäre die Kamera nicht zu sehen."
+
+msgid "Drag it with the mouse; the wheel makes it larger or smaller, also while it records."
+msgstr "Mit der Maus verschieben, mit dem Mausrad vergrößern oder verkleinern, auch während der Aufnahme."
+
+msgid "Begins here"
+msgstr "Beginnt hier"
+
+msgid "Ends here"
+msgstr "Endet hier"
+
+msgid "Exactly to the picture"
+msgstr "Genau auf das Bild"
+
+msgid "All parts in one file"
+msgstr "Alle Teile in eine Datei"
+
+msgid "Convert…"
+msgstr "Umwandeln…"
+
+msgid "Cutting needs ffmpeg: install the package “ffmpeg” of your system."
+msgstr "Zum Schneiden wird ffmpeg gebraucht: Installieren Sie das Paket „ffmpeg“ Ihres Systems."
+
+msgid "Cutting needs ffmpeg. It is loaded from the builds that the ffmpeg project recommends, and checked."
+msgstr "Zum Schneiden wird ffmpeg gebraucht. Es wird aus den vom ffmpeg-Projekt empfohlenen Paketen geladen und geprüft."
+
+msgid "Play this part"
+msgstr "Diesen Teil abspielen"
+
+msgid "Take this part away"
+msgstr "Diesen Teil entfernen"
+
+msgid "Convert videos"
+msgstr "Videos umwandeln"
+
+msgid "Add videos…"
+msgstr "Videos hinzufügen…"
+
+msgid "Add a folder…"
+msgstr "Ordner hinzufügen…"
+
+msgid "With the folders in it"
+msgstr "Mit Unterordnern"
+
+msgid "Drop videos or folders here."
+msgstr "Ziehen Sie Videos oder Ordner hierher."
+
+msgid "Into"
+msgstr "In"
+
+msgid "As it is"
+msgstr "Wie es ist"
+
+msgid "Only sound: MP3"
+msgstr "Nur Ton: MP3"
+
+msgid "Only sound: M4A"
+msgstr "Nur Ton: M4A"
+
+msgid "Only sound: FLAC"
+msgstr "Nur Ton: FLAC"
+
+msgid "H.265 (x265): small and fine"
+msgstr "H.265 (x265): klein und fein"
+
+msgid "H.264 (x264): plays everywhere"
+msgstr "H.264 (x264): läuft überall"
+
+msgid "AV1: smallest, slow"
+msgstr "AV1: am kleinsten, langsam"
+
+msgid "Graphics card: quick, larger"
+msgstr "Grafikkarte: schnell, größer"
+
+msgid "Do not pack the picture again"
+msgstr "Bild nicht neu komprimieren"
+
+msgid "10 bits"
+msgstr "10 Bit"
+
+msgid "Keep fine details"
+msgstr "Feine Details behalten"
+
+msgid "A smaller CRF is finer and makes a larger file; 20 to 28 is usual (AV1: 25 to 35). “Keep fine details” smooths less: nothing looks washed out, but the file becomes larger."
+msgstr "Ein kleinerer CRF ist feiner und ergibt eine größere Datei; üblich sind 20 bis 28 (AV1: 25 bis 35). „Feine Details behalten“ glättet weniger: Nichts wirkt verwaschen, aber die Datei wird größer."
+
+msgid "Find black bars and cut them off"
+msgstr "Schwarze Balken suchen und abschneiden"
+
+msgid "Pack again only if that saves something"
+msgstr "Nur neu komprimieren, wenn es etwas spart"
+
+msgid "Always pack again"
+msgstr "Immer neu komprimieren"
+
+msgid "Stays HDR"
+msgstr "Bleibt HDR"
+
+msgid "Into usual colours (SDR)"
+msgstr "In normale Farben (SDR)"
+
+msgid "Leave such videos out"
+msgstr "Solche Videos auslassen"
+
+msgid "More for x265"
+msgstr "Mehr für x265"
+
+msgid "Converting needs ffmpeg: install the package “ffmpeg” of your system."
+msgstr "Zum Umwandeln wird ffmpeg gebraucht: Installieren Sie das Paket „ffmpeg“ Ihres Systems."
+
+msgid "Converting needs ffmpeg. It is loaded from the builds that the ffmpeg project recommends, and checked."
+msgstr "Zum Umwandeln wird ffmpeg gebraucht. Es wird aus den vom ffmpeg-Projekt empfohlenen Paketen geladen und geprüft."
+
+msgid "Convert"
+msgstr "Umwandeln"
+
+msgid "Try 10 seconds"
+msgstr "10 Sekunden probieren"
+
+msgid "Leave this one out"
+msgstr "Dieses auslassen"
+
+msgid "Cut…"
+msgstr "Schneiden…"
+
+msgid "Convert videos…"
+msgstr "Videos umwandeln…"
+
+msgid "Cutting is in the menu File, when a video is open."
+msgstr "Das Schneiden ist im Menü Datei, wenn ein Video offen ist."
+
+msgid "Cutting: a part begins here"
+msgstr "Schneiden: Hier beginnt ein Teil"
+
+msgid "Cutting: the part ends here"
+msgstr "Schneiden: Hier endet der Teil"
+
+msgid "cut"
+msgstr "geschnitten"
+
+msgid "to the end"
+msgstr "bis zum Ende"
+
+msgid "The part would end before it begins."
+msgstr "Der Teil würde vor seinem Anfang enden."
+
+msgid "Cutting"
+msgstr "Schneiden"
+
+msgid "That did not work: {}"
+msgstr "Das hat nicht geklappt: {}"
+
+msgid "{} parts of it"
+msgstr "{} Teile davon"
+
+msgid "Dolby Atmos or DTS:X (is lost when the sound is packed again)"
+msgstr "Dolby Atmos oder DTS:X (geht beim neuen Komprimieren des Tons verloren)"
+
+msgid "A video is still being made. Close once more to give it up."
+msgstr "Ein Video wird noch erstellt. Zum Abbrechen noch einmal schließen."
+
+msgid "Converting {}/{}"
+msgstr "Umwandeln {}/{}"
+
+msgid "Left: about {}    Speed: {}    This file will have about {}"
+msgstr "Verbleibend: etwa {}    Tempo: {}    Diese Datei wird etwa {} groß"
+
+msgid "Done: {}, left out: {}, failed: {}. Space saved: {}"
+msgstr "Fertig: {}, ausgelassen: {}, fehlgeschlagen: {}. Gesparter Platz: {}"
+
+msgid "The 10 seconds are played now. The whole file would have about {}."
+msgstr "Jetzt laufen die 10 Sekunden. Die ganze Datei wäre etwa {} groß."
+
+msgid "The new file is there already."
+msgstr "Die neue Datei gibt es schon."
+
+msgid "There is no such track in it."
+msgstr "So eine Spur ist nicht enthalten."
+
+msgid "HDR: left out."
+msgstr "HDR: ausgelassen."
+
+msgid "Dolby Vision: left out, its extra data would be lost."
+msgstr "Dolby Vision: ausgelassen, die Zusatzdaten gingen verloren."
+
+msgid "Stopped."
+msgstr "Abgebrochen."
+
+msgid "Without the subtitles that are pictures: they do not fit into this form."
+msgstr "Ohne die Untertitel aus Bildern: Sie passen nicht in dieses Format."
+
+msgid "HDR became usual colours."
+msgstr "HDR wurde in normale Farben umgewandelt."
+
+msgid "Take care: data for HDR are missing in the new file."
+msgstr "Achtung: In der neuen Datei fehlen HDR-Daten."
+
+msgid "It could not be joined exactly, so the whole part was packed again."
+msgstr "Genau ließ es sich nicht zusammenfügen, deshalb wurde der ganze Teil neu komprimiert."
+
+msgid "This video cannot be cut exactly; it begins a little earlier."
+msgstr "Dieses Video lässt sich nicht genau schneiden; es beginnt etwas früher."
+
+msgid "Play on another device"
+msgstr "Auf anderem Gerät abspielen"
+
+msgid "Play on another device…"
+msgstr "Auf anderem Gerät abspielen…"
+
+msgid "Looking for devices…"
+msgstr "Geräte werden gesucht…"
+
+msgid "Nothing was found. The device has to be switched on and in the same network."
+msgstr "Nichts gefunden. Das Gerät muss eingeschaltet und im selben Netz sein."
+
+msgid "On this computer"
+msgstr "Auf diesem Computer"
+
+msgid "Plays on: {}"
+msgstr "Läuft auf: {}"
+
+msgid "In the menu Playback, when a video is open."
+msgstr "Im Menü Wiedergabe, wenn ein Video offen ist."
+
+msgid "Phones in my network may control ExoMotion"
+msgstr "Handys in meinem Netz dürfen ExoMotion steuern"
+
+msgid "Code"
+msgstr "Code"
+
+msgid "Use it"
+msgstr "Übernehmen"
+
+msgid "New code"
+msgstr "Neuer Code"
+
+msgid "Without a code everybody in your network can control ExoMotion."
+msgstr "Ohne Code kann jeder in Ihrem Netz ExoMotion steuern."
+
+msgid "The phone needs it once; it is in the picture below, too."
+msgstr "Das Handy braucht ihn einmal; er steckt auch im Bild unten."
+
+msgid "Read this with the camera of the phone, or open {} in its browser."
+msgstr "Mit der Kamera des Handys einlesen oder {} in seinem Browser öffnen."
+
+msgid "It cannot be played there: {}"
+msgstr "Dort kann es nicht abgespielt werden: {}"
+
+msgid "Only files of this computer can be played on another device."
+msgstr "Auf anderen Geräten lassen sich nur Dateien dieses Computers abspielen."
+
+msgid "The device does not know this format: it is converted while it plays."
+msgstr "Das Gerät kennt dieses Format nicht: Es wird beim Abspielen umgewandelt."
+
+msgid "Only the pictures around the cuts are packed again."
+msgstr "Nur die Bilder um die Schnitte werden neu komprimiert."
+
+msgid "Nothing is packed again."
+msgstr "Nichts wird neu komprimiert."
+
+msgid "Without packing again they can only begin a little earlier: {}"
+msgstr "Ohne neues Komprimieren können sie nur etwas früher beginnen: {}"

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>ExoMotion</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main id="remote" hidden>
+  <header>
+    <h1 id="title"></h1>
+    <p id="device"></p>
+  </header>
+  <section class="time">
+    <input type="range" id="position" min="0" max="1" step="1" value="0">
+    <div class="ends"><span id="now">0:00</span><span id="whole">0:00</span></div>
+  </section>
+  <section class="keys">
+    <button data-do="previous" data-word="previous"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5l-9 7 9 7z"/></svg></button>
+    <button data-do="jump" data-value="-10" data-word="back"><svg viewBox="0 0 24 24"><path d="M11 6l-8 6 8 6zM21 6l-8 6 8 6z"/></svg><small>10</small></button>
+    <button data-do="toggle" id="toggle" class="large"><svg viewBox="0 0 24 24" class="when-paused"><path d="M7 4l13 8-13 8z"/></svg><svg viewBox="0 0 24 24" class="when-playing"><path d="M8 5v14M16 5v14"/></svg></button>
+    <button data-do="jump" data-value="10" data-word="forward"><svg viewBox="0 0 24 24"><path d="M13 6l8 6-8 6zM3 6l8 6-8 6z"/></svg><small>10</small></button>
+    <button data-do="next" data-word="next"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l9 7-9 7z"/></svg></button>
+  </section>
+  <section class="sound">
+    <button data-do="mute" id="mute" data-word="mute"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="waves" d="M16 9a4 4 0 010 6M18.500 6.500a8 8 0 010 11"/><path class="crossed" d="M16.500 9.500l5 5M21.500 9.500l-5 5"/></svg></button>
+    <input type="range" id="volume" min="0" max="100" step="1" value="100">
+    <output id="loud"></output>
+  </section>
+  <section class="more">
+    <label><span data-text="audio"></span><select id="audio"></select></label>
+    <label><span data-text="subtitles"></span><select id="subtitles"></select></label>
+    <div class="row">
+      <button data-do="full-screen" id="full" data-text="full"></button>
+      <button data-do="stop" data-text="stop"></button>
+    </div>
+  </section>
+  <section id="list-place">
+    <h2 data-text="list"></h2>
+    <ol id="list"></ol>
+  </section>
+</main>
+<form id="ask" hidden>
+  <h1>ExoMotion</h1>
+  <label for="code" data-text="code"></label>
+  <input id="code" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+  <button data-text="connect"></button>
+</form>
+<p id="note" role="status" hidden></p>
+<script src="/script.js"></script>
+</body>
+</html>

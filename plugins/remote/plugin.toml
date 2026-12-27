@@ -1,0 +1,11 @@
+api = 2
+type = "program"
+name = "Remote control"
+names = { de = "Fernbedienung", hu = "Távvezérlés" }
+about = "Control ExoMotion from the browser of your phone, in your own network."
+abouts = { de = "ExoMotion vom Browser Ihres Handys aus steuern, im eigenen Netz.", hu = "Az ExoMotion vezérlése a telefonod böngészőjéből, a saját hálózatodon." }
+version = "1.0.0"
+file = "remote"
+
+# The remote control (docs/plugins.md, "Remote control").
+[remote]

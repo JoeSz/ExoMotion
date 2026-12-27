@@ -185,13 +185,16 @@ pub fn load_ffmpeg(report: &dyn Fn(f32), stop: &AtomicBool) -> Result<(), String
         }
         drop(output);
         let mut file = std::fs::File::open(&trial).map_err(said)?;
-        let needed =
-            |name: &str| name.contains("/bin/") && (name.ends_with(".dll") || name.ends_with("/ffmpeg.exe"));
+        let programs = ["/ffmpeg.exe", "/ffprobe.exe"];
+        let needed = |name: &str| {
+            name.contains("/bin/")
+                && (name.ends_with(".dll") || programs.iter().any(|program| name.ends_with(program)))
+        };
         crate::unzip::unzip(&mut file, &new, |name| needed(name) || name.ends_with("/LICENSE.txt"))
             .map_err(said)?;
         drop(file);
         std::fs::remove_file(&trial).map_err(said)?;
-        if !new.join("ffmpeg.exe").is_file() {
+        if !new.join("ffmpeg.exe").is_file() || !new.join("ffprobe.exe").is_file() {
             return Err(FFMPEG.into());
         }
         let _ = std::fs::remove_dir_all(&folder);

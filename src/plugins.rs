@@ -21,8 +21,14 @@ const PROGRAM_API: u32 = 2;
 const LAST_WORDS: Duration = Duration::from_secs(2);
 /// The one that records the screen.
 pub const RECORDER: &str = "recorder";
+/// The one that cuts and converts.
+pub const CUTTER: &str = "cutter";
+/// The one that plays on other devices.
+pub const CAST: &str = "cast";
+/// The remote control.
+pub const REMOTE: &str = "remote";
 /// Those of this project: on until the user switches them off. All others are off until they are switched on.
-const OWN: [&str; 1] = [RECORDER];
+const OWN: [&str; 4] = [RECORDER, CUTTER, CAST, REMOTE];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -84,6 +90,12 @@ pub struct Plugin {
     pub actions: Vec<Action>,
     /// `[recorder]`: it records the screen; the talk with it: app/recorder.rs.
     pub recorder: Option<toml::Table>,
+    /// `[cutter]`: it cuts and converts; the talk with it: app/cutter.rs.
+    pub cutter: Option<toml::Table>,
+    /// `[cast]`: it plays on other devices (app/cast.rs).
+    pub cast: Option<toml::Table>,
+    /// `[remote]`: the remote control (app/remote.rs).
+    pub remote: Option<toml::Table>,
     /// The name of the folder; the settings hold it for those that are switched.
     #[serde(skip)]
     pub id: String,
@@ -168,11 +180,13 @@ pub fn read(folder: &Path) -> Result<Plugin, String> {
     if !plugin.systems.is_empty() && !plugin.systems.iter().any(|system| system == std::env::consts::OS) {
         return Err(format!("systems = {:?}", plugin.systems));
     }
-    if plugin.actions.is_empty() && plugin.recorder.is_none() {
+    let special =
+        [&plugin.recorder, &plugin.cutter, &plugin.cast, &plugin.remote].iter().any(|part| part.is_some());
+    if plugin.actions.is_empty() && !special {
         return Err("no [[action]]".into());
     }
-    if plugin.recorder.is_some() && plugin.kind != Kind::Program {
-        return Err("[recorder]: type = \"program\"".into());
+    if special && plugin.kind != Kind::Program {
+        return Err("[recorder], [cutter], [cast], [remote]: type = \"program\"".into());
     }
     plugin.path().map(|_| plugin)
 }
@@ -268,7 +282,6 @@ impl<A: DeserializeOwned + Send + 'static> Worker<A> {
     }
 
     /// What it has said meanwhile; `Err`: it has ended.
-    #[cfg_attr(not(windows), allow(dead_code))]
     pub fn hear(&self) -> Result<Option<A>, ()> {
         match self.answers.try_recv() {
             Ok(answer) => Ok(Some(answer)),

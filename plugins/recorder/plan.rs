@@ -23,7 +23,15 @@ pub enum Source {
         height: i32,
         cut: [i32; 4],
     },
+    /// `mode`: size and form of its pictures, as words for ffmpeg.
+    Camera {
+        id: String,
+        mode: Vec<String>,
+    },
 }
+
+/// Not a real camera but moving pictures of ffmpeg, for trials.
+pub const TEST_CAMERA: &str = "test";
 
 /// How the picture is taken.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -95,6 +103,15 @@ impl Coder {
         matches!(self, Coder::NvencOnCard | Coder::AmfOnCard)
     }
 
+    /// The same for pictures that do not come from the card.
+    fn off_card(self) -> Coder {
+        match self {
+            Coder::NvencOnCard => Coder::Nvenc,
+            Coder::AmfOnCard => Coder::Amf,
+            other => other,
+        }
+    }
+
     /// Whether it can be used with this way: pictures on the card come only from `Capture`.
     pub fn fits(self, way: Way) -> bool {
         way == Way::Capture || !self.on_card()
@@ -117,10 +134,88 @@ pub struct Wishes {
     pub quality: i32,
     pub tracks: Vec<Track>,
     pub target: PathBuf,
+    /// Not one file but many short ones; `target` has a %06d for their numbers.
+    pub pieces: bool,
+}
+
+/// So many seconds a piece is long.
+pub const PIECE: u32 = 4;
+
+/// So many pieces are needed for these minutes.
+pub fn enough(minutes: u32) -> usize {
+    (minutes * 60).div_ceil(PIECE) as usize
 }
 
 fn words(text: &str) -> Vec<String> {
     text.split_whitespace().map(String::from).collect()
+}
+
+/// For a `Source::Camera`.
+pub fn camera_input(source: &Source) -> Vec<String> {
+    match source {
+        Source::Camera { id, .. } if id == TEST_CAMERA => {
+            words("-re -f lavfi -i testsrc2=size=640x480:rate=30")
+        }
+        Source::Camera { id, mode } => {
+            let mut all = words("-f dshow -rtbufsize 200M -thread_queue_size 64");
+            all.extend(mode.iter().cloned());
+            all.extend(["-i".into(), format!("video={id}")]);
+            all
+        }
+        _ => Vec::new(),
+    }
+}
+
+/// What `-list_devices` of dshow tells: how ffmpeg finds each camera again, and its name.
+pub fn cameras(told: &str) -> Vec<(String, String)> {
+    let quoted = |line: &str| Some(line.split_once('"')?.1.rsplit_once('"')?.0.to_string());
+    let mut all: Vec<(String, String)> = Vec::new();
+    let mut is_camera = false;
+    for line in told.lines() {
+        if line.contains("Alternative name") {
+            // (Two of the same kind have the same name, but not the same alternative name.)
+            if let (true, Some(last), Some(id)) = (is_camera, all.last_mut(), quoted(line)) {
+                last.0 = id;
+            }
+            is_camera = false;
+        } else if let Some(name) = quoted(line) {
+            // (Some give sound as well: "(audio, video)".)
+            is_camera = line.rsplit_once('"').is_some_and(|(_, kind)| kind.contains("video"));
+            if is_camera {
+                all.push((name.clone(), name));
+            }
+        }
+    }
+    all
+}
+
+/// What `-list_options` of dshow tells: the largest picture up to this size that comes at least 24 times a second. Empty: as the
+/// camera likes it.
+pub fn best_mode(told: &str, most: (u32, u32)) -> Vec<String> {
+    let after = |text: &str, name: &str| {
+        Some(text.split_once(name)?.1.split_whitespace().next()?.trim_end_matches(')').to_string())
+    };
+    let one = |line: &str| {
+        let largest = line.split_once(" max ")?.1;
+        let (width, height) = {
+            let size = after(largest, "s=")?;
+            let (width, height) = size.split_once('x')?;
+            (width.parse::<u32>().ok()?, height.parse::<u32>().ok()?)
+        };
+        let good = after(largest, "fps=")?.parse::<f64>().ok()? >= 24.0;
+        let form = match (after(line, "vcodec="), after(line, "pixel_format=")) {
+            (Some(coder), _) => ["-vcodec".to_string(), coder],
+            (None, Some(form)) => ["-pixel_format".to_string(), form],
+            _ => return None,
+        };
+        (good && width <= most.0 && height <= most.1).then_some((width * height, (width, height), form))
+    };
+    // (Of the same size the first one: `max_by_key` would take the last.)
+    let best = told.lines().filter_map(one).rev().max_by_key(|(size, ..)| *size);
+    best.map(|(_, (width, height), [name, form])| {
+        vec![name, form, "-video_size".into(), format!("{width}x{height}")]
+    })
+    .unwrap_or_default()
 }
 
 fn input(way: Way, wishes: &Wishes) -> Vec<String> {
@@ -133,6 +228,7 @@ fn input(way: Way, wishes: &Wishes) -> Vec<String> {
                 Source::Area { handle, cut: [left, top, right, bottom], .. } => format!(
                     "hmonitor={handle}:crop_left={left}:crop_top={top}:crop_right={right}:crop_bottom={bottom}"
                 ),
+                Source::Camera { .. } => return camera_input(source),
             };
             // (Only even numbers can be packed: -2 rounds down to them.)
             let filter =
@@ -146,6 +242,7 @@ fn input(way: Way, wishes: &Wishes) -> Vec<String> {
                  -video_size {width}x{height} -i desktop"
             ))
         }
+        (Way::Gdi, camera @ Source::Camera { .. }) => camera_input(camera),
         (Way::Gdi, Source::Window { handle }) => {
             words(&format!("-f gdigrab -framerate {fps} -draw_mouse {pointer} -i hwnd={handle}"))
         }
@@ -198,6 +295,7 @@ pub fn trial(way: Way, coder: Coder, source: &Source) -> Vec<String> {
         quality: 1,
         tracks: Vec::new(),
         target: PathBuf::new(),
+        pieces: false,
     };
     let mut all = words(QUIET);
     all.extend(input(way, &wishes));
@@ -209,6 +307,11 @@ pub fn trial(way: Way, coder: Coder, source: &Source) -> Vec<String> {
 
 /// The recording itself.
 pub fn record(way: Way, coder: Coder, wishes: &Wishes) -> Vec<String> {
+    // (The pictures of a camera come as those of the old way: not from the card.)
+    let (way, coder) = match wishes.source {
+        Source::Camera { .. } => (Way::Gdi, coder.off_card()),
+        _ => (way, coder),
+    };
     let mut all = words(QUIET);
     // What is done is told ten times in five seconds.
     all.extend(words("-progress pipe:1 -stats_period 0.5"));
@@ -241,7 +344,13 @@ pub fn record(way: Way, coder: Coder, wishes: &Wishes) -> Vec<String> {
     }
     // Matroska can also be played when the computer stops in the middle.
     // It is written every second, so no more than that is lost.
-    all.extend(words("-flush_packets 1 -cluster_time_limit 1000 -f matroska"));
+    if wishes.pieces {
+        all.extend(words(&format!(
+            "-f segment -segment_time {PIECE} -segment_format matroska -reset_timestamps 1"
+        )));
+    } else {
+        all.extend(words("-flush_packets 1 -cluster_time_limit 1000 -f matroska"));
+    }
     all.push(wishes.target.to_string_lossy().into_owned());
     all
 }
@@ -306,6 +415,7 @@ mod tests {
             quality: 1,
             tracks: (0..tracks).map(track).collect(),
             target: "C:/a b/x.mkv".into(),
+            pieces: false,
         }
     }
 
@@ -380,6 +490,47 @@ mod tests {
             "{all}"
         );
         assert!(text(finish(None, "a.mkv", "b.mkv")).ends_with("-i a.mkv -map 0 -c copy b.mkv"));
+    }
+
+    #[test]
+    fn the_last_minutes_are_pieces() {
+        let mut wishes = wishes(SCREEN, 1);
+        (wishes.pieces, wishes.target) = (true, "C:/t/%06d.mkv".into());
+        let all = text(record(Way::Gdi, Coder::X264, &wishes));
+        assert!(
+            all.contains("-segment_time 4 ") && all.ends_with("-reset_timestamps 1 C:/t/%06d.mkv"),
+            "{all}"
+        );
+        // (A piece can only begin with a key picture.)
+        assert!(all.contains("-g 120 ") && !all.contains("cluster_time_limit"), "{all}");
+        assert_eq!((enough(1), enough(30)), (15, 450));
+    }
+
+    #[test]
+    fn cameras_and_what_they_can() {
+        let told = r#"[dshow @ 01] "HD Webcam" (video)
+[dshow @ 01]   Alternative name "@device_pnp_\\?\usb#vid_1"
+[dshow @ 01] "OBS Virtual Camera" (none)
+[dshow @ 01]   Alternative name "@device_sw_{8}"
+[dshow @ 01] "Mikrofon (HD Webcam)" (audio)
+[dshow @ 01]   Alternative name "@device_cm_{3}"
+[dshow @ 01] "Capture" (audio, video)
+x: Immediate exit requested"#;
+        let found = cameras(told);
+        assert_eq!(found[0], (r"@device_pnp_\\?\usb#vid_1".into(), "HD Webcam".into()));
+        assert_eq!((found.len(), found[1].0.as_str()), (2, "Capture"));
+        let told = "[dshow @ 01]   pixel_format=yuyv422  min s=640x480 fps=5 max s=640x480 fps=30\n\
+            [dshow @ 01]   pixel_format=yuyv422  min s=1920x1080 fps=5 max s=1920x1080 fps=5\n\
+            [dshow @ 01]   vcodec=mjpeg  min s=1280x720 fps=30 max s=1280x720 fps=30.0003\n\
+            [dshow @ 01]   vcodec=mjpeg  min s=1280x720 fps=30 max s=1280x720 fps=30.0003 (pc, bt470bg/bt709)\n\
+            [dshow @ 01]   vcodec=mjpeg  min s=3840x2160 fps=30 max s=3840x2160 fps=30\n";
+        assert_eq!(best_mode(told, (1920, 1080)).join(" "), "-vcodec mjpeg -video_size 1280x720");
+        assert_eq!(best_mode(told, (640, 480)).join(" "), "-pixel_format yuyv422 -video_size 640x480");
+        assert!(best_mode("nothing", (1920, 1080)).is_empty());
+        let source = Source::Camera { id: "@a b".into(), mode: best_mode(told, (1920, 1080)) };
+        let all = record(Way::Capture, Coder::NvencOnCard, &wishes(source, 0));
+        assert!(all.contains(&"video=@a b".into()) && all.contains(&"h264_nvenc".into()));
+        assert!(!text(all).contains("hwdownload"));
     }
 
     #[test]

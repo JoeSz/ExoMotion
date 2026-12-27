@@ -1,0 +1,21 @@
+[package]
+name = "cutter"
+version = "1.0.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Plugin of ExoMotion: cuts and converts with ffmpeg"
+publish = false
+
+[[bin]]
+name = "cutter"
+path = "main.rs"
+
+[dependencies]
+# The messages, and what ffprobe tells.
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# "2" before "10".
+natord = "1"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Foundation"] }

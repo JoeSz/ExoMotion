@@ -52,6 +52,7 @@ impl App {
         if let Some(window) = &*self.options.borrow() {
             let _ = window.show();
         }
+        self.show_remote();
         self.look_at_status();
         self.show_plugins();
     }

@@ -65,6 +65,15 @@ export component SettingsWindow inherits Window {
     callback look-for-plugins;
     callback open-plugin-folder;
     callback open-recorder;
+    callback open-converter;
+    // The remote control: whether it is on, its code, where its page is, and the same for the camera of the phone.
+    in property <bool> remote-on;
+    in property <string> remote-code;
+    in property <string> remote-address;
+    in property <image> remote-picture;
+    in property <string> remote-problem;
+    callback remote-changed(bool, string);
+    callback remote-new-code;
     property <PluginRow> shown-plugin: root.plugins[max(0, root.page - 100)];
     pure function about-plugin(plugin: PluginRow) -> string {
         return plugin.problem != "" ? @tr("It cannot be used: {}", plugin.problem)
@@ -374,6 +383,31 @@ export component SettingsWindow inherits Window {
                                         alignment: start;
                                         Button { text: @tr("Record the screen…"); clicked => { root.open-recorder(); } }
                                     }
+                                    if plugin.id == "cast" && plugin.own: Hint { text: @tr("In the menu Playback, when a video is open."); }
+                                    if plugin.id == "remote" && plugin.own && plugin.on && plugin.problem == "": VerticalLayout {
+                                        spacing: 8px;
+                                        CheckBox { text: @tr("Phones in my network may control ExoMotion"); checked: root.remote-on; toggled => { root.remote-changed(self.checked, code.text); } }
+                                        HorizontalLayout {
+                                            alignment: start;
+                                            spacing: 8px;
+                                            Hint { text: @tr("Code"); vertical-alignment: center; }
+                                            code := LineEdit { width: 160px; text: root.remote-code; accepted(text) => { root.remote-changed(root.remote-on, text); } }
+                                            Button { text: @tr("Use it"); enabled: code.text != root.remote-code; clicked => { root.remote-changed(root.remote-on, code.text); } }
+                                            Button { text: @tr("New code"); clicked => { root.remote-new-code(); } }
+                                        }
+                                        Hint { text: root.remote-code == "" ? @tr("Without a code everybody in your network can control ExoMotion.") : @tr("The phone needs it once; it is in the picture below, too."); }
+                                        if root.remote-problem != "": Hint { text: @tr("It cannot be used: {}", root.remote-problem); color: #d04040; }
+                                        if root.remote-address != "": Label { text: @tr("Read this with the camera of the phone, or open {} in its browser.", root.remote-address); }
+                                        if root.remote-address != "": HorizontalLayout {
+                                            alignment: start;
+                                            Image { width: 190px; height: 190px; source: root.remote-picture; image-rendering: pixelated; accessible-label: root.remote-address; }
+                                        }
+                                    }
+                                    if plugin.id == "cutter" && plugin.own && plugin.on && plugin.problem == "": HorizontalLayout {
+                                        alignment: start;
+                                        Button { text: @tr("Convert videos…"); clicked => { root.open-converter(); } }
+                                    }
+                                    if plugin.id == "cutter" && plugin.own: Hint { text: @tr("Cutting is in the menu File, when a video is open."); }
                                     if plugin.id == "recorder" && plugin.own: Hint { text: @tr("{} starts and stops it from everywhere.", "Ctrl+Shift+F9"); }
                                 }
                             }

@@ -14,7 +14,7 @@ use std::time::{Duration, Instant};
 const TRIAL: Duration = Duration::from_secs(8);
 
 /// Runs a program without a window of its own.
-fn command(program: &Path) -> Command {
+pub fn command(program: &Path) -> Command {
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
     let mut command = Command::new(program);
     command.stdin(Stdio::null()).creation_flags(CREATE_NO_WINDOW);
@@ -318,11 +318,28 @@ impl Session {
 }
 
 fn put_together(ffmpeg: &Path, parts: &[PathBuf], target: &Path) -> Result<PathBuf, String> {
-    let [first, others @ ..] = parts else { return Err("no part".into()) };
-    if others.is_empty() && first == target {
-        return Ok(first.clone());
+    if parts == [target] {
+        return Ok(target.into());
     }
-    // Under another name until it is complete: nothing is lost when it does not work.
+    let new = beside(ffmpeg, parts, target)?;
+    // Only now the parts may go: they are ours, and everything is in the new file.
+    for part in parts {
+        let _ = std::fs::remove_file(part);
+    }
+    std::fs::rename(&new, target).map_err(|err| err.to_string())?;
+    Ok(target.into())
+}
+
+/// Makes one file of the parts, which stay as they are.
+pub fn pack(ffmpeg: &Path, parts: &[PathBuf], target: &Path) -> Result<PathBuf, String> {
+    let new = beside(ffmpeg, parts, target)?;
+    std::fs::rename(&new, target).map_err(|err| err.to_string())?;
+    Ok(target.into())
+}
+
+/// Under another name until it is complete: nothing is lost when it does not work.
+fn beside(ffmpeg: &Path, parts: &[PathBuf], target: &Path) -> Result<PathBuf, String> {
+    let [first, others @ ..] = parts else { return Err("no part".into()) };
     let ending = target.extension().unwrap_or_default().to_string_lossy().into_owned();
     let new = target.with_extension(format!("new.{ending}"));
     let list = target.with_extension("txt");
@@ -341,10 +358,5 @@ fn put_together(ffmpeg: &Path, parts: &[PathBuf], target: &Path) -> Result<PathB
         let why = String::from_utf8_lossy(&done.stderr).trim().lines().last().unwrap_or("ffmpeg").to_string();
         return Err(format!("{why} ({})", first.display()));
     }
-    // Only now the parts may go: they are ours, and everything is in the new file.
-    for part in parts {
-        let _ = std::fs::remove_file(part);
-    }
-    std::fs::rename(&new, target).map_err(|err| err.to_string())?;
-    Ok(target.into())
+    Ok(new)
 }

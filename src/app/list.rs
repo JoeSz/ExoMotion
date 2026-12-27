@@ -187,7 +187,7 @@ impl App {
         self.show_recent();
     }
 
-    fn dialog(&self) -> rfd::AsyncFileDialog {
+    pub fn dialog(&self) -> rfd::AsyncFileDialog {
         match &*self.folder.borrow() {
             Some(folder) => rfd::AsyncFileDialog::new().set_directory(folder),
             None => rfd::AsyncFileDialog::new(),

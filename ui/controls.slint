@@ -1,4 +1,5 @@
 // The slider and the buttons: below the picture in the normal mode, over it in the mode "Only the video".
+import { CutPart } from "cutter.slint";
 import { Palette } from "std-widgets.slint";
 import { IconButton } from "icon_button.slint";
 import { JumpSlider } from "jump_slider.slint";
@@ -12,7 +13,7 @@ export enum Act {
     boss, settings,
     next-fit, black-bars, zoom-in, zoom-out, zoom-normal, turn-right, turn-left, mirror, flip, swap-eyes, picture, save-picture, show-picture,
     part, bookmark, private, forget, sound, level, subtitle-look, heard-now, read-now,
-    address, paste-address, save-video, recorder, plugins, stop-plugin
+    address, paste-address, save-video, recorder, plugins, stop-plugin, cut, cut-begin, cut-end, convert, cast
 }
 
 export component Controls inherits Rectangle {
@@ -24,6 +25,8 @@ export component Controls inherits Rectangle {
     in property <bool> can-next;
     in property <bool> can-previous;
     in property <bool> list-open;
+    // Parts that shall be cut out: they are seen on the slider.
+    in property <[CutPart]> parts;
     in property <float> duration;
     in-out property <float> position;
     in-out property <float> volume;
@@ -41,6 +44,17 @@ export component Controls inherits Rectangle {
     callback set-volume(float);
 
     height: 74px;
+
+    for part in root.parts: Rectangle {
+        // (The slider has half of its knob beyond both ends.)
+        property <length> way: place.width - 16px;
+        x: place.absolute-position.x - root.absolute-position.x + 8px + self.way * (part.from / max(1, root.duration));
+        y: place.absolute-position.y - root.absolute-position.y + (place.height - self.height) / 2;
+        width: max(2px, self.way * ((part.to - part.from) / max(1, root.duration)));
+        height: 14px;
+        border-radius: 3px;
+        background: Palette.accent-background.with-alpha(0.35);
+    }
 
     VerticalLayout {
         padding: 8px;

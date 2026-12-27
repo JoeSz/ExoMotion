@@ -3,6 +3,7 @@ import { Button, CheckBox, ComboBox, LineEdit, Palette } from "std-widgets.slint
 import { IconButton } from "icon_button.slint";
 import { JumpSlider } from "jump_slider.slint";
 import { Row } from "picture.slint";
+import { Entry } from "playlist.slint";
 import { Words } from "words.slint";
 
 export struct SoundValues {
@@ -142,5 +143,25 @@ export component SubtitlePanel inherits Panel {
     HorizontalLayout {
         alignment: start;
         Button { text: @tr("As usual"); clicked => { root.look = { size: 100, place: 100, font: "", colour: 0, outline: 17, on-box: false }; root.look-changed(); } }
+    }
+}
+
+// Where it is played.
+export component DevicePanel inherits Panel {
+    in property <[Entry]> devices;
+    in property <bool> searching;
+    in property <string> casting;
+    callback pick(string);
+    title: @tr("Play on another device");
+    for device in root.devices: Button {
+        text: (device.chosen ? "✔ " : "") + device.name;
+        enabled: !device.chosen;
+        clicked => { root.pick(device.id); }
+    }
+    if root.devices.length == 0: Label { text: root.searching ? @tr("Looking for devices…") : @tr("Nothing was found. The device has to be switched on and in the same network."); wrap: word-wrap; }
+    HorizontalLayout {
+        spacing: 8px;
+        if root.casting != "": Button { text: @tr("On this computer"); clicked => { root.pick("here"); } }
+        Button { text: root.searching ? @tr("One moment…") : @tr("Look again"); enabled: !root.searching; clicked => { root.pick("look"); } }
     }
 }

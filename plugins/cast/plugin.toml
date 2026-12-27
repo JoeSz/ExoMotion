@@ -1,0 +1,11 @@
+api = 2
+type = "program"
+name = "Playing on other devices"
+names = { de = "Auf anderen Geräten abspielen", hu = "Lejátszás másik eszközön" }
+about = "Plays on a Chromecast or on a television in your network (DLNA)."
+abouts = { de = "Spielt auf einem Chromecast oder einem Fernseher in Ihrem Netz (DLNA).", hu = "Chromecaston vagy a hálózatodon lévő tévén (DLNA) játssza le a videót." }
+version = "1.0.0"
+file = "cast"
+
+# It plays on other devices (docs/plugins.md, "Other devices").
+[cast]

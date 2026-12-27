@@ -24,6 +24,10 @@ pub enum Source {
         handle: i64,
         process: u32,
     },
+    /// Only the camera.
+    Camera {
+        id: String,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -32,6 +36,12 @@ pub struct Listed {
     pub name: String,
     #[serde(flatten)]
     pub source: Source,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Camera {
+    pub id: String,
+    pub name: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -73,8 +83,11 @@ pub struct Start {
     /// 0 small files, 1 good, 2 best.
     pub quality: i32,
     pub mp4: bool,
-    /// The file that shall come out of it.
+    /// The file that shall come out of it. Not used with `keep`.
     pub path: String,
+    /// Not 0: only the last minutes are kept, until `save`.
+    #[serde(default)]
+    pub keep: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -85,6 +98,16 @@ pub enum Order {
         without: u32,
     },
     Microphones,
+    Cameras {
+        ffmpeg: String,
+    },
+    /// In a small window at the corner of this source, always in front.
+    ShowCamera {
+        ffmpeg: String,
+        id: String,
+        inside: Source,
+    },
+    HideCamera,
     SelectArea,
     /// Which way works best here?
     FindWay {
@@ -94,6 +117,10 @@ pub enum Order {
     Start(Start),
     Pause,
     GoOn,
+    /// The last minutes into this file; the keeping goes on.
+    Save {
+        path: String,
+    },
     Stop,
 }
 
@@ -105,6 +132,13 @@ pub enum Answer {
     },
     Microphones {
         microphones: Vec<Microphone>,
+    },
+    Cameras {
+        cameras: Vec<Camera>,
+    },
+    /// It cannot be shown (any more).
+    NoCamera {
+        reason: String,
     },
     Area {
         source: Source,
@@ -129,6 +163,15 @@ pub enum Answer {
     Recorded {
         path: String,
     },
+    /// After `save`.
+    Saved {
+        path: String,
+    },
+    NotSaved {
+        reason: String,
+    },
+    /// The last minutes are not kept any more.
+    Ended,
     Failed {
         #[serde(default)]
         reason: String,
@@ -159,6 +202,7 @@ mod tests {
             quality: 1,
             mp4: false,
             path: "C:\\Vidéo\\a.mkv".into(),
+            keep: 0,
         });
         let line = pack(&start);
         for part in [
