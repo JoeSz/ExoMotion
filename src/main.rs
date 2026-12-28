@@ -32,6 +32,7 @@ mod playlist;
 mod plugins;
 mod preview;
 mod settings;
+mod setup;
 mod shapes;
 mod skin;
 mod sound;
@@ -45,7 +46,6 @@ mod talk_remote;
 mod talk_subtitles;
 mod toolbar;
 mod tracks;
-#[cfg(any(windows, test))]
 mod unzip;
 mod web;
 

@@ -46,11 +46,12 @@ export component CutBar inherits Rectangle {
             Rectangle { horizontal-stretch: 1; }
             if root.missing == 0: Button { text: @tr("Convert…"); enabled: !root.busy; clicked => { root.convert(); } }
             if root.missing == 0: Button { text: @tr("Save"); primary: true; enabled: root.parts.length > 0 && !root.busy; clicked => { root.save(); } }
+            if root.missing == 1: Button { text: @tr("Set it up"); primary: true; clicked => { root.load-ffmpeg(); } }
             if root.missing == 2: Button { text: @tr("Load ffmpeg (90 MB)"); primary: true; enabled: !root.busy; clicked => { root.load-ffmpeg(); } }
             IconButton { name: @tr("Close"); icon: Icons.cross; clicked => { root.done(); } }
         }
         if root.missing != 0: Hint {
-            text: root.missing == 1 ? @tr("Cutting needs ffmpeg: install the package “ffmpeg” of your system.") : @tr("Cutting needs ffmpeg. It is loaded from the builds that the ffmpeg project recommends, and checked.");
+            text: root.missing == 1 ? @tr("Cutting needs ffmpeg.") : @tr("Cutting needs ffmpeg. It is loaded from the builds that the ffmpeg project recommends, and checked.");
         }
         // (Without bars: they would lie over it. It is dragged, or moved with the wheel.)
         if root.parts.length > 0: Flickable {
@@ -237,12 +238,13 @@ export component ConvertWindow inherits Window {
             if root.now != "": Text { text: root.now; color: Theme.foreground; wrap: word-wrap; }
             if root.message != "": Text { text: root.message; color: Theme.foreground; wrap: word-wrap; }
             if root.missing != 0: Hint {
-                text: root.missing == 1 ? @tr("Converting needs ffmpeg: install the package “ffmpeg” of your system.") : @tr("Converting needs ffmpeg. It is loaded from the builds that the ffmpeg project recommends, and checked.");
+                text: root.missing == 1 ? @tr("Converting needs ffmpeg.") : @tr("Converting needs ffmpeg. It is loaded from the builds that the ffmpeg project recommends, and checked.");
             }
             HorizontalLayout {
                 spacing: 8px;
                 if root.state < 2 && root.missing == 0: Button { text: @tr("Convert"); primary: true; enabled: root.ready && root.files.length > 0; clicked => { root.start(); } }
                 if root.state < 2 && root.missing == 0: Button { text: @tr("Try 10 seconds"); enabled: root.ready && root.files.length > 0; clicked => { root.try-it(); } }
+                if root.missing == 1: Button { text: @tr("Set it up"); primary: true; clicked => { root.load-ffmpeg(); } }
                 if root.missing == 2: Button { text: @tr("Load ffmpeg (90 MB)"); primary: true; enabled: root.ready; clicked => { root.load-ffmpeg(); } }
                 if root.state >= 2: Button { text: root.state == 3 ? @tr("Go on") : @tr("Pause"); clicked => { root.pause(); } }
                 if root.state >= 2: Button { text: @tr("Leave this one out"); clicked => { root.skip(); } }

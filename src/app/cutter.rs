@@ -529,7 +529,12 @@ impl App {
     }
 
     #[cfg(not(windows))]
-    pub fn load_ffmpeg_for_cutter(&self) {}
+    pub fn load_ffmpeg_for_cutter(self: &Rc<App>) {
+        let app = self.clone();
+        super::setup::offer(&[crate::setup::Thing::Ffmpeg], super::setup::Reason::Cutting, true, move || {
+            app.show_missing();
+        });
+    }
 
     #[cfg(windows)]
     pub fn load_ffmpeg_for_cutter(&self) {

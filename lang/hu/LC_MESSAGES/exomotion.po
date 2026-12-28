@@ -81,9 +81,6 @@ msgstr "Nyiss meg egy videót, vagy húzd ide."
 msgid "“{}” cannot be played: {}"
 msgstr "Ez nem játszható le: „{}”. Ok: {}"
 
-msgid "mpv is missing. Install the package “mpv” of your system and start ExoMotion again."
-msgstr "Hiányzik az mpv. Telepítsd a rendszered „mpv” csomagját, és indítsd újra az ExoMotiont."
-
 msgid "Videos and music"
 msgstr "Videók és zene"
 
@@ -816,15 +813,6 @@ msgstr "Megnyitás…"
 msgid "Loading: {} %"
 msgstr "Betöltés: {} %"
 
-msgid "The pages of video sites need the program yt-dlp: Settings → Status tells how to get it."
-msgstr "A videóoldalakhoz a yt-dlp program kell: a Beállítások → Állapot megmutatja, hogyan szerezheted be."
-
-msgid "yt-dlp is old, sites change often: Settings → Status tells how to update it."
-msgstr "A yt-dlp elavult, az oldalak pedig gyakran változnak: a Beállítások → Állapot megmutatja, hogyan frissítheted."
-
-msgid "YouTube also needs Deno (or Node): Settings → Status tells how to get it."
-msgstr "A YouTube-hoz Deno (vagy Node) is kell: a Beállítások → Állapot megmutatja, hogyan szerezheted be."
-
 msgid "The video is saved in {}"
 msgstr "A videó ide kerül: {}"
 
@@ -1077,9 +1065,6 @@ msgstr "Minden részlet egy fájlba"
 msgid "Convert…"
 msgstr "Átalakítás…"
 
-msgid "Cutting needs ffmpeg: install the package “ffmpeg” of your system."
-msgstr "A vágáshoz ffmpeg kell: telepítsd a rendszered „ffmpeg” csomagját."
-
 msgid "Cutting needs ffmpeg. It is loaded from the builds that the ffmpeg project recommends, and checked."
 msgstr "A vágáshoz ffmpeg kell. Az ffmpeg projekt által ajánlott csomagból tölti le, és ellenőrzi."
 
@@ -1163,9 +1148,6 @@ msgstr "Az ilyen videó kimarad"
 
 msgid "More for x265"
 msgstr "További x265"
-
-msgid "Converting needs ffmpeg: install the package “ffmpeg” of your system."
-msgstr "Az átalakításhoz ffmpeg kell: telepítsd a rendszered „ffmpeg” csomagját."
 
 msgid "Converting needs ffmpeg. It is loaded from the builds that the ffmpeg project recommends, and checked."
 msgstr "Az átalakításhoz ffmpeg kell. Az ffmpeg projekt által ajánlott csomagból tölti le, és ellenőrzi."
@@ -1548,5 +1530,68 @@ msgstr "Dolby Vision: kimaradt, mert elvesznének a saját adatai. Csak az x265 
 msgid "What you choose in the window of the desktop"
 msgstr "Amit a rendszer ablakában kiválasztasz"
 
-msgid "Recording needs ffmpeg: install the package of your system."
-msgstr "A felvételhez ffmpeg kell: telepítsd a rendszered csomagját."
+msgid "Set it up"
+msgstr "Telepítés"
+
+msgid "Something is missing"
+msgstr "Hiányzik valami"
+
+msgid "The pages of video sites need another program:"
+msgstr "A videóoldalakhoz még egy program kell:"
+
+msgid "Recording needs another program:"
+msgstr "A felvételhez még egy program kell:"
+
+msgid "Recording under Wayland needs another program:"
+msgstr "A Wayland alatti felvételhez még egy program kell:"
+
+msgid "Cutting and converting need another program:"
+msgstr "A vágáshoz és átalakításhoz még egy program kell:"
+
+msgid "Playing needs mpv:"
+msgstr "A lejátszáshoz mpv kell:"
+
+msgid "about {} MB"
+msgstr "kb. {} MB"
+
+msgid "from the packages of your system ({})"
+msgstr "a rendszered csomagjai közül ({})"
+
+msgid "from {}, into {}"
+msgstr "innen: {}, ide: {}"
+
+msgid "Your system asks for your password for that. ExoMotion does not see it."
+msgstr "A rendszered ehhez a jelszavadat kéri. Az ExoMotion azt nem látja."
+
+msgid "It did not work:"
+msgstr "Nem sikerült:"
+
+msgid "ExoMotion cannot get it by itself on this system. Please install it with your package manager."
+msgstr "Ezen a rendszeren az ExoMotion nem tudja magától beszerezni. Telepítsd a csomagkezelőddel."
+
+msgid "Not now"
+msgstr "Most nem"
+
+msgid "Once more"
+msgstr "Még egyszer"
+
+msgid "Cutting needs ffmpeg."
+msgstr "A vágáshoz ffmpeg kell."
+
+msgid "Converting needs ffmpeg."
+msgstr "Az átalakításhoz ffmpeg kell."
+
+msgid "Recording needs ffmpeg."
+msgstr "A felvételhez ffmpeg kell."
+
+msgid "ExoMotion plays with mpv, and that is missing."
+msgstr "Az ExoMotion az mpv-vel játszik le, és az hiányzik."
+
+msgid "The pages of video sites need the program yt-dlp: Settings → Status sets it up."
+msgstr "A videóoldalakhoz a yt-dlp program kell: a Beállítások → Állapot oldalon telepítheted."
+
+msgid "yt-dlp is old, sites change often: Settings → Status brings a new one."
+msgstr "A yt-dlp régi, az oldalak pedig gyakran változnak: a Beállítások → Állapot oldalon frissítheted."
+
+msgid "YouTube also needs Deno (or Node): Settings → Status sets it up."
+msgstr "A YouTube-hoz Deno (vagy Node) is kell: a Beállítások → Állapot oldalon telepítheted."

@@ -300,10 +300,17 @@ impl App {
         }
     }
 
-    /// (Linux: the package of the system.)
     #[cfg(not(windows))]
-    fn load_ffmpeg(&self) {
-        self.look_for_sources();
+    fn load_ffmpeg(self: &Rc<App>) {
+        let app = self.clone();
+        super::setup::offer(
+            &[crate::setup::Thing::Ffmpeg],
+            super::setup::Reason::Recording,
+            true,
+            move || {
+                app.look_for_sources();
+            },
+        );
     }
 
     #[cfg(windows)]
@@ -490,7 +497,7 @@ impl App {
     }
 
     /// What the plugin has said meanwhile.
-    fn hear_recorder(&self, window: &RecorderWindow, words: &Words) {
+    fn hear_recorder(self: &Rc<App>, window: &RecorderWindow, words: &Words) {
         let recorder = &self.recorder;
         loop {
             let heard = match &*recorder.worker.borrow() {
@@ -624,6 +631,13 @@ impl App {
                     recorder.now.replace(None);
                     recorder.looking.set(false);
                     show_again(window);
+                    if cfg!(target_os = "linux") && reason.starts_with("GStreamer") {
+                        let app = self.clone();
+                        let gstreamer = [crate::setup::Thing::GStreamer];
+                        super::setup::offer(&gstreamer, super::setup::Reason::Wayland, false, move || {
+                            app.look_for_sources();
+                        });
+                    }
                     window.set_message(words.invoke_not_recorded(reason.into()));
                 }
             }

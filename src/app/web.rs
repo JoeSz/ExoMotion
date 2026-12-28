@@ -1,7 +1,9 @@
 //! Addresses and the window: opening them, the quality, waiting, saving a video, and the page "Status" of the settings.
+use super::setup::{self, Reason};
 use super::App;
 use crate::live::{self, Way};
 use crate::player::State;
+use crate::setup::Thing;
 use crate::web::{self, address, format, is_address, is_page, Health, Tool, Tools, Update};
 use crate::{MainWindow, SettingsWindow, ToolRow, Words};
 use slint::{ComponentHandle, ModelRc, VecModel};
@@ -145,6 +147,38 @@ impl App {
             }
             Some(_) => String::new(),
         }
+    }
+
+    /// An address could not be played: is something missing for it? Then it can be set up, and the page is opened again.
+    pub fn offer_for_page(&self, file: &str) {
+        let (search, Some(window)) = (self.search.borrow(), self.window.upgrade()) else { return };
+        let Some(tools) = search.found.as_ref().filter(|_| is_page(file)) else { return };
+        let mut things = Vec::new();
+        if tools.yt_dlp.as_ref().is_none_or(|tool| tool.health == Health::Old) {
+            things.push(Thing::YtDlp);
+        }
+        let runs = tools.runtime().is_some_and(|(_, tool)| tool.health == Health::Good);
+        if !runs && file.contains("youtu") {
+            things.push(Thing::Deno);
+        }
+        if !things.is_empty() {
+            let (weak, file) = (window.as_weak(), file.to_string());
+            setup::offer(&things, Reason::Pages, false, move || {
+                if let Some(window) = weak.upgrade() {
+                    window.invoke_tools_changed(file.as_str().into());
+                }
+            });
+        }
+    }
+
+    /// The button on the page "Status".
+    fn set_up_tool(self: &std::rc::Rc<App>, name: &str) {
+        let thing = if name == "yt-dlp" { Thing::YtDlp } else { Thing::Deno };
+        let app = self.clone();
+        setup::offer(&[thing], Reason::Pages, true, move || {
+            app.search.borrow_mut().found = None;
+            app.look_at_status();
+        });
     }
 
     pub fn show_quality(&self, window: &MainWindow) {
@@ -358,6 +392,8 @@ impl App {
         window.on_look_for_tools(move || app.look_at_status());
         let app = self.clone();
         window.on_update_tool(move |name| app.update_tool(&name));
+        let app = self.clone();
+        window.on_set_up_tool(move |name| app.set_up_tool(&name));
     }
 }
 

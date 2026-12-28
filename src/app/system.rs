@@ -121,7 +121,23 @@ pub fn without_mpv(window: &MainWindow, files: Vec<String>) {
     #[cfg(windows)]
     offer_mpv(window, files);
     #[cfg(not(windows))]
-    drop(files);
+    {
+        window.set_can_load_mpv(true);
+        window.set_mpv_of_system(true);
+        window.on_load_mpv(move || {
+            let files = files.clone();
+            super::setup::offer(
+                &[crate::setup::Thing::Mpv],
+                super::setup::Reason::Playing,
+                true,
+                move || {
+                    if std::process::Command::new(integrate::program_file()).args(&files).spawn().is_ok() {
+                        let _ = slint::quit_event_loop();
+                    }
+                },
+            );
+        });
+    }
 }
 
 #[cfg(windows)]

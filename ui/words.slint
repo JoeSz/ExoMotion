@@ -13,7 +13,7 @@ export global Words {
     pure public function no-mpv(windows: bool) -> string {
         return windows
             ? @tr("ExoMotion plays with mpv, and that is missing. It can be loaded from the page of the mpv project, or put “libmpv-2.dll” beside ExoMotion.")
-            : @tr("mpv is missing. Install the package “mpv” of your system and start ExoMotion again.");
+            : @tr("ExoMotion plays with mpv, and that is missing.");
     }
     pure public function language() -> string {
         // The two letters of this language: which subtitles are taken first.
@@ -67,9 +67,9 @@ export global Words {
     }
     pure public function opening() -> string { return @tr("Opening…"); }
     pure public function buffering(percent: int) -> string { return @tr("Loading: {} %", percent); }
-    pure public function yt-dlp-missing() -> string { return @tr("The pages of video sites need the program yt-dlp: Settings → Status tells how to get it."); }
-    pure public function yt-dlp-old() -> string { return @tr("yt-dlp is old, sites change often: Settings → Status tells how to update it."); }
-    pure public function no-runtime() -> string { return @tr("YouTube also needs Deno (or Node): Settings → Status tells how to get it."); }
+    pure public function yt-dlp-missing() -> string { return @tr("The pages of video sites need the program yt-dlp: Settings → Status sets it up."); }
+    pure public function yt-dlp-old() -> string { return @tr("yt-dlp is old, sites change often: Settings → Status brings a new one."); }
+    pure public function no-runtime() -> string { return @tr("YouTube also needs Deno (or Node): Settings → Status sets it up."); }
     pure public function quality(number: int) -> string {
         return number == 0 ? @tr("The best there is")
             : number == 1 ? @tr("At most {}", "2160p (4K)")

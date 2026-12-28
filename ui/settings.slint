@@ -225,6 +225,7 @@ export component SettingsWindow inherits Window {
     in property <string> update-told;
     callback look-for-tools;
     callback update-tool(string);
+    callback set-up-tool(string);
     in property <bool> can-integrate;
     in property <bool> integrated;
     // The menu entry is for a program at this place.
@@ -482,6 +483,7 @@ export component SettingsWindow inherits Window {
                                             color: tool.health == 0 ? Theme.foreground : #d04040;
                                             vertical-alignment: center;
                                         }
+                                        if tool.what >= 2 && tool.health != 0 && !tool.by-itself: Button { text: @tr("Set it up"); enabled: !root.updating; clicked => { root.set-up-tool(tool.name); } }
                                         if tool.by-itself: Button { text: @tr("Update"); enabled: !root.updating; clicked => { root.update-tool(tool.name); } }
                                     }
                                     Hint {

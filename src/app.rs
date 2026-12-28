@@ -10,6 +10,7 @@ mod plugins;
 #[cfg(any(windows, target_os = "linux"))]
 mod recorder;
 mod remote;
+mod setup;
 mod skins;
 mod subtitle_search;
 mod system;
@@ -774,6 +775,14 @@ pub fn run(
         });
     }));
     let on = app.clone();
+    window.on_tools_changed(move |file| {
+        on.search.borrow_mut().found = None;
+        on.look_for_tools();
+        if !file.is_empty() {
+            on.open(vec![file.into()]);
+        }
+    });
+    let on = app.clone();
     window.on_area_changed(move || on.place());
     // Also when the settings or the recorder are still open: without the main window there is no program.
     let on = app.clone();
@@ -824,6 +833,7 @@ pub fn run(
     app.end_cutter();
     app.end_cast();
     app.end_remote();
+    setup::end();
     drop(app.tray.take());
     app.end_subtitle_search();
     #[cfg(any(windows, target_os = "linux"))]

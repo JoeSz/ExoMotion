@@ -113,7 +113,20 @@ impl Tools {
 
     /// For the option `ytdl-raw-options` of mpv. (Of a video in a playlist only this video.)
     pub fn raw_options(&self) -> String {
-        if self.needs_node() { "no-playlist=,js-runtimes=node" } else { "no-playlist=" }.into()
+        match self.runtime_words() {
+            Some(runtime) => format!("no-playlist=,js-runtimes={runtime}"),
+            None => "no-playlist=".into(),
+        }
+    }
+
+    /// What yt-dlp has to be told about it: Node has to be allowed, and our own Deno lies where yt-dlp does not look.
+    fn runtime_words(&self) -> Option<String> {
+        if self.needs_node() {
+            return Some("node".into());
+        }
+        let deno = self.deno.as_ref().filter(|tool| tool.health == Health::Good)?;
+        let own = crate::setup::folder().is_some_and(|folder| deno.place.starts_with(folder));
+        own.then(|| format!("deno:{}", deno.place.display()))
     }
 
     /// Something that runs JavaScript: YouTube needs it.
@@ -134,8 +147,8 @@ impl Tools {
             "-o".into(),
             folder.join("%(title).150B [%(id)s].%(ext)s").to_string_lossy().into_owned(),
         ]);
-        if self.needs_node() {
-            words.extend(["--js-runtimes".into(), "node".into()]);
+        if let Some(runtime) = self.runtime_words() {
+            words.extend(["--js-runtimes".into(), runtime]);
         }
         words.extend(["--".into(), address.into()]);
         words
@@ -165,6 +178,8 @@ pub fn find(name: &str) -> Option<PathBuf> {
     let name = if cfg!(windows) { format!("{name}.exe") } else { name.to_string() };
     let mut folders: Vec<PathBuf> = Vec::new();
     folders.extend(std::env::current_exe().ok().and_then(|exe| Some(exe.parent()?.to_path_buf())));
+    // (Those that were loaded for ExoMotion are new enough; the ones of the system may be old.)
+    folders.extend(crate::setup::folder());
     folders.extend(std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default()));
     if let Some(dirs) = directories::BaseDirs::new() {
         // (A program that was started from the menu of the desktop often does not know them.)

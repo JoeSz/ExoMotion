@@ -117,10 +117,10 @@ export component RecorderWindow inherits Window {
 
             if root.state == 4 || root.state == 5: VerticalLayout {
                 spacing: 10px;
-                if root.is-linux: Text { text: @tr("Recording needs ffmpeg: install the package of your system."); color: Theme.foreground; wrap: word-wrap; }
+                if root.is-linux: Text { text: @tr("Recording needs ffmpeg."); color: Theme.foreground; wrap: word-wrap; }
                 if !root.is-linux: Text { text: @tr("Recording needs ffmpeg. It is loaded from the builds that the ffmpeg project recommends, and checked."); color: Theme.foreground; wrap: word-wrap; }
                 if root.state == 5: ProgressIndicator { progress: root.loaded; }
-                if root.state == 4: HorizontalLayout { alignment: start; if root.is-linux: Button { text: @tr("Look again"); clicked => { root.look-again(); } } if !root.is-linux: Button { text: @tr("Load ffmpeg (90 MB)"); primary: true; clicked => { root.load-ffmpeg(); } } }
+                if root.state == 4: HorizontalLayout { alignment: start; if root.is-linux: Button { text: @tr("Set it up"); primary: true; clicked => { root.load-ffmpeg(); } } if !root.is-linux: Button { text: @tr("Load ffmpeg (90 MB)"); primary: true; clicked => { root.load-ffmpeg(); } } }
             }
 
             if root.state < 2: VerticalLayout {

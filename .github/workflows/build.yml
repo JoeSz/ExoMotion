@@ -33,7 +33,7 @@ jobs:
             build-essential ca-certificates clang curl file git libarchive-tools librsvg2-bin pkg-config python3 xauth xvfb zip \
             desktop-file-utils fonts-noto-core \
             qt6-base-dev qt6-base-private-dev qt6-svg-dev qt6-svg-plugins qt6-wayland kde-style-breeze \
-            libfontconfig-dev libgl-dev libgl1-mesa-dri libxkbcommon-dev \
+            libfontconfig-dev libgl-dev libgl1-mesa-dri libwayland-dev libxkbcommon-dev \
             ffmpeg libmpv2 \
             gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64
 
@@ -104,6 +104,10 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
+        with:
+          path: source
+
       - uses: actions/download-artifact@v8
         with:
           path: files
@@ -121,6 +125,8 @@ jobs:
           else
             VERSION="${GITHUB_REF_NAME#v}"
             {
+              cat ../source/packaging/notes.md
+              echo
               echo "| System | File |"
               echo "|---|---|"
               echo "| Windows 10 / 11 | \`exomotion-$VERSION-windows-x86_64.zip\` |"

@@ -81,9 +81,6 @@ msgstr "Öffnen Sie ein Video, oder ziehen Sie es hierher."
 msgid "“{}” cannot be played: {}"
 msgstr "„{}“ kann nicht abgespielt werden: {}"
 
-msgid "mpv is missing. Install the package “mpv” of your system and start ExoMotion again."
-msgstr "mpv fehlt. Installieren Sie das Paket „mpv“ Ihres Systems und starten Sie ExoMotion neu."
-
 msgid "Videos and music"
 msgstr "Videos und Musik"
 
@@ -816,15 +813,6 @@ msgstr "Wird geöffnet…"
 msgid "Loading: {} %"
 msgstr "Wird geladen: {} %"
 
-msgid "The pages of video sites need the program yt-dlp: Settings → Status tells how to get it."
-msgstr "Für Videoseiten wird das Programm yt-dlp benötigt: Unter Einstellungen → Status steht, wie Sie es bekommen."
-
-msgid "yt-dlp is old, sites change often: Settings → Status tells how to update it."
-msgstr "yt-dlp ist veraltet, und die Seiten ändern sich oft: Unter Einstellungen → Status steht, wie Sie es aktualisieren."
-
-msgid "YouTube also needs Deno (or Node): Settings → Status tells how to get it."
-msgstr "YouTube braucht außerdem Deno (oder Node): Unter Einstellungen → Status steht, wie Sie es bekommen."
-
 msgid "The video is saved in {}"
 msgstr "Das Video wird gespeichert in {}"
 
@@ -1077,9 +1065,6 @@ msgstr "Alle Teile in eine Datei"
 msgid "Convert…"
 msgstr "Umwandeln…"
 
-msgid "Cutting needs ffmpeg: install the package “ffmpeg” of your system."
-msgstr "Zum Schneiden wird ffmpeg gebraucht: Installieren Sie das Paket „ffmpeg“ Ihres Systems."
-
 msgid "Cutting needs ffmpeg. It is loaded from the builds that the ffmpeg project recommends, and checked."
 msgstr "Zum Schneiden wird ffmpeg gebraucht. Es wird aus den vom ffmpeg-Projekt empfohlenen Paketen geladen und geprüft."
 
@@ -1163,9 +1148,6 @@ msgstr "Solche Videos auslassen"
 
 msgid "More for x265"
 msgstr "Mehr für x265"
-
-msgid "Converting needs ffmpeg: install the package “ffmpeg” of your system."
-msgstr "Zum Umwandeln wird ffmpeg gebraucht: Installieren Sie das Paket „ffmpeg“ Ihres Systems."
 
 msgid "Converting needs ffmpeg. It is loaded from the builds that the ffmpeg project recommends, and checked."
 msgstr "Zum Umwandeln wird ffmpeg gebraucht. Es wird aus den vom ffmpeg-Projekt empfohlenen Paketen geladen und geprüft."
@@ -1548,5 +1530,68 @@ msgstr "Dolby Vision: ausgelassen, seine eigenen Daten gingen verloren. Nur x265
 msgid "What you choose in the window of the desktop"
 msgstr "Was Sie im Fenster der Arbeitsfläche auswählen"
 
-msgid "Recording needs ffmpeg: install the package of your system."
-msgstr "Zum Aufnehmen braucht es ffmpeg: Installieren Sie das Paket Ihres Systems."
+msgid "Set it up"
+msgstr "Einrichten"
+
+msgid "Something is missing"
+msgstr "Es fehlt etwas"
+
+msgid "The pages of video sites need another program:"
+msgstr "Für die Seiten von Videoportalen braucht es ein weiteres Programm:"
+
+msgid "Recording needs another program:"
+msgstr "Zum Aufnehmen braucht es ein weiteres Programm:"
+
+msgid "Recording under Wayland needs another program:"
+msgstr "Zum Aufnehmen unter Wayland braucht es ein weiteres Programm:"
+
+msgid "Cutting and converting need another program:"
+msgstr "Zum Schneiden und Umwandeln braucht es ein weiteres Programm:"
+
+msgid "Playing needs mpv:"
+msgstr "Zum Abspielen braucht es mpv:"
+
+msgid "about {} MB"
+msgstr "etwa {} MB"
+
+msgid "from the packages of your system ({})"
+msgstr "aus den Paketen Ihres Systems ({})"
+
+msgid "from {}, into {}"
+msgstr "von {}, nach {}"
+
+msgid "Your system asks for your password for that. ExoMotion does not see it."
+msgstr "Ihr System fragt dafür nach Ihrem Passwort. ExoMotion sieht es nicht."
+
+msgid "It did not work:"
+msgstr "Es hat nicht geklappt:"
+
+msgid "ExoMotion cannot get it by itself on this system. Please install it with your package manager."
+msgstr "Auf diesem System kann ExoMotion es nicht selbst besorgen. Bitte installieren Sie es mit Ihrer Paketverwaltung."
+
+msgid "Not now"
+msgstr "Jetzt nicht"
+
+msgid "Once more"
+msgstr "Noch einmal"
+
+msgid "Cutting needs ffmpeg."
+msgstr "Zum Schneiden braucht es ffmpeg."
+
+msgid "Converting needs ffmpeg."
+msgstr "Zum Umwandeln braucht es ffmpeg."
+
+msgid "Recording needs ffmpeg."
+msgstr "Zum Aufnehmen braucht es ffmpeg."
+
+msgid "ExoMotion plays with mpv, and that is missing."
+msgstr "ExoMotion spielt mit mpv ab, und das fehlt."
+
+msgid "The pages of video sites need the program yt-dlp: Settings → Status sets it up."
+msgstr "Für die Seiten von Videoportalen braucht es das Programm yt-dlp: Einstellungen → Status richtet es ein."
+
+msgid "yt-dlp is old, sites change often: Settings → Status brings a new one."
+msgstr "yt-dlp ist alt, und die Seiten ändern sich oft: Einstellungen → Status holt ein neues."
+
+msgid "YouTube also needs Deno (or Node): Settings → Status sets it up."
+msgstr "YouTube braucht auch Deno (oder Node): Einstellungen → Status richtet es ein."

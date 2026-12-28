@@ -97,6 +97,9 @@ impl App {
     /// One that nobody asked for cannot be played: the next one, but not round and round when none of them can.
     pub fn at_failure(&self) {
         self.failed.set(self.failed.get() + 1);
+        if let Some(file) = self.player.last().filter(|_| !self.by_itself.get()) {
+            self.offer_for_page(&file);
+        }
         if self.by_itself.get() && self.failed.get() < self.list.borrow().items.len() {
             self.go_next(true);
         }
