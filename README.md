@@ -67,7 +67,7 @@ From the [releases](https://github.com/JoeSz/ExoMotion/releases):
 | Linux, everything in one file | `exomotion-…-linux-x86_64.AppImage`: make it executable and start it |
 | Linux, small | `exomotion-…-linux-x86_64.tar.gz`: needs Qt 6 and the package `mpv` of your system, and looks like your other Qt programs |
 
-**Settings → System** puts it into the menu of the desktop and into "Open with", and takes it away again. macOS is meant to work, but nobody has tried it yet.
+**Settings → System** puts it into the menu of the desktop and into "Open with", and takes it away again. There is no version for macOS.
 
 English, German and Hungarian.
 

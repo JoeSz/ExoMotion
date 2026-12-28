@@ -7,7 +7,7 @@ The first public release: a video player for Linux and Windows that also records
 - plays on televisions, and is controlled from the phone
 - missing programs (yt-dlp, ffmpeg) are set up after one question
 
-**New, and tried on few computers until now**: the recorder on Linux, real HDR on an HDR monitor, televisions. Please [tell us](https://github.com/JoeSz/ExoMotion/issues) what does not work.
+**Not tried on real devices yet**: Windows outside of Wine, HDR on an HDR monitor, televisions, the recorder on Wayland. Please [tell us](https://github.com/JoeSz/ExoMotion/issues) what does not work.
 The program for Windows is not signed, so Windows may warn at the first start.
 
 Guide: [English](https://github.com/JoeSz/ExoMotion/blob/main/docs/guide/en.md) · [Magyar](https://github.com/JoeSz/ExoMotion/blob/main/docs/guide/hu.md)

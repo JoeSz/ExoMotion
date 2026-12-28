@@ -67,7 +67,7 @@ A [kiadások](https://github.com/JoeSz/ExoMotion/releases) közül:
 | Linux, minden egy fájlban | `exomotion-…-linux-x86_64.AppImage`: tedd futtathatóvá, és indítsd el |
 | Linux, kicsi | `exomotion-…-linux-x86_64.tar.gz`: a rendszer Qt 6-ja és `mpv` csomagja kell hozzá, és úgy néz ki, mint a többi Qt-programod |
 
-A **Beállítások → Rendszer** oldalon beteheted a rendszer menüjébe és a „Megnyitás ezzel” listába, és ugyanott ki is veheted. macOS-en elvileg működik, de még senki nem próbálta.
+A **Beállítások → Rendszer** oldalon beteheted a rendszer menüjébe és a „Megnyitás ezzel” listába, és ugyanott ki is veheted. macOS-re nincs változat.
 
 Magyarul, németül és angolul.
 
