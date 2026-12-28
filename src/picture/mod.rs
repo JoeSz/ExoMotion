@@ -7,7 +7,8 @@
 mod qt;
 #[cfg(target_os = "linux")]
 pub use qt::{
-    add_colours, attach, come_forward, detach, numbers_for_mpv, on_system_change, place, prepare, set_colours,
+    add_colours, attach, come_forward, detach, monitor, numbers_for_mpv, on_system_change, place, prepare,
+    set_colours,
 };
 
 #[cfg(not(target_os = "linux"))]

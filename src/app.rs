@@ -2,6 +2,7 @@
 mod bar;
 mod cast;
 mod cutter;
+mod hdr;
 mod list;
 mod options;
 mod panels;
@@ -86,11 +87,18 @@ struct App {
     /// The buttons that are shown now.
     bar: RefCell<Vec<String>>,
     tray: RefCell<Option<crate::Tray>>,
+    hdr: hdr::Hdr,
     /// So many files were opened when the last message of the desktop was thought about.
     told_loads: Cell<usize>,
     subtitle_search: subtitle_search::SubtitleSearch,
     #[cfg(windows)]
     recorder: recorder::Recorder,
+}
+
+/// Full screen, or back. (The window has to be asked itself, as in ExoImageViewer.)
+fn fill_monitor(window: &MainWindow, full: bool) {
+    window.set_full(full);
+    window.window().set_fullscreen(full);
 }
 
 impl App {
@@ -159,20 +167,20 @@ impl App {
             Act::OnlyVideo => {
                 // In full screen the bars are gone anyway: there it means "back to the window with them".
                 if window.get_full() {
-                    window.set_full(false);
+                    fill_monitor(&window, false);
                     window.set_only_video(false);
                 } else {
                     window.set_only_video(!window.get_only_video());
                 }
             }
-            Act::FullScreen => window.set_full(!window.get_full()),
+            Act::FullScreen => fill_monitor(&window, !window.get_full()),
             Act::Leave => {
                 if window.get_panel() != 0 {
                     window.set_panel(0);
                 } else if window.get_info_open() {
                     window.set_info_open(false);
                 } else if window.get_full() {
-                    window.set_full(false);
+                    fill_monitor(&window, false);
                 } else {
                     window.set_only_video(false);
                 }
@@ -181,7 +189,7 @@ impl App {
             Act::Boss => {
                 self.set_playing(false);
                 player.pause();
-                window.set_full(false);
+                fill_monitor(&window, false);
                 window.window().set_minimized(true);
                 // (After `wake`, which the window calls when full screen ends.)
                 let weak = self.window.clone();
@@ -353,10 +361,11 @@ impl App {
         window.set_muted(state.muted);
         window.set_duration(state.duration as f32);
         window.set_volume(state.volume as f32);
-        if !window.get_dragging() {
+        let dragging = window.get_dragging() || self.hdr.holds_position();
+        if !dragging {
             window.set_position(state.position as f32);
         }
-        let position = if window.get_dragging() { f64::from(window.get_position()) } else { state.position };
+        let position = if dragging { f64::from(window.get_position()) } else { state.position };
         window.set_times(match (state.file.is_some(), state.duration > 0.0) {
             (false, _) => SharedString::new(),
             (true, false) => clock(position).into(),
@@ -369,6 +378,11 @@ impl App {
         self.watch_web(&window, &state);
         self.fit_bar(&window);
         self.watch_tray(&window, &state);
+        // The desktop can end it, too.
+        if window.get_full() != window.window().is_fullscreen() {
+            window.set_full(window.window().is_fullscreen());
+        }
+        self.watch_hdr(&window, &state);
         let normal = (state.speed - 1.0).abs() < 0.001;
         window.set_speed(if normal { SharedString::new() } else { format!("{}×", state.speed).into() });
         window.set_file_name(if state.file.is_some() { state.title().into() } else { SharedString::new() });
@@ -549,6 +563,7 @@ pub fn run(
         remote: remote::Remote::default(),
         bar: RefCell::default(),
         tray: RefCell::default(),
+        hdr: hdr::Hdr::default(),
         told_loads: Cell::new(0),
         subtitle_search: subtitle_search::SubtitleSearch::default(),
         #[cfg(windows)]
@@ -575,6 +590,11 @@ pub fn run(
     let on = app.clone();
     window.on_key(move |text, control, shift, alt| {
         let name = keys::name(&text, control, shift, alt);
+        // (For trials: what arrives here, in the log of mpv.)
+        if std::env::var_os("EXOMOTION_TELL_KEYS").is_some() {
+            let told = format!("KEY {text:?} control {control} shift {shift} alt {alt} is {name:?}");
+            on.player.mpv().command(&["print-text", &told]);
+        }
         // (The keys may be changed by what they do: the settings window.)
         let wish = name.and_then(|name| on.keys.borrow().find(&name)).map(|command| command.wish);
         match wish {
@@ -741,6 +761,18 @@ pub fn run(
         }
         to.is_some()
     });
+    let (on, weak) = (app.clone(), window.as_weak());
+    window.on_own_window(move |words| {
+        on.own_window_told(&words.split('\u{1f}').map(String::from).collect::<Vec<_>>());
+    });
+    app.player.on_own_window(Box::new(move |words| {
+        let (weak, words) = (weak.clone(), words.join("\u{1f}"));
+        let _ = slint::invoke_from_event_loop(move || {
+            if let Some(window) = weak.upgrade() {
+                window.invoke_own_window(words.into());
+            }
+        });
+    }));
     let on = app.clone();
     window.on_area_changed(move || on.place());
     // Also when the settings or the recorder are still open: without the main window there is no program.

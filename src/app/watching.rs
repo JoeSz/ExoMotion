@@ -298,7 +298,10 @@ impl App {
         let video = if height > 0.0 { width / height } else { 0.0 };
         let room = f64::from(window.get_picture_width()) / f64::from(window.get_picture_height().max(1.0));
         let mut watching = self.watching.borrow_mut();
-        for (name, value) in watching.look.options(room, video) {
+        for (name, mut value) in watching.look.options(room, video) {
+            if name == "hwdec" {
+                value = crate::decoder::option(&self.settings.borrow().decoder, value != "auto");
+            }
             // While bars are looked for, the pictures have to come through the memory.
             if watching.bars.is_some() && (name == "hwdec" || name == "vf") {
                 continue;
@@ -394,10 +397,11 @@ impl App {
         }
         let mut watching = self.watching.borrow_mut();
         watching.bars = Some((Instant::now(), false));
-        watching.applied.insert("hwdec", "auto-copy".into());
+        let decoder = crate::decoder::option(&self.settings.borrow().decoder, true);
+        watching.applied.insert("hwdec", decoder.clone());
         drop(watching);
         let mpv = self.player.mpv();
-        mpv.set("hwdec", "auto-copy");
+        mpv.set("hwdec", &decoder);
         mpv.command(&["vf", "add", "@exo-crop:lavfi=[cropdetect=limit=24/255:round=2:reset=0]"]);
         // (Nothing yet: so what was found in another video is forgotten.)
         mpv.ask(BARS);

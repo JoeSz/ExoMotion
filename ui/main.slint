@@ -1,7 +1,7 @@
 // The window. Where nothing is drawn, the picture of mpv is seen (src/picture).
 import { Icons, SkinColors, Theme } from "theme.slint";
 import { Button, LineEdit } from "std-widgets.slint";
-import { Act, BarRow } from "bar.slint";
+import { Act, Bar, BarRow } from "bar.slint";
 import { Controls } from "controls.slint";
 import { Tray } from "tray.slint";
 import { DevicePanel, SoundPanel, SoundValues, SubtitlePanel, SubtitleValues } from "panels.slint";
@@ -14,7 +14,7 @@ import { PageEntry } from "page_list.slint";
 import { PluginRow, TextWindow } from "plugins.slint";
 import { FoundSubtitle, SubtitleWindow } from "subtitle_search.slint";
 import { AppIcons, KeyRow, RemotePorts, RemoteWays, SettingsWindow, SkinRow, ToolRow } from "settings.slint";
-export { Act, AppIcons, BarRow, Icons, ConvertRow, ConvertValues, ConvertWindow, CutPart, Entry, FoundSubtitle, KeyRow, Keys, LookValues, PageEntry, PluginRow, RecorderWindow, RemotePorts, RemoteWays, SettingsWindow, SkinColors, SkinRow, SoundValues, SubtitleValues, SubtitleWindow, TextWindow, Theme, ToolRow, Tray, Words }
+export { Act, AppIcons, Bar, BarRow, Icons, ConvertRow, ConvertValues, ConvertWindow, CutPart, Entry, FoundSubtitle, KeyRow, Keys, LookValues, PageEntry, PluginRow, RecorderWindow, RemotePorts, RemoteWays, SettingsWindow, SkinColors, SkinRow, SoundValues, SubtitleValues, SubtitleWindow, TextWindow, Theme, ToolRow, Tray, Words }
 
 export struct Info {
     file: string, container: string, video: string, colours: string, decoder: string, sound: string, untouched: bool, lost: string
@@ -42,9 +42,9 @@ export component MainWindow inherits Window {
     min-width: 480px;
     min-height: 300px;
     background: Theme.background;
-    full-screen: full;
 
     in-out property <bool> only-video;
+    // The window fills the monitor. (Not bound to `full-screen`: under Windows that was taken back before it counted. See `fill_monitor` in src/app.rs.)
     in-out property <bool> full;
     in property <bool> loaded;
     in property <bool> playing;
@@ -231,7 +231,9 @@ export component MainWindow inherits Window {
     changed system-dark => { root.system-colours-changed(); }
 
     // A short message on the picture.
-    property <string> note;
+    out property <string> note;
+    // What was done in the window of mpv (src/app/hdr.rs).
+    callback own-window(string);
     public function show-note(text: string) {
         root.note = text;
         note-end.restart();

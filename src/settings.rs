@@ -187,6 +187,11 @@ pub struct Settings {
     pub tray: bool,
     pub notify: bool,
     pub headphones: bool,
+    /// Who unpacks the video (src/decoder.rs).
+    pub decoder: String,
+    /// Linux: the window is drawn without the graphics card, too. Counts from the next start on.
+    pub draw_by_processor: bool,
+    pub hdr_output: crate::hdr::Output,
     pub evenly: crate::sound::Evenly,
     /// Another website for subtitles: a button opens it in the browser, `{}` becomes the name of the film. Empty: no button.
     pub subtitle_site: String,
@@ -236,6 +241,9 @@ impl Default for Settings {
             tray: true,
             notify: true,
             headphones: false,
+            decoder: crate::decoder::AUTOMATIC.into(),
+            draw_by_processor: false,
+            hdr_output: crate::hdr::Output::Automatic,
             evenly: crate::sound::Evenly::No,
             subtitle_site: SUBTITLE_SITE.into(),
             skin: String::new(),

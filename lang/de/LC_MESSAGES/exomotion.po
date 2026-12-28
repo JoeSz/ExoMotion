@@ -1496,3 +1496,45 @@ msgstr "{0} wird zum Namen des Films. Leer: kein Knopf dafür im Fenster für di
 
 msgid "Open {} in the browser"
 msgstr "{} im Browser öffnen"
+
+msgid "HDR"
+msgstr "HDR"
+
+msgid "The monitor does not take HDR: usual colours."
+msgstr "Der Monitor nimmt kein HDR an: weiter mit normalen Farben."
+
+msgid "Automatic"
+msgstr "Automatisch"
+
+msgid "Processor, without the graphics card"
+msgstr "Prozessor, ohne Grafikkarte"
+
+msgid "Who unpacks the video"
+msgstr "Wer das Video entpackt"
+
+msgid "Only what this computer has is offered. If the picture freezes or is broken, take the processor."
+msgstr "Angeboten wird nur, was dieser Computer hat. Wenn das Bild einfriert oder gestört ist, nehmen Sie den Prozessor."
+
+msgid "Now: {}. If the picture freezes or is broken, take the processor."
+msgstr "Jetzt: {}. Wenn das Bild einfriert oder gestört ist, nehmen Sie den Prozessor."
+
+msgid "Draw the window with the processor, too"
+msgstr "Auch das Fenster mit dem Prozessor zeichnen"
+
+msgid "Slow; only for graphics cards that make trouble. Counts from the next start on."
+msgstr "Langsam; nur wenn die Grafikkarte Ärger macht. Gilt ab dem nächsten Start."
+
+msgid "HDR films in full screen on an HDR monitor"
+msgstr "HDR-Filme im Vollbild auf einem HDR-Monitor"
+
+msgid "As real HDR, when it is switched on there"
+msgstr "Als echtes HDR, wenn es dort eingeschaltet ist"
+
+msgid "Always as real HDR"
+msgstr "Immer als echtes HDR"
+
+msgid "In usual colours"
+msgstr "In normalen Farben"
+
+msgid "On other monitors, and in a window, the colours are always fitted to the monitor. Under Linux it needs Wayland."
+msgstr "Auf anderen Monitoren und im Fenster werden die Farben immer an den Monitor angepasst. Unter Linux braucht es Wayland."

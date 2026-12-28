@@ -21,6 +21,7 @@ cpp! {{
     #include <QtOpenGLWidgets/QOpenGLWidget>
     #include <QtGui/QOpenGLContext>
     #include <QtGui/QPainter>
+    #include <QtGui/QScreen>
     #include <QtGui/qguiapplication_platform.h>
     #include <QtCore/QPointer>
     #include <atomic>
@@ -122,6 +123,15 @@ pub fn attach(_window: &MainWindow, player: &Arc<Player>) -> Result<(), String> 
     } else {
         Err("the window was not found".into())
     }
+}
+
+/// The name of the monitor where the window is, such as "DP-1".
+pub fn monitor() -> String {
+    let name = cpp!(unsafe [] -> qttypes::QString as "QString" {
+        QScreen *screen = exo_picture ? exo_picture->window()->screen() : nullptr;
+        return screen ? screen->name() : QString();
+    });
+    name.to_string()
 }
 
 /// The window in front of the others, also when it was minimized. (Wayland decides itself; then it calls for attention.)

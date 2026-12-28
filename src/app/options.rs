@@ -1,10 +1,12 @@
 //! The settings window, and making the settings count.
 use super::App;
+use crate::decoder::{self, AUTOMATIC, PROCESSOR, WAYS};
+use crate::hdr::OUTPUTS;
 use crate::keys::{shown, Keys, COMMANDS};
 use crate::settings::{Settings, ICONS, LANGUAGES, SUBTITLE_SITE};
 use crate::sound::EVENLY;
 use crate::{AppIcons, KeyRow, MainWindow, SettingsWindow, Words};
-use slint::{ComponentHandle, ModelRc, VecModel};
+use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::rc::Rc;
 
 /// The numbers of the pages in ui/settings.slint; those of the plugins follow from 100 on.
@@ -74,6 +76,29 @@ impl App {
         window.set_notify(settings.notify);
         window.set_evenly(EVENLY.iter().position(|one| *one == settings.evenly).unwrap_or(0) as i32);
         window.set_subtitle_site(settings.subtitle_site.as_str().into());
+        let ways = decoder::ways();
+        let mut names = vec![window.invoke_decoder_automatic()];
+        names.extend(
+            ways.iter()
+                .filter_map(|way| WAYS.iter().find(|(id, _)| id == way))
+                .map(|(_, name)| (*name).into()),
+        );
+        names.push(window.invoke_decoder_processor());
+        let last = names.len() - 1;
+        window.set_decoder_names(ModelRc::new(VecModel::from(names)));
+        window.set_decoder(match settings.decoder.as_str() {
+            PROCESSOR => last,
+            chosen => ways.iter().position(|way| *way == chosen).map_or(0, |at| at + 1),
+        } as i32);
+        let state = self.player.state();
+        window.set_decoder_now(match state.detail("hwdec-current") {
+            "" => SharedString::new(),
+            "no" => window.invoke_decoder_processor(),
+            now => now.into(),
+        });
+        window.set_draw_by_processor(settings.draw_by_processor);
+        window.set_can_draw_by_processor(cfg!(target_os = "linux"));
+        window.set_hdr_output(OUTPUTS.iter().position(|one| *one == settings.hdr_output).unwrap_or(0) as i32);
         window.set_go_on(settings.go_on as i32);
         drop(settings);
         self.show_integration(window);
@@ -177,6 +202,14 @@ impl App {
         (new.tray, new.notify) = (window.get_tray(), window.get_notify());
         new.evenly = EVENLY.get(window.get_evenly() as usize).copied().unwrap_or_default();
         new.subtitle_site = window.get_subtitle_site().trim().into();
+        let ways = decoder::ways();
+        new.decoder = match window.get_decoder() as usize {
+            0 => AUTOMATIC,
+            at => ways.get(at - 1).copied().unwrap_or(PROCESSOR),
+        }
+        .into();
+        new.draw_by_processor = window.get_draw_by_processor();
+        new.hdr_output = OUTPUTS.get(window.get_hdr_output() as usize).copied().unwrap_or_default();
         new.go_on = window.get_go_on().into();
         self.settings.replace(new.clone());
         new.save();
@@ -185,6 +218,9 @@ impl App {
         main.set_encode(new.encode);
         if new.passthrough != before.passthrough {
             self.player.set_passthrough(new.passthrough);
+        }
+        if new.decoder != before.decoder {
+            self.show_look();
         }
         if new.evenly != before.evenly {
             self.player.set_evenly(new.evenly);

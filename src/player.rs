@@ -15,7 +15,7 @@ pub const LOUDER: f64 = 5.0;
 /// One step of the keys for sound or subtitles that come too early or too late, in seconds.
 pub const DELAY: f64 = 0.05;
 /// What "File information" tells and what the look of the picture needs, by the names of mpv.
-const DETAILS: [&str; 27] = [
+const DETAILS: [&str; 31] = [
     "metadata/by-key/title",
     "metadata/by-key/artist",
     "metadata/by-key/album",
@@ -43,6 +43,11 @@ const DETAILS: [&str; 27] = [
     "media-title",
     "paused-for-cache",
     "cache-buffering-state",
+    // The window of mpv for HDR (src/app/hdr.rs).
+    "current-vo",
+    "video-target-params/gamma",
+    "osd-width",
+    "osd-height",
 ];
 /// What was found about black bars. mpv only tells it when it is asked (`Mpv::ask`).
 pub const BARS: &str = "vf-metadata/exo-crop";
@@ -50,6 +55,11 @@ pub const BARS: &str = "vf-metadata/exo-crop";
 const PAGE: &str = "user-data/mpv/ytdl/json-subprocess-result/stdout";
 /// Asked for by the page "Status".
 const VERSIONS: [&str; 2] = ["mpv-version", "ffmpeg-version"];
+/// Where the mouse is in the window of mpv.
+const MOUSE: &str = "mouse-pos";
+/// The keys there: all of them are told to this program, mpv itself does nothing with them.
+const OWN_KEYS: [&str; 7] =
+    ["UNMAPPED", "MBTN_LEFT", "MBTN_LEFT_DBL", "WHEEL_UP", "WHEEL_DOWN", "MOUSE_LEAVE", "CLOSE_WIN"];
 const SPEEDS: [f64; 11] = [0.25, 0.5, 0.67, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 2.0, 4.0];
 
 #[derive(Clone, Debug, PartialEq)]
@@ -262,8 +272,12 @@ enum Subtitles {
     Automatic(Option<i64>),
 }
 
+type Tell = Box<dyn Fn(Vec<String>) + Send>;
+
 pub struct Player {
     mpv: Mpv,
+    /// Hears what is done in the window of mpv.
+    tell: Mutex<Option<Tell>>,
     state: Mutex<State>,
     dragging: Mutex<Dragging>,
     /// What to open as soon as there is something to draw into; `None`: there is.
@@ -292,6 +306,7 @@ impl Player {
         } else {
             filters(settings.headphones && !encoding, &settings.sound, &settings.bands, encoding)
         };
+        let decoder = crate::decoder::option(&settings.decoder, false);
         let subtitles = settings.subtitle_look.options();
         // (For trials: "name=value name=value".)
         let extra = std::env::var("EXOMOTION_MPV_OPTIONS").unwrap_or_default();
@@ -311,7 +326,13 @@ impl Player {
             ("load-auto-profiles", "no"),
             ("input-default-bindings", "no"),
             ("vo", "libmpv"),
-            ("hwdec", "auto"),
+            ("hwdec", decoder.as_str()),
+            // The media keys come to this program (src/media_keys.rs), also when mpv has a window of its own.
+            ("input-media-keys", "no"),
+            // (In a program mpv does not listen to the keyboard by itself.)
+            ("input-vo-keyboard", "yes"),
+            ("media-controls", "no"),
+            ("title", "ExoMotion"),
             ("idle", "yes"),
             // At the end the last picture stays.
             ("keep-open", "yes"),
@@ -348,12 +369,13 @@ impl Player {
         let mpv = Mpv::start(&options)?;
         let texts = ["path", "track-list", "chapter-list", "chapter", "audio-device-list", "audio-device"];
         mpv.observe(
-            &[&texts[..], &DETAILS].concat(),
+            &[&texts[..], &DETAILS, &[MOUSE]].concat(),
             &["time-pos", "duration", "volume", "speed", "audio-delay", "sub-delay"],
             &["pause", "mute", "eof-reached", "sub-visibility"],
         );
         let player = Arc::new(Player {
             mpv,
+            tell: Mutex::default(),
             state: Mutex::default(),
             dragging: Mutex::default(),
             waiting: Mutex::new(Some(None)),
@@ -378,6 +400,10 @@ impl Player {
                     if let Some(to) = next {
                         listening.jump_near(to);
                     }
+                }
+                Event::Message(words) => listening.tell(words),
+                Event::Text(name, Some(place)) if name == MOUSE => {
+                    listening.tell(vec!["mouse".into(), place])
                 }
                 event => {
                     if event == Event::Started {
@@ -409,6 +435,34 @@ impl Player {
 
     pub fn mpv(&self) -> &Mpv {
         &self.mpv
+    }
+
+    fn tell(&self, words: Vec<String>) {
+        if let Some(tell) = &*lock(&self.tell) {
+            tell(words);
+        }
+    }
+
+    /// Called by the thread that listens to mpv.
+    pub fn on_own_window(&self, tell: Tell) {
+        *lock(&self.tell) = Some(tell);
+    }
+
+    /// The picture goes into a window of mpv that fills the monitor (empty: the one that mpv takes).
+    pub fn to_own_window(&self, monitor: &str) {
+        let keys: Vec<String> = OWN_KEYS.iter().map(|key| format!("{key} script-binding main/key")).collect();
+        self.mpv.command(&["define-section", "exomotion", &keys.join("\n"), "force"]);
+        self.mpv.command(&["enable-section", "exomotion"]);
+        self.mpv.set("fs-screen-name", monitor);
+        self.mpv.set("fullscreen", "yes");
+        self.mpv.set("vo", "gpu-next");
+    }
+
+    pub fn back_from_own_window(&self) {
+        self.mpv.command(&["osd-overlay", "1", "none", ""]);
+        self.mpv.command(&["disable-section", "exomotion"]);
+        self.mpv.set("vo", "libmpv");
+        self.mpv.set("fullscreen", "no");
     }
 
     pub fn state(&self) -> State {

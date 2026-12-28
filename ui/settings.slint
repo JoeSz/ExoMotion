@@ -181,6 +181,15 @@ export component SettingsWindow inherits Window {
     in-out property <bool> tray;
     in-out property <bool> notify;
     in-out property <int> evenly;
+    // Who unpacks the video: the names of what is there, and which one it is.
+    in property <[string]> decoder-names;
+    in-out property <int> decoder;
+    in property <string> decoder-now;
+    in-out property <bool> draw-by-processor;
+    in property <bool> can-draw-by-processor;
+    in-out property <int> hdr-output;
+    public pure function decoder-automatic() -> string { @tr("Automatic") }
+    public pure function decoder-processor() -> string { @tr("Processor, without the graphics card") }
     in-out property <string> subtitle-site;
     callback usual-site;
     // The skins; the first row is "without".
@@ -255,7 +264,7 @@ export component SettingsWindow inherits Window {
                 spacing: 10px;
                 list := PageList {
                     entries: [
-                        { title: @tr("Program"), page: -1 }, { title: @tr("General"), page: 0 }, { title: @tr("Appearance"), page: 7 }, { title: @tr("Buttons"), page: 8 }, { title: @tr("Playback"), page: 1 },
+                        { title: @tr("Program"), page: -1 }, { title: @tr("General"), page: 0 }, { title: @tr("Appearance"), page: 7 }, { title: @tr("Buttons"), page: 8 }, { title: @tr("Playback"), page: 1 }, { title: @tr("Video"), page: 9 },
                         { title: @tr("System"), page: 2 }, { title: @tr("Keys"), page: 3 },
                         { title: @tr("Extensions"), page: -1 }, { title: @tr("Status"), page: 6 }, { title: @tr("Plugins"), page: 5 },
                     ];
@@ -269,7 +278,7 @@ export component SettingsWindow inherits Window {
                         padding-left: 14px;
                         Text {
                         text: root.page == 0 ? @tr("General") : root.page == 1 ? @tr("Playback") : root.page == 2 ? @tr("System") : root.page == 3 ? @tr("Keys")
-                            : root.page == 7 ? @tr("Appearance") : root.page == 8 ? @tr("Buttons") : root.page == 5 ? @tr("Plugins") : root.page == 6 ? @tr("Status") : root.shown-plugin.name;
+                            : root.page == 7 ? @tr("Appearance") : root.page == 8 ? @tr("Buttons") : root.page == 9 ? @tr("Video") : root.page == 5 ? @tr("Plugins") : root.page == 6 ? @tr("Status") : root.shown-plugin.name;
                         color: Theme.foreground;
                         font-size: 19px;
                         font-weight: 600;
@@ -401,6 +410,29 @@ export component SettingsWindow inherits Window {
                                 CheckBox { text: @tr("Hand over Dolby Digital and DTS as they are"); checked <=> root.passthrough; toggled => { root.changed-something(); } }
                                 CheckBox { text: @tr("Turn other 5.1 sound into Dolby Digital"); checked <=> root.encode; toggled => { root.changed-something(); } }
                                 Hint { text: @tr("Volume and speed are then set at the amplifier. Choose its output in the menu Audio."); }
+                            }
+                        }
+                        Page {
+                            number: 9;
+                            shown: list.page;
+                            VerticalLayout {
+                                padding: 14px;
+                                spacing: 10px;
+                                alignment: start;
+                                Label { text: @tr("Who unpacks the video"); }
+                                ComboBox { model: root.decoder-names; current-index <=> root.decoder; selected => { root.changed-something(); } }
+                                Hint { text: root.decoder-now == "" ? @tr("Only what this computer has is offered. If the picture freezes or is broken, take the processor.")
+                                    : @tr("Now: {}. If the picture freezes or is broken, take the processor.", root.decoder-now); }
+                                if root.can-draw-by-processor: CheckBox { text: @tr("Draw the window with the processor, too"); checked <=> root.draw-by-processor; toggled => { root.changed-something(); } }
+                                if root.can-draw-by-processor: Hint { text: @tr("Slow; only for graphics cards that make trouble. Counts from the next start on."); }
+                                Rectangle { height: 6px; }
+                                Label { text: @tr("HDR films in full screen on an HDR monitor"); }
+                                ComboBox {
+                                    model: [@tr("As real HDR, when it is switched on there"), @tr("Always as real HDR"), @tr("In usual colours")];
+                                    current-index <=> root.hdr-output;
+                                    selected => { root.changed-something(); }
+                                }
+                                Hint { text: @tr("On other monitors, and in a window, the colours are always fitted to the monitor. Under Linux it needs Wayland."); }
                             }
                         }
                         Page {

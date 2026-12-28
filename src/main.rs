@@ -4,7 +4,10 @@
 #![recursion_limit = "4096"]
 
 mod app;
+mod decoder;
+mod drawn_bar;
 mod files;
+mod hdr;
 #[cfg(windows)]
 mod hotkey;
 mod info;
@@ -26,6 +29,7 @@ mod playlist;
 mod plugins;
 mod preview;
 mod settings;
+mod shapes;
 mod skin;
 mod sound;
 mod subtitles;
@@ -70,6 +74,11 @@ fn main() {
         return;
     }
     let settings = settings::Settings::load();
+    #[cfg(target_os = "linux")]
+    if settings.draw_by_processor && std::env::var_os("LIBGL_ALWAYS_SOFTWARE").is_none() {
+        // SAFETY: there is no other thread yet.
+        unsafe { std::env::set_var("LIBGL_ALWAYS_SOFTWARE", "1") };
+    }
     let (send, orders) = std::sync::mpsc::channel();
     // (Without mpv this program loads it and starts itself again: the new one must not hand its files back to it.)
     if settings.one_window && mpv::is_there() {

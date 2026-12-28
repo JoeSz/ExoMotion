@@ -70,6 +70,13 @@ struct RawEndFile {
     error: c_int,
 }
 
+/// `mpv_event_client_message`
+#[repr(C)]
+struct RawMessage {
+    count: c_int,
+    words: *const *const c_char,
+}
+
 const FORMAT_STRING: c_int = 1;
 const FORMAT_FLAG: c_int = 3;
 const FORMAT_DOUBLE: c_int = 5;
@@ -90,6 +97,8 @@ pub enum Event {
     Failed(String),
     /// The first picture after opening or jumping is there.
     Shown,
+    /// Words that a key in the window of mpv sends (`script-binding`).
+    Message(Vec<String>),
     /// mpv has ended.
     Over,
     Other,
@@ -262,6 +271,11 @@ impl Mpv {
                     }
                 }
                 8 => Event::Loaded,
+                16 => {
+                    let message = &*event.data.cast::<RawMessage>();
+                    let word = |at| CStr::from_ptr(*message.words.add(at)).to_string_lossy().into_owned();
+                    Event::Message((0..message.count.max(0) as usize).map(word).collect())
+                }
                 21 => Event::Shown,
                 // The answer to `ask`, or an observed one has changed.
                 3 | 22 => {

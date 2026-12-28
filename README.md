@@ -74,6 +74,13 @@ Rust 1.88 or later. `cargo build --release --workspace`
 
 **Video → Brightness and colours** (Ctrl+E) also has "Less noise" for old or dark recordings; the graphics card does the work.
 
+**HDR films** are fitted to a usual monitor by themselves. In full screen on a monitor that has HDR switched on they go out as real HDR (Windows, and Linux
+with Wayland; KDE tells by itself whether HDR is on, elsewhere choose "Always"). Your buttons and keys work there, too. **This is new and was not tried on a real HDR
+monitor yet**: **Settings → Video → In usual colours** switches it off.
+
+**Settings → Video** also says who unpacks the video: the graphics card in one of the ways that this computer has, or the processor. Take the processor when the
+picture freezes or is broken. Under Linux the window can be drawn without the graphics card, too.
+
 ## Where was I
 
 - A video that was left in the middle asks whether to go on there (**Settings → Playback**: ask, go on, or begin at the beginning).
