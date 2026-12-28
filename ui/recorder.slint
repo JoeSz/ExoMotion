@@ -28,6 +28,7 @@ export component RecorderWindow inherits Window {
     // The source is a window.
     in property <bool> is-window;
     in-out property <bool> only-program;
+    in property <bool> is-linux;
     // The source is a camera.
     in property <bool> is-camera;
     in property <[string]> cameras;
@@ -116,9 +117,10 @@ export component RecorderWindow inherits Window {
 
             if root.state == 4 || root.state == 5: VerticalLayout {
                 spacing: 10px;
-                Text { text: @tr("Recording needs ffmpeg. It is loaded from the builds that the ffmpeg project recommends, and checked."); color: Theme.foreground; wrap: word-wrap; }
+                if root.is-linux: Text { text: @tr("Recording needs ffmpeg: install the package of your system."); color: Theme.foreground; wrap: word-wrap; }
+                if !root.is-linux: Text { text: @tr("Recording needs ffmpeg. It is loaded from the builds that the ffmpeg project recommends, and checked."); color: Theme.foreground; wrap: word-wrap; }
                 if root.state == 5: ProgressIndicator { progress: root.loaded; }
-                if root.state == 4: HorizontalLayout { alignment: start; Button { text: @tr("Load ffmpeg (90 MB)"); primary: true; clicked => { root.load-ffmpeg(); } } }
+                if root.state == 4: HorizontalLayout { alignment: start; if root.is-linux: Button { text: @tr("Look again"); clicked => { root.look-again(); } } if !root.is-linux: Button { text: @tr("Load ffmpeg (90 MB)"); primary: true; clicked => { root.load-ffmpeg(); } } }
             }
 
             if root.state < 2: VerticalLayout {
@@ -134,7 +136,7 @@ export component RecorderWindow inherits Window {
                     Label { text: @tr("Sound"); }
                     CheckBox { text: @tr("Everything that is heard"); checked <=> root.with-computer; }
                 }
-                if root.is-window: HorizontalLayout {
+                if root.is-window && !root.is-linux: HorizontalLayout {
                     spacing: 8px;
                     Label { }
                     CheckBox { text: @tr("Of this window's program only"); enabled: root.with-computer; checked <=> root.only-program; }

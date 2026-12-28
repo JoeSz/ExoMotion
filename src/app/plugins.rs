@@ -82,7 +82,7 @@ impl App {
         if !window.get_can_cut() {
             window.set_cutting(false);
         }
-        #[cfg(windows)]
+        #[cfg(any(windows, target_os = "linux"))]
         self.start_hot_key();
     }
 
@@ -252,7 +252,7 @@ impl App {
         self.connect_remote(window);
         let app = self.clone();
         window.on_open_converter(move || app.show_converter());
-        #[cfg(windows)]
+        #[cfg(any(windows, target_os = "linux"))]
         {
             let app = self.clone();
             window.on_open_recorder(move || app.show_recorder());

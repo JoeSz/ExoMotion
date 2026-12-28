@@ -28,6 +28,16 @@ pub enum Source {
         id: String,
         mode: Vec<String>,
     },
+    /// Wayland: what the user chooses in the window of the desktop.
+    #[cfg_attr(windows, allow(dead_code))]
+    Portal,
+    /// Pictures without a head (NV12) from a named pipe: that is what comes out of `Portal`.
+    #[cfg_attr(windows, allow(dead_code))]
+    Pipe {
+        path: PathBuf,
+        width: i32,
+        height: i32,
+    },
 }
 
 /// Not a real camera but moving pictures of ffmpeg, for trials.
@@ -40,6 +50,10 @@ pub enum Way {
     Capture,
     /// The old way: slower, and a window only as it is seen.
     Gdi,
+    /// Linux with X11, or XLibre.
+    X11,
+    /// Linux with Wayland: through the desktop and PipeWire (linux/portal.rs).
+    Portal,
 }
 
 /// Who packs the pictures.
@@ -52,19 +66,37 @@ pub enum Coder {
     Amf,
     Qsv,
     MediaFoundation,
+    /// Linux: AMD and Intel.
+    Vaapi,
     /// The processor: works everywhere.
     X264,
 }
 
-pub const WAYS: [Way; 2] = [Way::Capture, Way::Gdi];
+/// Those that are tried by themselves on this system.
+pub const WAYS: &[Way] = if cfg!(windows) { &[Way::Capture, Way::Gdi] } else { &[Way::X11] };
+const ALL_WAYS: [Way; 4] = [Way::Capture, Way::Gdi, Way::X11, Way::Portal];
 /// The best ones first.
-pub const CODERS: [Coder; 7] = [
+pub const CODERS: &[Coder] = if cfg!(windows) {
+    &[
+        Coder::NvencOnCard,
+        Coder::AmfOnCard,
+        Coder::Nvenc,
+        Coder::Amf,
+        Coder::Qsv,
+        Coder::MediaFoundation,
+        Coder::X264,
+    ]
+} else {
+    &[Coder::Nvenc, Coder::Vaapi, Coder::X264]
+};
+const ALL_CODERS: [Coder; 8] = [
     Coder::NvencOnCard,
     Coder::AmfOnCard,
     Coder::Nvenc,
     Coder::Amf,
     Coder::Qsv,
     Coder::MediaFoundation,
+    Coder::Vaapi,
     Coder::X264,
 ];
 
@@ -73,11 +105,13 @@ impl Way {
         match self {
             Way::Capture => "capture",
             Way::Gdi => "gdi",
+            Way::X11 => "x11",
+            Way::Portal => "portal",
         }
     }
 
     pub fn from_name(name: &str) -> Option<Way> {
-        WAYS.into_iter().find(|way| way.name() == name)
+        ALL_WAYS.into_iter().find(|way| way.name() == name)
     }
 }
 
@@ -91,12 +125,13 @@ impl Coder {
             Coder::Amf => "amf",
             Coder::Qsv => "qsv",
             Coder::MediaFoundation => "media-foundation",
+            Coder::Vaapi => "vaapi",
             Coder::X264 => "x264",
         }
     }
 
     pub fn from_name(name: &str) -> Option<Coder> {
-        CODERS.into_iter().find(|coder| coder.name() == name)
+        ALL_CODERS.into_iter().find(|coder| coder.name() == name)
     }
 
     pub fn on_card(self) -> bool {
@@ -118,11 +153,11 @@ impl Coder {
     }
 }
 
-/// A sound that comes through a pipe: 48000 Hz, two channels, f32.
+/// A sound: its name for people, and the words with which ffmpeg takes it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Track {
     pub name: String,
-    pub pipe: String,
+    pub input: Vec<String>,
 }
 
 #[derive(Clone, Debug)]
@@ -157,15 +192,18 @@ pub fn camera_input(source: &Source) -> Vec<String> {
             words("-re -f lavfi -i testsrc2=size=640x480:rate=30")
         }
         Source::Camera { id, mode } => {
-            let mut all = words("-f dshow -rtbufsize 200M -thread_queue_size 64");
+            let windows = cfg!(any(windows, test));
+            let from = if windows { "-f dshow -rtbufsize 200M" } else { "-f v4l2" };
+            let mut all = words(&format!("{from} -thread_queue_size 64"));
             all.extend(mode.iter().cloned());
-            all.extend(["-i".into(), format!("video={id}")]);
+            all.extend(["-i".into(), if windows { format!("video={id}") } else { id.clone() }]);
             all
         }
         _ => Vec::new(),
     }
 }
 
+#[cfg_attr(not(windows), allow(dead_code))]
 /// What `-list_devices` of dshow tells: how ffmpeg finds each camera again, and its name.
 pub fn cameras(told: &str) -> Vec<(String, String)> {
     let quoted = |line: &str| Some(line.split_once('"')?.1.rsplit_once('"')?.0.to_string());
@@ -189,6 +227,7 @@ pub fn cameras(told: &str) -> Vec<(String, String)> {
     all
 }
 
+#[cfg_attr(not(windows), allow(dead_code))]
 /// What `-list_options` of dshow tells: the largest picture up to this size that comes at least 24 times a second. Empty: as the
 /// camera likes it.
 pub fn best_mode(told: &str, most: (u32, u32)) -> Vec<String> {
@@ -220,7 +259,29 @@ pub fn best_mode(told: &str, most: (u32, u32)) -> Vec<String> {
 
 fn input(way: Way, wishes: &Wishes) -> Vec<String> {
     let (fps, pointer) = (wishes.fps, i32::from(wishes.pointer));
+    let display = std::env::var("DISPLAY").unwrap_or_else(|_| ":0".into());
     match (way, &wishes.source) {
+        (_, Source::Pipe { path, width, height }) => {
+            let mut all = words(&format!(
+                "-f rawvideo -pixel_format nv12 -video_size {width}x{height} -framerate {fps} \
+                 -use_wallclock_as_timestamps 1 -thread_queue_size 8 -i"
+            ));
+            all.push(path.to_string_lossy().into_owned());
+            all
+        }
+        // Which coder works is found out without asking the user.
+        (Way::Portal, _) | (_, Source::Portal) => words(&format!("-f lavfi -i testsrc2=size=1280x720:rate={fps}")),
+        (Way::X11, Source::Screen { x, y, width, height, .. } | Source::Area { x, y, width, height, .. }) => {
+            let (width, height) = (width & !1, height & !1);
+            words(&format!(
+                "-f x11grab -framerate {fps} -draw_mouse {pointer} -video_size {width}x{height} \
+                 -thread_queue_size 64 -i {display}+{x},{y}"
+            ))
+        }
+        (Way::X11, Source::Window { handle }) => words(&format!(
+            "-f x11grab -framerate {fps} -draw_mouse {pointer} -window_id {handle} -thread_queue_size 64 -i {display}"
+        )),
+        (Way::X11, camera @ Source::Camera { .. }) => camera_input(camera),
         (Way::Capture, source) => {
             let what = match source {
                 Source::Screen { handle, .. } => format!("hmonitor={handle}"),
@@ -229,7 +290,8 @@ fn input(way: Way, wishes: &Wishes) -> Vec<String> {
                 Source::Area { handle, cut: [left, top, right, bottom], .. } => format!(
                     "hmonitor={handle}:crop_left={left}:crop_top={top}:crop_right={right}:crop_bottom={bottom}"
                 ),
-                Source::Camera { .. } => return camera_input(source),
+                // (Those of Linux were taken above.)
+                Source::Camera { .. } | Source::Portal | Source::Pipe { .. } => return camera_input(source),
             };
             // (Only even numbers can be packed: -2 rounds down to them.)
             let filter =
@@ -255,7 +317,10 @@ fn filter(way: Way, coder: Coder, fps: i32) -> String {
     match way {
         _ if coder.on_card() => format!("fps={fps}"),
         Way::Capture => format!("hwdownload,format=bgra,fps={fps},format=nv12"),
-        Way::Gdi => format!("fps={fps},crop=trunc(iw/2)*2:trunc(ih/2)*2,format=nv12"),
+        _ => {
+            let up = if coder == Coder::Vaapi { ",hwupload" } else { "" };
+            format!("fps={fps},crop=trunc(iw/2)*2:trunc(ih/2)*2,format=nv12{up}")
+        }
     }
 }
 
@@ -277,12 +342,26 @@ fn coder_words(coder: Coder, quality: i32, fps: i32) -> Vec<String> {
         Coder::MediaFoundation => {
             format!("-c:v h264_mf -hw_encoding 1 -rate_control quality -quality {}", pick(45, 65, 85))
         }
+        Coder::Vaapi => format!("-c:v h264_vaapi -rc_mode CQP -qp {}", pick(30, 24, 18)),
         Coder::X264 => format!("-c:v libx264 -preset veryfast -crf {}", pick(28, 23, 18)),
     };
     // A key picture every two seconds: jumping in it is quick.
     let mut all = words(&text);
     all.extend(["-g".into(), (fps * 2).to_string()]);
     all
+}
+
+/// The graphics card that VAAPI shall use: the first one that draws.
+fn card(coder: Coder) -> Vec<String> {
+    if coder != Coder::Vaapi {
+        return Vec::new();
+    }
+    let all = std::fs::read_dir("/dev/dri").into_iter().flatten().flatten();
+    let mut all: Vec<_> =
+        all.map(|one| one.path()).filter(|path| path.to_string_lossy().contains("renderD")).collect();
+    all.sort();
+    let first = all.first().map_or("/dev/dri/renderD128".into(), |path| path.to_string_lossy().into_owned());
+    vec!["-vaapi_device".into(), first]
 }
 
 const QUIET: &str = "-hide_banner -nostats -loglevel error -y";
@@ -299,6 +378,7 @@ pub fn trial(way: Way, coder: Coder, source: &Source) -> Vec<String> {
         pieces: false,
     };
     let mut all = words(QUIET);
+    all.extend(card(coder));
     all.extend(input(way, &wishes));
     all.extend(["-vf".into(), filter(way, coder, 30)]);
     all.extend(coder_words(coder, 1, 30));
@@ -310,16 +390,16 @@ pub fn trial(way: Way, coder: Coder, source: &Source) -> Vec<String> {
 pub fn record(way: Way, coder: Coder, wishes: &Wishes) -> Vec<String> {
     // (The pictures of a camera come as those of the old way: not from the card.)
     let (way, coder) = match wishes.source {
-        Source::Camera { .. } => (Way::Gdi, coder.off_card()),
+        Source::Camera { .. } if way != Way::X11 => (Way::Gdi, coder.off_card()),
         _ => (way, coder),
     };
     let mut all = words(QUIET);
     // What is done is told ten times in five seconds.
     all.extend(words("-progress pipe:1 -stats_period 0.5"));
+    all.extend(card(coder));
     all.extend(input(way, wishes));
     for track in &wishes.tracks {
-        all.extend(words("-f f32le -ar 48000 -ac 2 -thread_queue_size 1024 -i"));
-        all.push(track.pipe.clone());
+        all.extend(track.input.iter().cloned());
     }
     all.extend(["-vf".into(), filter(way, coder, wishes.fps)]);
     let count = wishes.tracks.len();
@@ -407,8 +487,10 @@ mod tests {
     use super::*;
 
     fn wishes(source: Source, tracks: usize) -> Wishes {
-        let track =
-            |number| Track { name: format!("Track {number}"), pipe: format!(r"\\.\pipe\exo-{number}") };
+        let track = |number| Track {
+            name: format!("Track {number}"),
+            input: vec!["-i".into(), format!("pipe{number}")],
+        };
         Wishes {
             source,
             pointer: false,
@@ -463,8 +545,8 @@ mod tests {
     fn only_what_can_go_together() {
         assert!(Coder::NvencOnCard.fits(Way::Capture) && !Coder::NvencOnCard.fits(Way::Gdi));
         assert!(Coder::X264.fits(Way::Gdi));
-        assert!(CODERS.into_iter().all(|coder| Coder::from_name(coder.name()) == Some(coder)));
-        assert!(WAYS.into_iter().all(|way| Way::from_name(way.name()) == Some(way)));
+        assert!(ALL_CODERS.into_iter().all(|coder| Coder::from_name(coder.name()) == Some(coder)));
+        assert!(ALL_WAYS.into_iter().all(|way| Way::from_name(way.name()) == Some(way)));
         assert!(text(trial(Way::Capture, Coder::Qsv, &SCREEN)).ends_with("-frames:v 5 -f null -"));
     }
 
@@ -479,6 +561,25 @@ mod tests {
         );
         let all = text(record(Way::Gdi, Coder::X264, &wishes(area, 0)));
         assert!(all.contains("-offset_x 100 -offset_y 50 -video_size 640x480 -i desktop"), "{all}");
+    }
+
+    #[test]
+    fn linux() {
+        let all = text(record(Way::X11, Coder::Vaapi, &wishes(SCREEN, 1)));
+        assert!(all.contains("-f x11grab -framerate 60 -draw_mouse 0 -video_size 1920x1080 "), "{all}");
+        assert!(
+            all.contains("+-1920,0 -i pipe0 -vf fps=60,") && all.contains("format=nv12,hwupload "),
+            "{all}"
+        );
+        assert!(all.contains("-vaapi_device /dev/dri/renderD"), "{all}");
+        let all = text(record(Way::X11, Coder::X264, &wishes(Source::Window { handle: 77 }, 0)));
+        assert!(all.contains("-window_id 77 "), "{all}");
+        let pipe = Source::Pipe { path: "/run/a b".into(), width: 640, height: 360 };
+        let all = record(Way::Portal, Coder::X264, &wishes(pipe, 0));
+        assert!(
+            all.contains(&"/run/a b".into()) && text(all).contains("-pixel_format nv12 -video_size 640x360")
+        );
+        assert!(text(trial(Way::Portal, Coder::Nvenc, &Source::Portal)).contains("testsrc2"));
     }
 
     #[test]

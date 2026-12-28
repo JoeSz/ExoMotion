@@ -28,6 +28,8 @@ pub enum Source {
     Camera {
         id: String,
     },
+    /// Linux with Wayland: the desktop asks the user what it shall be, when it begins.
+    Portal,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

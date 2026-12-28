@@ -85,6 +85,7 @@ export global Words {
     pure public function saving-stopped() -> string { return @tr("Saving was stopped."); }
     pure public function saving-failed(reason: string) -> string { return @tr("The video could not be saved: {}", reason); }
     pure public function screen(number: int, size: string) -> string { return @tr("Screen {} ({})", number, size); }
+    pure public function portal() -> string { return @tr("What you choose in the window of the desktop"); }
     pure public function area() -> string { return @tr("A part of the screen…"); }
     pure public function area-of(size: string) -> string { return @tr("A part of the screen ({})", size); }
     pure public function track-program() -> string { return @tr("Program"); }

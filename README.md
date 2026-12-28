@@ -1,10 +1,9 @@
 # ExoMotion
 
-A video player with two modes: with menu and bars, or only the video, where the controls come with the mouse. On Windows it also
-records the screen. Written in Rust with Slint; the playing is done by [mpv](https://mpv.io) (libmpv).
+A video player with two modes: with menu and bars, or only the video, where the controls come with the mouse. On Windows and Linux it
+also records the screen. Written in Rust with Slint; the playing is done by [mpv](https://mpv.io) (libmpv).
 
-**It is young: the player is nearly complete**, the recorder works on Windows (Linux follows), and cutting, converting, playing on televisions and the remote
-control are new.
+**It is young: the player is nearly complete**; the recorder on Linux, real HDR, cutting, converting, playing on televisions and the remote control are new.
 
 - Linux with a native Qt window, Windows. macOS is meant to work, but nobody has tried it yet.
 - English, German and Hungarian.
@@ -41,7 +40,7 @@ All of them can be changed in the settings (Ctrl+P); language, colours, the icon
 | Ctrl+X, I, O | cut: open the bar, a part begins, it ends |
 | Ctrl+K | convert videos |
 | Ctrl+D | play on another device |
-| Ctrl+Alt+R | record the screen (Windows); Ctrl+Shift+F9 starts and stops it from everywhere |
+| Ctrl+Alt+R | record the screen; Ctrl+Shift+F9 starts and stops it from everywhere (not on Wayland) |
 | Ctrl+O, Ctrl+F, Ctrl+Q | open files, open a folder, quit |
 | Ctrl+P, Ctrl+B | settings, boss key (stops and hides) |
 
@@ -50,14 +49,15 @@ All of them can be changed in the settings (Ctrl+P); language, colours, the icon
 Nothing has to be installed: unpack it anywhere and start it. **Settings → System** puts it into the menu of the desktop and into "Open with", and
 takes it away again.
 
-- Linux: needs Qt 6 and the package `mpv` of the system.
+- Linux, everything in one file: the **AppImage** has Qt, mpv and ffmpeg in it. Make it executable and start it.
+- Linux, small (`.tar.gz`): needs Qt 6 and the package `mpv` of the system, and looks like your other Qt programs. `ffmpeg` for recording, cutting and converting.
 - Windows: ExoMotion offers to load mpv when it is missing, or put `libmpv-2.dll` beside it.
 
 The media keys of keyboards and headphones work, also when another window is in front.
 
 ## Building
 
-Rust 1.88 or later. `cargo build --release --workspace`
+Rust 1.89 or later. `cargo build --release --workspace`
 
 - Linux: Qt 6 with its headers (qmake6) and a C++ compiler for building, libmpv (package `mpv`) for running.
 - Windows: MinGW (windres) for the icons. The recorder is a program of its own: `recorder.exe` and its `plugin.toml` belong into `plugins/recorder` beside
@@ -97,7 +97,7 @@ picture freezes or is broken. Under Linux the window can be drawn without the gr
 - **Save this stream from now on** (menu Video, on live streams): ffmpeg writes down what comes, as it is, until you stop it. The file has the full size and quality of the
   stream, whatever the window does, and it goes on while you pause. The stream is loaded a second time for that.
 
-## Recording (Windows)
+## Recording
 
 - **File → Record the screen**: a screen, a part of it or one window, with everything that is heard and the microphone. With both, the first sound track
   has them together, and each one follows on a track of its own. Of a window it can also be only the sound of its program (Windows 11, or a late Windows 10).
@@ -106,9 +106,12 @@ picture freezes or is broken. Under Linux the window can be drawn without the gr
   It never goes on by itself.
 - **Afterwards**: ExoMotion can keep the last 1 to 30 minutes, and a button or Ctrl+Shift+F10 saves them. It is off until you switch it on, it is
   seen while it runs, and what is not saved is deleted.
-- It needs ffmpeg and offers to load it. It finds out by itself what works best on this computer: Windows.Graphics.Capture and the graphics card, or the old
+- It needs ffmpeg (Windows: a button loads it). It finds out by itself what works best on this computer: Windows.Graphics.Capture and the graphics card, or the old
   way and the processor.
-- A red point and the time are always seen while it records; the window of the recorder is not in the recording. The files are Matroska (.mkv) in the
+- **Linux**: with X11 screens, parts and windows are recorded by ffmpeg itself; the window of the recorder is minimized meanwhile, and its title tells the time. With Wayland the
+  desktop asks what may be recorded; that needs GStreamer with its plugin for PipeWire (Arch: `gst-plugin-pipewire`, Debian: `gstreamer1.0-pipewire`). There a part of the
+  screen, the ring of clicks and the small window of the camera are not offered. The sound of a single program is only for Windows until now.
+- A red point and the time are always seen while it records; on Windows the window of the recorder is not in the recording. The files are Matroska (.mkv) in the
   folder "ExoMotion" among your videos, written every second: also after a power cut they can be played.
 
 ## Cutting and converting

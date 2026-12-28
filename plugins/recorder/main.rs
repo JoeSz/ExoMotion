@@ -2,41 +2,48 @@
 //! it finishes the file first. It is told what to do in messages (docs/plugins.md, "A recorder").
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
+#[cfg_attr(target_os = "linux", path = "linux/area.rs")]
 mod area;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
+#[cfg_attr(target_os = "linux", path = "linux/camera.rs")]
 mod camera;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
+#[cfg_attr(target_os = "linux", path = "linux/clicks.rs")]
 mod clicks;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 mod last_minutes;
-#[cfg_attr(not(windows), allow(dead_code))]
+#[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
 mod plan;
-#[cfg(windows)]
+#[cfg(target_os = "linux")]
+#[path = "linux/portal.rs"]
+mod portal;
+#[cfg(any(windows, target_os = "linux"))]
 mod recording;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
+#[cfg_attr(target_os = "linux", path = "linux/sound.rs")]
 mod sound;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
+#[cfg_attr(target_os = "linux", path = "linux/sources.rs")]
 mod sources;
-#[cfg_attr(not(windows), allow(dead_code))]
 #[path = "../../src/talk.rs"]
 mod talk;
-#[cfg_attr(not(windows), allow(dead_code))]
+#[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
 #[path = "../../src/talk_recorder.rs"]
 mod talk_recorder;
 
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "linux")))]
 fn main() {
-    let reason = "only for Windows until now".into();
+    let reason = "only for Windows and Linux until now".into();
     println!("{}", talk::pack(&talk_recorder::Answer::Failed { reason }));
 }
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 fn main() {
     work::work();
 }
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 mod work {
     use crate::camera::{self, Camera};
     use crate::clicks::Clicks;
@@ -64,6 +71,7 @@ mod work {
                 Source::Screen { handle: handle as u64, x, y, width, height }
             }
             told::Source::Window { handle, .. } => Source::Window { handle: handle as u64 },
+            told::Source::Portal => Source::Portal,
             told::Source::Area { handle, x, y, width, height } => {
                 let handle = handle as u64;
                 // How much of the screen is around it.
@@ -94,8 +102,9 @@ mod work {
                 Source::Window { handle } => {
                     told::Source::Window { handle: handle as i64, process: found.process }
                 }
+                Source::Portal => told::Source::Portal,
                 // (Only the user can choose one; the cameras are asked for by themselves.)
-                Source::Area { .. } | Source::Camera { .. } => return None,
+                Source::Area { .. } | Source::Camera { .. } | Source::Pipe { .. } => return None,
             };
             Some(Listed { name: found.name, source })
         };
@@ -145,6 +154,11 @@ mod work {
             Heard::Microphone { id } => sound::From::Microphone(Some(id).filter(|id| !id.is_empty())),
         };
         let sounds = order.sounds.into_iter().map(|sound| (sound.name, from(sound.from))).collect();
+        #[cfg(not(windows))]
+        if wishes.source == Source::Portal && std::env::var_os("EXOMOTION_TEST_PORTAL").is_none() {
+            // Waits until the user has chosen.
+            crate::portal::open(wishes.pointer)?;
+        }
         // (In the others the ring would not be seen.)
         let clicks = order.clicks && matches!(wishes.source, Source::Screen { .. } | Source::Area { .. });
         let (ffmpeg, how) = (Path::new(&order.ffmpeg), (way, coder));
@@ -156,6 +170,7 @@ mod work {
     }
 
     pub fn work() {
+        #[cfg(windows)]
         // SAFETY: a plain call, before any window. (Without it Windows tells wrong places on enlarged screens.)
         unsafe {
             use windows_sys::Win32::UI::HiDpi::{
@@ -215,6 +230,13 @@ mod work {
                         source: told::Source::Area { handle: monitor as i64, x, y, width, height },
                     }
                 })),
+                #[cfg(not(windows))]
+                Some(Order::FindWay { source: told::Source::Portal, .. })
+                    if crate::portal::is_there().is_err() =>
+                {
+                    let reason = crate::portal::is_there().err().unwrap_or_default();
+                    say(&Answer::Failed { reason });
+                }
                 Some(Order::FindWay { ffmpeg, source: wanted }) => {
                     let found =
                         source(&ffmpeg, &wanted).and_then(|source| find_way(Path::new(&ffmpeg), &source));
@@ -295,6 +317,8 @@ mod work {
             }
             if over {
                 now = None;
+                #[cfg(not(windows))]
+                crate::portal::close();
             }
             if alone && now.is_none() {
                 return;

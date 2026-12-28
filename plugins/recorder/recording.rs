@@ -4,7 +4,6 @@ use crate::plan::{
 };
 use crate::sound::{self, Stream};
 use std::io::{BufRead, BufReader, Read, Write};
-use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -15,15 +14,57 @@ const TRIAL: Duration = Duration::from_secs(8);
 
 /// Runs a program without a window of its own.
 pub fn command(program: &Path) -> Command {
-    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
     let mut command = Command::new(program);
-    command.stdin(Stdio::null()).creation_flags(CREATE_NO_WINDOW);
+    command.stdin(Stdio::null());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        command.creation_flags(CREATE_NO_WINDOW);
+    }
     command
 }
 
+/// `-thread_queue_size` before a source: ffmpeg 9 does not know it any more, older ones lose sounds without it. So it is tried once.
+pub fn fitting(ffmpeg: &Path, words: Vec<String>) -> Vec<String> {
+    static KNOWS: Mutex<Option<(PathBuf, bool)>> = Mutex::new(None);
+    const QUEUE: &str = "-thread_queue_size";
+    if !words.iter().any(|word| word == QUEUE) {
+        return words;
+    }
+    let mut knows = lock(&KNOWS);
+    if knows.as_ref().is_none_or(|(asked, _)| asked != ffmpeg) {
+        let trial = "-v error -thread_queue_size 8 -f lavfi -i anullsrc -t 0.01 -f null -";
+        let done =
+            command(ffmpeg).args(trial.split(' ')).stdout(Stdio::null()).stderr(Stdio::null()).status();
+        *knows = Some((ffmpeg.into(), done.is_ok_and(|status| status.success())));
+    }
+    if knows.as_ref().is_some_and(|(_, knows)| *knows) {
+        return words;
+    }
+    without(words, QUEUE)
+}
+
+/// Without this word and the one behind it.
+fn without(words: Vec<String>, name: &str) -> Vec<String> {
+    let mut words = words.into_iter();
+    let mut all = Vec::new();
+    while let Some(word) = words.next() {
+        if word == name {
+            words.next();
+        } else {
+            all.push(word);
+        }
+    }
+    all
+}
+
 fn works(ffmpeg: &Path, way: Way, coder: Coder, source: &Source) -> bool {
-    let started =
-        command(ffmpeg).args(trial(way, coder, source)).stdout(Stdio::null()).stderr(Stdio::null()).spawn();
+    let started = command(ffmpeg)
+        .args(fitting(ffmpeg, trial(way, coder, source)))
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn();
     let Ok(mut child) = started else { return false };
     let began = Instant::now();
     while began.elapsed() < TRIAL {
@@ -41,9 +82,10 @@ fn works(ffmpeg: &Path, way: Way, coder: Coder, source: &Source) -> bool {
 /// The best that works on this computer. Waits: some seconds.
 pub fn find_way(ffmpeg: &Path, source: &Source) -> Option<(Way, Coder)> {
     // First whether the picture can be taken at all, with the coder that works everywhere.
-    let way = WAYS.into_iter().find(|way| works(ffmpeg, *way, Coder::X264, source))?;
+    let ways: &[Way] = if *source == Source::Portal { &[Way::Portal] } else { WAYS };
+    let way = ways.iter().copied().find(|way| works(ffmpeg, *way, Coder::X264, source))?;
     // The others all at once: one after the other they would take some seconds each.
-    let coders = CODERS.into_iter().filter(|coder| coder.fits(way) && *coder != Coder::X264);
+    let coders = CODERS.iter().copied().filter(|coder| coder.fits(way) && *coder != Coder::X264);
     let coder = std::thread::scope(|scope| {
         let trials: Vec<_> =
             coders.map(|coder| (coder, scope.spawn(move || works(ffmpeg, way, coder, source)))).collect();
@@ -69,6 +111,9 @@ pub struct Recording {
     child: Arc<Mutex<Child>>,
     progress: Arc<Mutex<Progress>>,
     streams: Vec<Stream>,
+    /// Wayland: what gives the pictures; it ends with this.
+    #[cfg(not(windows))]
+    _feeder: Option<crate::portal::Feeder>,
     stopping: Option<Instant>,
 }
 
@@ -87,14 +132,35 @@ impl Recording {
         let progress = Arc::new(Mutex::new(Progress::default()));
         let mut streams = Vec::new();
         for (number, (name, from)) in sounds.into_iter().enumerate() {
-            let pipe = format!(r"\\.\pipe\exomotion-{}-{number}", std::process::id());
             let (to_tell, silent) = (progress.clone(), name.clone());
             let failed = move |reason| lock(&to_tell).silent.push(format!("{silent}: {reason}"));
-            streams.push(sound::start(from, &pipe, failed)?);
-            wishes.tracks.push(Track { name, pipe });
+            #[cfg(windows)]
+            let (stream, input) = {
+                let pipe = format!(r"\\.\pipe\exomotion-{}-{number}", std::process::id());
+                // (48000 Hz, two channels, f32.)
+                let form = "-f f32le -ar 48000 -ac 2 -thread_queue_size 1024 -i";
+                let mut input: Vec<String> = form.split(' ').map(String::from).collect();
+                input.push(pipe.clone());
+                (sound::start(from, &pipe, failed)?, input)
+            };
+            #[cfg(not(windows))]
+            let (stream, input) = {
+                let _ = number;
+                sound::start(&from, failed)
+            };
+            streams.push(stream);
+            wishes.tracks.push(Track { name, input });
         }
+        #[cfg(not(windows))]
+        let feeder = if wishes.source == Source::Portal {
+            let (feeder, source) = crate::portal::Feeder::start(wishes.fps)?;
+            wishes.source = source;
+            Some(feeder)
+        } else {
+            None
+        };
         let started = command(ffmpeg)
-            .args(record(way, coder, &wishes))
+            .args(fitting(ffmpeg, record(way, coder, &wishes)))
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -134,7 +200,15 @@ impl Recording {
             let last = reason.trim().lines().last().unwrap_or("ffmpeg").to_string();
             lock(&telling).ended = Some(if good { Ok(()) } else { Err(last) });
         });
-        Ok(Recording { input, child, progress, streams, stopping: None })
+        Ok(Recording {
+            input,
+            child,
+            progress,
+            streams,
+            #[cfg(not(windows))]
+            _feeder: feeder,
+            stopping: None,
+        })
     }
 
     pub fn progress(&self) -> Progress {
@@ -359,4 +433,15 @@ fn beside(ffmpeg: &Path, parts: &[PathBuf], target: &Path) -> Result<PathBuf, St
         return Err(format!("{why} ({})", first.display()));
     }
     Ok(new)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_word_that_ffmpeg_does_not_know_any_more() {
+        let words: Vec<String> = "-f pulse -q 8 -i a -q 9 -i b".split(' ').map(String::from).collect();
+        assert_eq!(without(words, "-q").join(" "), "-f pulse -i a -i b");
+    }
 }

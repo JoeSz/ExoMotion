@@ -10,6 +10,9 @@ mod files;
 mod hdr;
 #[cfg(windows)]
 mod hotkey;
+#[cfg(target_os = "linux")]
+#[path = "hotkey_x11.rs"]
+mod hotkey;
 mod info;
 mod integrate;
 mod keys;
@@ -36,7 +39,7 @@ mod subtitles;
 mod talk;
 mod talk_cast;
 mod talk_cutter;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 mod talk_recorder;
 mod talk_remote;
 mod talk_subtitles;

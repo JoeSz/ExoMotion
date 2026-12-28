@@ -51,8 +51,8 @@ pub struct Row {
 }
 
 fn is_there(id: &str) -> bool {
-    // (Only on Windows there is a recorder.)
-    ALL.contains(&id) && (cfg!(windows) || id != "record")
+    // (Not everywhere there is a recorder.)
+    ALL.contains(&id) && (cfg!(any(windows, target_os = "linux")) || id != "record")
 }
 
 /// The chosen ones. `saved`: from the settings; empty: the usual ones.
@@ -141,7 +141,10 @@ mod tests {
         assert_eq!(chosen(&list("play x - play - cut")), list("play - - cut"));
         let rows = rows(&chosen(&[]));
         assert_eq!(rows.iter().filter(|row| row.shown).count(), USUAL.len());
-        assert_eq!(rows.len(), if cfg!(windows) { ALL.len() } else { ALL.len() - 1 });
+        assert_eq!(
+            rows.len(),
+            if cfg!(any(windows, target_os = "linux")) { ALL.len() } else { ALL.len() - 1 }
+        );
         assert_eq!(saved(&rows), Vec::<String>::new());
         let none: Vec<Row> = rows.iter().map(|row| Row { shown: false, ..row.clone() }).collect();
         assert_eq!(saved(&none), [LINE]);

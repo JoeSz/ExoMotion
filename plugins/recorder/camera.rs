@@ -1,7 +1,7 @@
 //! The camera: which ones there are, and its picture in a small window of its own that always lies in front. It is dragged with the
 //! mouse, the wheel makes it larger, and what is seen on the screen is in the recording.
 use crate::plan::{best_mode, camera_input, cameras, Source, TEST_CAMERA};
-use crate::recording::command;
+use crate::recording::{command, fitting};
 use std::cell::RefCell;
 use std::io::Read;
 use std::path::Path;
@@ -195,7 +195,7 @@ fn open_window(picture: Picture) -> Option<isize> {
 impl Camera {
     /// `inside`: x, y, width and height of what is recorded; it begins in the lower right corner of that.
     pub fn show(ffmpeg: &Path, id: &str, inside: [i32; 4]) -> Result<Camera, String> {
-        let input = camera_input(&source(ffmpeg, id, (1280, 720)));
+        let input = fitting(ffmpeg, camera_input(&source(ffmpeg, id, (1280, 720))));
         let fit = format!(
             "fps=30,scale={WIDTH}:{HEIGHT}:force_original_aspect_ratio=increase,crop={WIDTH}:{HEIGHT},format=bgra"
         );

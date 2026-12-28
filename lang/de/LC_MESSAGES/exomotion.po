@@ -1544,3 +1544,9 @@ msgstr "Die schwarzen Balken bleiben: Dolby Vision braucht sie."
 
 msgid "Dolby Vision: left out, its extra data would be lost. Only x265 and AV1 keep it, and only of the kinds 8 and 10."
 msgstr "Dolby Vision: ausgelassen, seine eigenen Daten gingen verloren. Nur x265 und AV1 behalten sie, und nur bei den Arten 8 und 10."
+
+msgid "What you choose in the window of the desktop"
+msgstr "Was Sie im Fenster der Arbeitsfläche auswählen"
+
+msgid "Recording needs ffmpeg: install the package of your system."
+msgstr "Zum Aufnehmen braucht es ffmpeg: Installieren Sie das Paket Ihres Systems."

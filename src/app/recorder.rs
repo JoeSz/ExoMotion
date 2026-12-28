@@ -1,6 +1,7 @@
-//! The window of the recorder. The work is done by its plugin (plugins/recorder), a program of its own. (Until now only for Windows.)
+//! The window of the recorder. The work is done by its plugin (plugins/recorder), a program of its own.
 use super::App;
 use crate::hotkey::HotKey;
+#[cfg(windows)]
 use crate::load_mpv;
 use crate::player::clock;
 use crate::plugins::{Worker, RECORDER};
@@ -10,6 +11,7 @@ use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::rc::Rc;
+#[cfg(windows)]
 use std::sync::atomic::AtomicBool;
 use std::sync::mpsc::{channel, Receiver};
 use std::time::{Duration, Instant};
@@ -70,20 +72,39 @@ pub struct Recorder {
 
 /// ffmpeg: loaded by the button, beside this program, or that of the system.
 fn ffmpeg() -> Option<PathBuf> {
+    #[cfg(windows)]
     let loaded = load_mpv::ffmpeg_folder().map(|folder| folder.join("ffmpeg.exe"));
+    #[cfg(not(windows))]
+    let loaded: Option<PathBuf> = None;
     loaded.filter(|place| place.is_file()).or_else(|| crate::web::find("ffmpeg"))
 }
 
 /// "2026-12-26 19.45.10": the name of a recording.
 fn name_of_now() -> String {
-    // SAFETY: a plain call that fills the numbers.
-    let now = unsafe {
-        let mut now = std::mem::zeroed();
-        windows_sys::Win32::System::SystemInformation::GetLocalTime(&mut now);
-        now
-    };
-    let (day, time) = ((now.wYear, now.wMonth, now.wDay), (now.wHour, now.wMinute, now.wSecond));
-    format!("{}-{:02}-{:02} {:02}.{:02}.{:02}", day.0, day.1, day.2, time.0, time.1, time.2)
+    #[cfg(windows)]
+    {
+        // SAFETY: a plain call that fills the numbers.
+        let now = unsafe {
+            let mut now = std::mem::zeroed();
+            windows_sys::Win32::System::SystemInformation::GetLocalTime(&mut now);
+            now
+        };
+        let (day, time) = ((now.wYear, now.wMonth, now.wDay), (now.wHour, now.wMinute, now.wSecond));
+        format!("{}-{:02}-{:02} {:02}.{:02}.{:02}", day.0, day.1, day.2, time.0, time.1, time.2)
+    }
+    #[cfg(not(windows))]
+    {
+        // (The program of the system knows the time zone.)
+        let told = std::process::Command::new("date").arg("+%Y-%m-%d %H.%M.%S").output();
+        let told =
+            told.map(|told| String::from_utf8_lossy(&told.stdout).trim().to_string()).unwrap_or_default();
+        let since = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
+        if told.is_empty() {
+            since.unwrap_or_default().as_secs().to_string()
+        } else {
+            told
+        }
+    }
 }
 
 fn folder() -> PathBuf {
@@ -144,6 +165,7 @@ impl App {
             window.set_countdown(countdown.unwrap_or(0) as i32);
             let minutes = MINUTES.iter().position(|minutes| *minutes == recorder.keep);
             window.set_keep(minutes.unwrap_or(2) as i32);
+            window.set_is_linux(cfg!(target_os = "linux"));
             window.set_quality(recorder.quality);
             window.set_fps(i32::from(recorder.fps > 30));
             if self.recorder.hot_key.borrow().is_some() {
@@ -155,6 +177,7 @@ impl App {
         self.look_for_sources();
         if let Some(window) = &*self.recorder.window.borrow() {
             let _ = window.show();
+            #[cfg(windows)]
             crate::picture::hide_from_recordings(window.window());
         }
     }
@@ -192,7 +215,7 @@ impl App {
         window.on_show_folder(|| {
             let folder = folder();
             let _ = std::fs::create_dir_all(&folder);
-            let _ = std::process::Command::new("explorer.exe").arg(folder).spawn();
+            super::plugins::open_folder(&folder);
         });
         let (app, weak) = (self.clone(), window.as_weak());
         window.on_done(move || {
@@ -277,6 +300,13 @@ impl App {
         }
     }
 
+    /// (Linux: the package of the system.)
+    #[cfg(not(windows))]
+    fn load_ffmpeg(&self) {
+        self.look_for_sources();
+    }
+
+    #[cfg(windows)]
     fn load_ffmpeg(&self) {
         let borrowed = self.recorder.window.borrow();
         let Some(window) = &*borrowed else { return };
@@ -329,6 +359,7 @@ impl App {
         }
         self.source_chosen(false);
         let _ = window.show();
+        #[cfg(windows)]
         crate::picture::hide_from_recordings(window.window());
     }
 
@@ -413,6 +444,7 @@ impl App {
             let from = Heard::Microphone { id: wanted.microphone_id };
             sounds.push(Sound { name: words.invoke_track_microphone().into(), from });
         }
+        let covers = matches!(source, Source::Screen { .. } | Source::Area { .. } | Source::Portal);
         let order = Order::Start(Start {
             ffmpeg: ffmpeg.to_string_lossy().into(),
             way,
@@ -432,6 +464,10 @@ impl App {
             Ok(()) => {
                 window.set_message("".into());
                 recorder.now.replace(Some(Now { keeps, ..Now::default() }));
+                // X11 has no way to keep a window out of a recording: its title in the task bar tells that it runs.
+                if cfg!(target_os = "linux") && covers {
+                    window.window().set_minimized(true);
+                }
                 if keeps == 0 {
                     recorder.last.replace(Some(target));
                     return;
@@ -480,7 +516,9 @@ impl App {
                     for listed in sources {
                         let is_screen = matches!(listed.source, Source::Screen { .. });
                         screens += i32::from(is_screen);
-                        names.push(if is_screen {
+                        names.push(if listed.source == Source::Portal {
+                            words.invoke_portal().into()
+                        } else if is_screen {
                             words.invoke_screen(screens, listed.name.into()).into()
                         } else {
                             listed.name
@@ -488,8 +526,10 @@ impl App {
                         found.push(listed.source);
                     }
                     // (The screens come first.) Then a part of one.
-                    found.insert(screens as usize, NO_AREA);
-                    names.insert(screens as usize, words.invoke_area().into());
+                    if screens > 0 {
+                        found.insert(screens as usize, NO_AREA);
+                        names.insert(screens as usize, words.invoke_area().into());
+                    }
                     window.set_sources(list(names.clone()));
                     window.set_source(0);
                     recorder.found.replace(found);
@@ -556,6 +596,7 @@ impl App {
                 }
                 Answer::Recorded { path } => {
                     recorder.now.replace(None);
+                    show_again(window);
                     window.set_message(words.invoke_recorded(path.clone().into()));
                     // (It may have become a .mp4.)
                     recorder.last.replace(Some(path.into()));
@@ -575,9 +616,14 @@ impl App {
                     }
                     window.set_message(words.invoke_not_recorded(reason.into()));
                 }
-                Answer::Ended => drop(recorder.now.take()),
+                Answer::Ended => {
+                    drop(recorder.now.take());
+                    show_again(window);
+                }
                 Answer::Failed { reason } => {
                     recorder.now.replace(None);
+                    recorder.looking.set(false);
+                    show_again(window);
                     window.set_message(words.invoke_not_recorded(reason.into()));
                 }
             }
@@ -590,11 +636,13 @@ impl App {
         let pressed =
             recorder.hot_key.borrow().as_ref().is_some_and(|(_, pressed)| pressed.try_iter().count() > 0);
         if pressed {
+            self.let_go();
             self.hot_key_pressed();
         }
         let wants_save =
             recorder.save_key.borrow().as_ref().is_some_and(|(_, pressed)| pressed.try_iter().count() > 0);
         if wants_save {
+            self.let_go();
             self.save_last();
         }
         let borrowed = recorder.window.borrow();
@@ -661,6 +709,26 @@ impl App {
         }
     }
 
+    /// X11: while the key for everywhere is held, no window hears that Ctrl and Shift are let go. They would count as held until they are
+    /// pressed once more, and every other key would mean something else.
+    fn let_go(&self) {
+        if !cfg!(target_os = "linux") {
+            return;
+        }
+        use slint::platform::{Key, WindowEvent};
+        let tell = |window: &slint::Window| {
+            for key in [Key::Shift, Key::Control, Key::Alt] {
+                window.dispatch_event(WindowEvent::KeyReleased { text: key.into() });
+            }
+        };
+        if let Some(window) = self.window.upgrade() {
+            tell(window.window());
+        }
+        if let Some(window) = &*self.recorder.window.borrow() {
+            tell(window.window());
+        }
+    }
+
     fn hot_key_pressed(self: &Rc<App>) {
         // (The last minutes are not given up by mistake.)
         if self.recorder.now.borrow().as_ref().is_some_and(|now| now.keeps > 0) {
@@ -688,10 +756,19 @@ impl App {
     }
 }
 
+/// It was out of the way while it recorded (Linux).
+fn show_again(window: &RecorderWindow) {
+    if cfg!(target_os = "linux") && window.window().is_minimized() {
+        window.window().set_minimized(false);
+    }
+}
+
 fn name_of_way(way: &str) -> &str {
     match way {
         "capture" => "Windows.Graphics.Capture",
         "gdi" => "GDI",
+        "x11" => "X11",
+        "portal" => "PipeWire",
         other => other,
     }
 }
@@ -702,6 +779,7 @@ fn name_of_coder(coder: &str) -> &str {
         "amf-on-card" | "amf" => "H.264 (AMD)",
         "qsv" => "H.264 (Intel)",
         "media-foundation" => "H.264 (Media Foundation)",
+        "vaapi" => "H.264 (VAAPI)",
         "x264" => "H.264 (x264)",
         other => other,
     }

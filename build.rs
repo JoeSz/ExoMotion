@@ -16,7 +16,11 @@ fn main() {
         .with_default_translation_context(slint_build::DefaultTranslationContext::None);
     slint_build::compile_with_config("ui/main.slint", config).expect("the window does not compile");
     match system.as_str() {
-        "linux" => build_qt_part(),
+        "linux" => {
+            // In the AppImage its libraries lie there (tools/make-appimage.sh). RPATH, not RUNPATH: it counts for what libmpv needs, too.
+            println!("cargo:rustc-link-arg-bins=-Wl,--disable-new-dtags,-rpath,$ORIGIN/../lib/exomotion");
+            build_qt_part();
+        }
         "windows" => embed_icon(),
         _ => {}
     }

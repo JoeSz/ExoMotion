@@ -7,7 +7,7 @@ mod list;
 mod options;
 mod panels;
 mod plugins;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 mod recorder;
 mod remote;
 mod skins;
@@ -91,7 +91,7 @@ struct App {
     /// So many files were opened when the last message of the desktop was thought about.
     told_loads: Cell<usize>,
     subtitle_search: subtitle_search::SubtitleSearch,
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "linux"))]
     recorder: recorder::Recorder,
 }
 
@@ -124,9 +124,9 @@ impl App {
                 window.set_asking_address(true);
             }
             Act::SaveVideo => self.toggle_saving(&window),
-            #[cfg(windows)]
+            #[cfg(any(windows, target_os = "linux"))]
             Act::Recorder => self.show_recorder(),
-            #[cfg(not(windows))]
+            #[cfg(not(any(windows, target_os = "linux")))]
             Act::Recorder => {}
             Act::Plugins => self.show_settings_page(PLUGINS_PAGE),
             Act::StopPlugin => {
@@ -566,7 +566,7 @@ pub fn run(
         hdr: hdr::Hdr::default(),
         told_loads: Cell::new(0),
         subtitle_search: subtitle_search::SubtitleSearch::default(),
-        #[cfg(windows)]
+        #[cfg(any(windows, target_os = "linux"))]
         recorder: recorder::Recorder::default(),
     });
     {
@@ -794,7 +794,7 @@ pub fn run(
         on.watch_cast();
         on.watch_remote();
         on.watch_subtitle_search();
-        #[cfg(windows)]
+        #[cfg(any(windows, target_os = "linux"))]
         on.watch_recorder();
     });
     app.offer_plugins();
@@ -826,7 +826,7 @@ pub fn run(
     app.end_remote();
     drop(app.tray.take());
     app.end_subtitle_search();
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "linux"))]
     app.end_recorder();
     // First what matters: the rest is only tidying up.
     let mut settings = app.settings.borrow().clone();

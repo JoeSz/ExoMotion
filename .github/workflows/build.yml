@@ -1,0 +1,134 @@
+# Tests and builds the program for Linux and Windows. On every push the files are kept as artifacts for a try; a tag "v1.2.3" (the version in Cargo.toml)
+# makes a release with them.
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  # Debian 13: old enough to run on most systems of today (glibc 2.41), new enough for Qt 6.8 and mpv 0.40. The program for Windows is cross-compiled here, too.
+  build:
+    name: Linux, Windows
+    runs-on: ubuntu-latest
+    container: debian:13
+    env:
+      QMAKE: /usr/bin/qmake6
+      # Finding subtitles needs the key of the program for OpenSubtitles.com (repository → Settings → Secrets). Without it that plugin tells that it has none.
+      EXO_OPENSUBTITLES_KEY: ${{ secrets.OPENSUBTITLES_KEY }}
+    steps:
+      - name: Packages
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            build-essential ca-certificates clang curl file git libarchive-tools librsvg2-bin pkg-config python3 xauth xvfb zip \
+            desktop-file-utils fonts-noto-core \
+            qt6-base-dev qt6-base-private-dev qt6-svg-dev qt6-svg-plugins qt6-wayland kde-style-breeze \
+            libfontconfig-dev libgl-dev libgl1-mesa-dri libxkbcommon-dev \
+            ffmpeg libmpv2 \
+            gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64
+
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-gnu
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Version
+        id: version
+        shell: bash
+        run: |
+          version="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)"
+          if [[ "$GITHUB_REF" == refs/tags/* && "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, but Cargo.toml has version $version"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+
+      - name: Tests
+        run: bash packaging/ci-run.sh cargo test --workspace --no-fail-fast
+
+      # The programs are built even if a test fails, so that there is something to try. A release needs all of it.
+      - name: Programs
+        id: programs
+        if: ${{ !cancelled() && steps.version.outcome == 'success' }}
+        run: |
+          bash packaging/ci-run.sh cargo build --release --workspace
+          bash packaging/ci-run.sh cargo build --release --workspace --target x86_64-pc-windows-gnu
+          bash packaging/archives.sh out
+          target/release/exomotion --version
+
+      - name: AppImage
+        if: ${{ !cancelled() && steps.programs.outcome == 'success' }}
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          curl -fsSL -o /tmp/appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x /tmp/appimagetool
+          APPIMAGETOOL=/tmp/appimagetool bash packaging/ci-run.sh bash packaging/appimage.sh out
+          "out/exomotion-$VERSION-linux-x86_64.AppImage" --appimage-extract > /dev/null
+          desktop-file-validate squashfs-root/exomotion.desktop
+          squashfs-root/AppRun --version
+          squashfs-root/usr/bin/ffmpeg -version | head -n 1
+          # Its window opens with its own Qt and mpv, and plays a film. 124: still running when the time was up.
+          squashfs-root/usr/bin/ffmpeg -v error -f lavfi -i testsrc2=duration=20 -c:v libx264 film.mkv
+          code=0
+          EXOMOTION_MPV_LOG="$PWD/mpv.log" LIBGL_ALWAYS_SOFTWARE=1 timeout 20 xvfb-run -a squashfs-root/AppRun film.mkv || code=$?
+          grep -E "VO:|first video frame after restart" mpv.log | head -n 3
+          test "$code" -eq 124
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && steps.version.outcome == 'success' }}
+        with:
+          name: exomotion
+          path: out/
+          if-no-files-found: error
+
+  release:
+    if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: files
+          merge-multiple: true
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd files
+          sha256sum exomotion-* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --clobber ./*
+          else
+            VERSION="${GITHUB_REF_NAME#v}"
+            {
+              echo "| System | File |"
+              echo "|---|---|"
+              echo "| Windows 10 / 11 | \`exomotion-$VERSION-windows-x86_64.zip\` |"
+              echo "| Linux, everything in one file | \`exomotion-$VERSION-linux-x86_64.AppImage\` |"
+              echo "| Linux, small, with Qt 6 and mpv of the system | \`exomotion-$VERSION-linux-x86_64.tar.gz\` |"
+              echo
+              echo "Unpack it (or make the AppImage executable) and start it, nothing is installed. The plugins are in it."
+            } > ../notes.md
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "ExoMotion $GITHUB_REF_NAME" \
+              --notes-file ../notes.md --generate-notes ./*
+          fi

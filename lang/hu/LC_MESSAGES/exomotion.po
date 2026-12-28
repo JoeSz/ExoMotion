@@ -1544,3 +1544,9 @@ msgstr "A fekete sávok maradnak: a Dolby Visionnek szüksége van rájuk."
 
 msgid "Dolby Vision: left out, its extra data would be lost. Only x265 and AV1 keep it, and only of the kinds 8 and 10."
 msgstr "Dolby Vision: kimaradt, mert elvesznének a saját adatai. Csak az x265 és az AV1 tartja meg, és csak a 8-as és a 10-es fajtát."
+
+msgid "What you choose in the window of the desktop"
+msgstr "Amit a rendszer ablakában kiválasztasz"
+
+msgid "Recording needs ffmpeg: install the package of your system."
+msgstr "A felvételhez ffmpeg kell: telepítsd a rendszered csomagját."

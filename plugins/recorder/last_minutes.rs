@@ -4,7 +4,6 @@ use crate::plan::{enough, Coder, Way, Wishes, PIECE};
 use crate::recording::{pack, News, Recording};
 use crate::sound;
 use std::fs::{File, OpenOptions};
-use std::os::windows::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver};
 use std::time::{Duration, Instant};
@@ -28,7 +27,10 @@ fn pieces(folder: &Path) -> Pieces {
 pub fn clean() {
     for folder in std::fs::read_dir(std::env::temp_dir()).into_iter().flatten().flatten() {
         let ours = folder.file_name().to_string_lossy().starts_with(NAME);
+        #[cfg(windows)]
         let used = File::open(folder.path().join(IN_USE)).is_err_and(|err| err.raw_os_error() == Some(32));
+        #[cfg(not(windows))]
+        let used = File::open(folder.path().join(IN_USE)).is_ok_and(|file| file.try_lock().is_err());
         if ours && !used {
             let _ = std::fs::remove_dir_all(folder.path());
         }
@@ -75,10 +77,15 @@ impl Keeper {
         let _ = std::fs::remove_dir_all(&folder);
         std::fs::create_dir_all(&folder).map_err(said)?;
         let mut alone = OpenOptions::new();
-        alone.write(true).create(true).truncate(true).share_mode(0);
+        alone.write(true).create(true).truncate(true);
+        #[cfg(windows)]
+        std::os::windows::fs::OpenOptionsExt::share_mode(&mut alone, 0);
         let in_use = alone.open(folder.join(IN_USE)).map_err(said)?;
+        #[cfg(not(windows))]
+        in_use.lock().map_err(said)?;
         // (ffmpeg puts the number there. A real % in the name of the folder has to be written twice.)
-        wishes.target = format!("{}\\%06d.mkv", folder.to_string_lossy().replace('%', "%%")).into();
+        let pieces = Path::new(&folder.to_string_lossy().replace('%', "%%")).join("%06d.mkv");
+        wishes.target = pieces;
         wishes.pieces = true;
         let recording = match Recording::start(ffmpeg, how, wishes, sounds) {
             Ok(recording) => recording,
