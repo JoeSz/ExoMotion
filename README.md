@@ -120,6 +120,9 @@ Needs ffmpeg (Linux: the package of the system; Windows: a button loads it). The
   **Exactly to the picture** packs only the pictures around the cut again (H.264 and HEVC; others are packed again as a whole).
 - **File → Convert videos** (Ctrl+K): files or whole folders into MKV, MP4 or WebM with x265, x264, AV1 or the graphics card, or only the sound (MP3, M4A, FLAC).
   CRF, speed, 10 bits, size, black bars; HDR stays HDR or becomes usual colours; a trial of 10 seconds shows how it will look and how large it will be.
+- **HDR10+ and Dolby Vision**: x265 keeps both (Dolby Vision of the kinds 8 and 10, as from phones and many files from the web), AV1 keeps Dolby Vision. After packing, HDR10+ is
+  compared with the old film, picture by picture. What cannot be kept is told: other kinds of Dolby Vision are left out, HDR10+ becomes HDR10 with AV1 and the graphics card.
+  With Dolby Vision the black bars stay.
 - New files are called `NAME_q24.done.mkv`. What is there already is left out, so a folder can be gone on with later.
 
 ## On the television, and from the phone

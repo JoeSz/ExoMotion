@@ -213,6 +213,10 @@ pub enum Note {
     PackedAgain,
     /// It could not be cut exactly: it begins at the key picture.
     NotExact,
+    /// How bright each scene is meant to be (HDR10+) is not in the new file; it is usual HDR10 now.
+    HdrPlusLost,
+    /// The black bars were not cut off, because Dolby Vision tells where they are.
+    BarsStay,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

@@ -220,6 +220,16 @@ pub fn span_words(
     (before, words(&format!("-ss {begin:.6} -t {:.6}", seconds + frame / 2.0)))
 }
 
+/// Which pictures `span_words` takes: from, until, in seconds as they stand in the file.
+pub fn span_times(path: &Path, file: &File, from: f64, seconds: f64, frame: f64) -> (f64, f64) {
+    let begin = from + file.start;
+    if without_list(path) {
+        (begin - frame / 2.0, begin + seconds)
+    } else {
+        (begin - frame / 4.0, begin + seconds - frame / 2.0)
+    }
+}
+
 /// Where ffmpeg is told to begin, so that the first picture is this key picture. Forms for broadcasting have no list of them: there it
 /// goes somewhere near the time and takes the next key picture, so it has to begin a little before.
 fn aim(path: &Path, key: f64) -> f64 {

@@ -125,13 +125,15 @@ export global Words {
         return note == 0 ? @tr("The new file is there already.")
             : note == 1 ? @tr("There is no such track in it.")
             : note == 2 ? @tr("HDR: left out.")
-            : note == 3 ? @tr("Dolby Vision: left out, its extra data would be lost.")
+            : note == 3 ? @tr("Dolby Vision: left out, its extra data would be lost. Only x265 and AV1 keep it, and only of the kinds 8 and 10.")
             : note == 4 ? @tr("Stopped.")
             : note == 5 ? @tr("Without the subtitles that are pictures: they do not fit into this form.")
             : note == 6 ? @tr("HDR became usual colours.")
             : note == 7 ? @tr("Take care: data for HDR are missing in the new file.")
             : note == 8 ? @tr("It could not be joined exactly, so the whole part was packed again.")
-            : @tr("This video cannot be cut exactly; it begins a little earlier.");
+            : note == 9 ? @tr("This video cannot be cut exactly; it begins a little earlier.")
+            : note == 10 ? @tr("HDR10+ became HDR10: only x265 can keep it.")
+            : @tr("The black bars stay: Dolby Vision needs them.");
     }
     pure public function track-computer() -> string { return @tr("Computer"); }
     pure public function track-microphone() -> string { return @tr("Microphone"); }

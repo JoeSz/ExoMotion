@@ -1239,9 +1239,6 @@ msgstr "Nincs benne ilyen sáv."
 msgid "HDR: left out."
 msgstr "HDR: kimaradt."
 
-msgid "Dolby Vision: left out, its extra data would be lost."
-msgstr "Dolby Vision: kimaradt, mert elveszne a külön adata."
-
 msgid "Stopped."
 msgstr "Megszakítva."
 
@@ -1538,3 +1535,12 @@ msgstr "Normál színekkel"
 
 msgid "On other monitors, and in a window, the colours are always fitted to the monitor. Under Linux it needs Wayland."
 msgstr "Más monitoron és ablakban a színek mindig a monitorhoz igazodnak. Linuxon Wayland kell hozzá."
+
+msgid "HDR10+ became HDR10: only x265 can keep it."
+msgstr "A HDR10+ sima HDR10 lett: csak az x265 tudja megtartani."
+
+msgid "The black bars stay: Dolby Vision needs them."
+msgstr "A fekete sávok maradnak: a Dolby Visionnek szüksége van rájuk."
+
+msgid "Dolby Vision: left out, its extra data would be lost. Only x265 and AV1 keep it, and only of the kinds 8 and 10."
+msgstr "Dolby Vision: kimaradt, mert elvesznének a saját adatai. Csak az x265 és az AV1 tartja meg, és csak a 8-as és a 10-es fajtát."

@@ -4,6 +4,7 @@
 mod convert;
 mod cut;
 mod names;
+mod plus;
 mod probe;
 mod run;
 mod sound;
@@ -138,7 +139,12 @@ fn look(tools: &Tools, paths: &[String], below: bool, signals: &Signals) {
     });
     for path in all.take_while(|_| !signals.cancel.load(Ordering::Relaxed)) {
         if let Ok(file) = probe::look(&tools.ffprobe, &path) {
-            say(&Answer::Looked { path: path.to_string_lossy().into_owned(), about: file.about() });
+            let mut about = file.about();
+            if file.video().is_some_and(|video| plus::is_in(&tools.ffprobe, &path, video)) {
+                about.hdr =
+                    if about.hdr == "HDR10" { "HDR10+".into() } else { format!("{}, HDR10+", about.hdr) };
+            }
+            say(&Answer::Looked { path: path.to_string_lossy().into_owned(), about });
         }
     }
     say(&Answer::LookedAll);

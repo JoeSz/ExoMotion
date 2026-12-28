@@ -1,8 +1,9 @@
 //! Converts a file. The rules and the usual values are those of the owner's script convert_videos.sh.
-use crate::cut::{span_words, Tools};
+use crate::cut::{span_times, span_words, Tools};
 use crate::names::{ending, folder, list, stem, unfinished, Between};
+use crate::plus::{self, Film};
 use crate::probe::{light, look, File, Kind, Stream};
-use crate::run::{command, run, Broken, Now, Signals};
+use crate::run::{command, run_in, Broken, Now, Signals};
 use crate::sound;
 use crate::talk_cutter::{Form, Hdr, Job, Note, Span, Speed, Video, Wishes};
 use std::path::{Path, PathBuf};
@@ -156,6 +157,9 @@ struct Plan {
     notes: Vec<Note>,
     /// It has to be HDR.
     hdr: bool,
+    /// Its Dolby Vision is written again.
+    dolby: bool,
+    x265: bool,
 }
 
 /// Up to this size it stays as it is; larger ones are made smaller and keep their shape.
@@ -229,12 +233,22 @@ fn plan(
     let sdr = !copy
         && (video.is_hdr() || video.dolby_vision)
         && (wishes.hdr == Hdr::Sdr || (video.is_hdr() && coder == Video::X264));
+    let dolby = video.keeps_dolby() && !copy && !sdr && [Video::X265, Video::Av1].contains(&coder);
     match wishes.hdr {
         Hdr::Skip if video.is_hdr() || video.dolby_vision => return Err(Note::IsHdr),
         // Its own data would be lost; and without HDR10 below them (profile 5) the colours would be wrong.
-        _ if video.dolby_vision && !copy && !(sdr && video.is_hdr()) => return Err(Note::IsDolbyVision),
+        _ if video.dolby_vision && !copy && !dolby && !(sdr && video.is_hdr()) => {
+            return Err(Note::IsDolbyVision)
+        }
         _ => {}
     }
+    // It tells where the black bars are: without them that would be wrong.
+    let bars = bars.filter(|_| !dolby);
+    if dolby && wishes.bars {
+        plan.notes.push(Note::BarsStay);
+    }
+    plan.dolby = dolby;
+    plan.x265 = !copy && coder == Video::X265;
     plan.hdr = video.is_hdr() && !sdr;
     if sdr {
         plan.notes.push(Note::ToSdr);
@@ -282,6 +296,9 @@ fn plan(
                     "-c:v libsvtav1 -crf {} -preset {} -svtav1-params tune=0{detail}",
                     wishes.crf_av1, preset.1
                 )));
+                if dolby {
+                    plan.behind.extend(words("-dolbyvision 1"));
+                }
                 plan.mark += &format!("_av1q{}", wishes.crf_av1);
             }
             (Video::X264, _) => {
@@ -296,6 +313,11 @@ fn plan(
                 plan.behind
                     .extend(words(&format!("-c:v libx265 -crf {crf} -preset {} -tag:v hvc1", preset.0)));
                 plan.behind.extend(["-x265-params".into(), x265(wishes, transfer)]);
+                if dolby {
+                    // (It has to have a limit then. So high that it is hardly ever reached.)
+                    let most = if video.width > 1920 { 40 } else { 20 };
+                    plan.behind.extend(words(&format!("-dolbyvision 1 -maxrate {most}M -bufsize {most}M")));
+                }
                 plan.mark += &format!("_q{crf}");
             }
         }
@@ -347,6 +369,10 @@ fn plan(
     plan.behind.extend(words("-map_metadata 0 -map_chapters 0"));
     if form == Form::Mp4 {
         plan.behind.extend(words("-movflags +faststart"));
+        if dolby || (copy && video.dolby_vision) {
+            // Else MP4 would not tell that it is Dolby Vision.
+            plan.behind.extend(words("-strict unofficial"));
+        }
     }
     Ok(plan)
 }
@@ -366,10 +392,19 @@ pub enum Outcome {
     LeftOut(Note),
 }
 
+/// This ffmpeg can write Dolby Vision (since 7.1).
+fn writes_dolby(tools: &Tools, coder: &str) -> bool {
+    let told = command(&tools.ffmpeg).args(["-hide_banner", "-h", &format!("encoder={coder}")]).output();
+    told.is_ok_and(|told| String::from_utf8_lossy(&told.stdout).contains("dolbyvision"))
+}
+
 /// Such a file has all that makes it HDR.
-fn still_hdr(tools: &Tools, before: &File, path: &Path, new: &Path) -> bool {
+fn still_hdr(tools: &Tools, before: &File, path: &Path, new: &Path, dolby: bool) -> bool {
     let (Some(old), Ok(file)) = (before.video(), look(&tools.ffprobe, new)) else { return false };
     let Some(video) = file.video() else { return false };
+    if before.video().is_some_and(|old| old.keeps_dolby() && dolby) && !video.dolby_vision {
+        return false;
+    }
     let same = video.ten_bit() && video.transfer == old.transfer && video.primaries == old.primaries;
     let (had, has) = (light(&tools.ffprobe, path), light(&tools.ffprobe, new));
     same && had.iter().all(|one| has.contains(one))
@@ -389,7 +424,15 @@ pub struct How<'a> {
 
 pub fn convert(how: &How, job: &Job, report: &mut dyn FnMut(f64, Now)) -> Result<Outcome, Broken> {
     let (path, tools, wishes) = (Path::new(&job.path), how.tools, how.wishes);
-    let file = look(&tools.ffprobe, path)?;
+    let mut file = look(&tools.ffprobe, path)?;
+    for video in file.streams.iter_mut().filter(|one| one.keeps_dolby()) {
+        let coder =
+            if wishes.video == Video::Av1 || wishes.form == Form::Webm { "libsvtav1" } else { "libx265" };
+        if !writes_dolby(tools, coder) {
+            video.dolby_kind = None;
+        }
+    }
+    let file = file;
     if wishes.video == Video::Card && how.card.is_none() {
         return Err(Broken::Failed("no graphics card that packs HEVC with 10 bits".into()));
     }
@@ -419,33 +462,59 @@ pub fn convert(how: &How, job: &Job, report: &mut dyn FnMut(f64, Now)) -> Result
     }
     let mut between = Between::default();
     let new = between.add(unfinished(&target));
+    let mut notes = plan.notes.clone();
+    // HDR10+: x265 gets it from files, one for each part.
+    let mut film = None;
+    if let Some(video) = file.video().filter(|one| plan.hdr && plus::is_in(&tools.ffprobe, path, one)) {
+        if plan.x265 && video.codec == "hevc" {
+            film = Some((Film::read(tools, path, video, &place, how.signals)?, video));
+        } else if wishes.video != Video::Copy {
+            notes.push(Note::HdrPlusLost);
+        }
+    }
+    let mut wanted = Vec::new();
     let total =
         if parts.is_empty() { file.seconds } else { parts.iter().map(|part| part.to - part.from).sum() };
-    let all_words = |part: Option<&Span>, target: &Path| {
+    let frame = 1.0 / file.video().map_or(25.0, |video| video.fps);
+    let mut scenes =
+        |part: Option<&Span>, number: usize, between: &mut Between| -> Result<Option<String>, Broken> {
+            let Some((film, _)) = &film else { return Ok(None) };
+            let span = part.map(|part| span_times(path, &file, part.from, part.to - part.from, frame));
+            let Some(all) = film.part(span) else { return Ok(None) };
+            let name = format!(".exomotion-{}-{number}.json", std::process::id());
+            std::fs::write(between.add(place.join(&name)), plus::json(&all))
+                .map_err(|err| err.to_string())?;
+            wanted.extend(all);
+            Ok(Some(name))
+        };
+    let all_words = |part: Option<&Span>, target: &Path, scenes: Option<String>| {
         let mut all = plan.before.clone();
-        let frame = 1.0 / file.video().map_or(25.0, |video| video.fps);
         let (before, behind) = part
             .map(|part| span_words(path, &file, part.from, part.to - part.from, frame))
             .unwrap_or_default();
         all.extend(before);
         all.extend(["-i".into(), job.path.clone()]);
         all.extend(behind);
-        all.extend(plan.behind.iter().cloned());
+        for word in &plan.behind {
+            let own = scenes.as_ref().filter(|_| all.last().is_some_and(|last| last == "-x265-params"));
+            all.push(own.map_or(word.clone(), |scenes| format!("{word}:dhdr10-info={scenes}")));
+        }
         all.push(target.to_string_lossy().into_owned());
         all
     };
     let mut step = |words: &[String], done: f64| {
         let mut tell = |now: Now| report(((done + now.seconds) / total.max(0.1)).min(1.0), now);
-        run(&tools.ffmpeg, words, how.signals, &mut tell, how.held)
+        run_in(Some(&place), &tools.ffmpeg, words, how.signals, &mut tell, how.held)
     };
     match parts.as_slice() {
-        [] => step(&all_words(None, &new), 0.0)?,
-        [one] => step(&all_words(Some(one), &new), 0.0)?,
+        [] => step(&all_words(None, &new, scenes(None, 0, &mut between)?), 0.0)?,
+        [one] => step(&all_words(Some(one), &new, scenes(Some(one), 0, &mut between)?), 0.0)?,
         several => {
             let (mut done, mut pieces) = (0.0, Vec::new());
             for (number, part) in several.iter().enumerate() {
                 let piece = place.join(format!(".exomotion-{}-{number}.{}", std::process::id(), plan.ending));
-                step(&all_words(Some(part), &between.add(piece.clone())), done)?;
+                let scenes = scenes(Some(part), number, &mut between)?;
+                step(&all_words(Some(part), &between.add(piece.clone()), scenes), done)?;
                 done += part.to - part.from;
                 pieces.push((piece, None));
             }
@@ -463,8 +532,14 @@ pub fn convert(how: &How, job: &Job, report: &mut dyn FnMut(f64, Now)) -> Result
     if (there.seconds - total).abs() > 2.0 {
         return Err(Broken::Failed(format!("{:.1} s instead of {total:.1} s", there.seconds)));
     }
-    let mut notes = plan.notes.clone();
-    if plan.hdr && !still_hdr(tools, &file, path, &new) {
+    // Picture by picture the same?
+    if let Some((_, video)) = film {
+        let there = Film::read(tools, &new, there.video().unwrap_or(video), &place, how.signals)?.part(None);
+        if there.as_ref() != Some(&wanted) {
+            notes.push(Note::HdrPlusLost);
+        }
+    }
+    if plan.hdr && !still_hdr(tools, &file, path, &new, plan.dolby) {
         notes.push(Note::HdrLost);
     }
     std::fs::rename(&new, &target).map_err(|err| format!("{}: {err}", target.display()))?;

@@ -125,7 +125,23 @@ pub fn run(
     report: &mut dyn FnMut(Now),
     held: &dyn Fn(bool),
 ) -> Result<(), Broken> {
-    let mut child = patient(ffmpeg)
+    run_in(None, ffmpeg, words, signals, report, held)
+}
+
+/// The same with a folder in which it runs. (In the words for x265 a path cannot stand: ":" ends a word there.)
+pub fn run_in(
+    folder: Option<&Path>,
+    ffmpeg: &Path,
+    words: &[String],
+    signals: &Signals,
+    report: &mut dyn FnMut(Now),
+    held: &dyn Fn(bool),
+) -> Result<(), Broken> {
+    let mut order = patient(ffmpeg);
+    if let Some(folder) = folder {
+        order.current_dir(folder);
+    }
+    let mut child = order
         .args(["-hide_banner", "-nostdin", "-nostats", "-loglevel", "error", "-progress", "pipe:1", "-y"])
         .args(words)
         .stdout(Stdio::piped())

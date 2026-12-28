@@ -35,6 +35,8 @@ pub struct Stream {
     /// The lines come in two halves.
     pub interlaced: bool,
     pub dolby_vision: bool,
+    /// Its kind and what lies below it (1: HDR10, 4: HLG): "8.1".
+    pub dolby_kind: Option<(u8, u8)>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -88,10 +90,15 @@ fn stream(told: &Value, seconds: f64) -> Stream {
     if rate <= 0.0 && seconds > 0.0 {
         rate = tag("NUMBER_OF_BYTES").unwrap_or(0.0) * 8.0 / seconds;
     }
-    let side = told["side_data_list"].as_array().into_iter().flatten();
-    let dolby_vision = side
-        .filter_map(|data| data["side_data_type"].as_str())
-        .any(|name| name.contains("DOVI") || name.contains("Dolby Vision"));
+    let dolby = told["side_data_list"].as_array().into_iter().flatten().find(|data| {
+        data["side_data_type"]
+            .as_str()
+            .is_some_and(|name| name.contains("DOVI") || name.contains("Dolby Vision"))
+    });
+    let dolby_kind = dolby.and_then(|data| {
+        let of = |name: &str| u8::try_from(data[name].as_u64()?).ok();
+        Some((of("dv_profile")?, of("dv_bl_signal_compatibility_id")?))
+    });
     let fps = [share(&text("avg_frame_rate")), share(&text("r_frame_rate"))];
     Stream {
         index: number(&told["index"]) as usize,
@@ -108,7 +115,8 @@ fn stream(told: &Value, seconds: f64) -> Stream {
         matrix: text("color_space"),
         fps: fps.into_iter().find(|fps| *fps > 0.0).unwrap_or(25.0),
         interlaced: ["tt", "bb", "tb", "bt"].contains(&text("field_order").as_str()),
-        dolby_vision,
+        dolby_vision: dolby.is_some(),
+        dolby_kind,
     }
 }
 
@@ -137,6 +145,13 @@ pub fn look(ffprobe: &Path, file: &Path) -> Result<File, String> {
 
 /// What the first picture tells about its brightness ("Mastering display metadata", "Content light level metadata").
 pub fn light(ffprobe: &Path, file: &Path) -> Vec<String> {
+    let mut all = beside(ffprobe, file);
+    all.retain(|name| name.contains("Mastering display") || name.contains("light level"));
+    all
+}
+
+/// The names of everything that lies beside the first picture.
+pub fn beside(ffprobe: &Path, file: &Path) -> Vec<String> {
     let done = command(ffprobe)
         .args([
             "-v",
@@ -153,22 +168,24 @@ pub fn light(ffprobe: &Path, file: &Path) -> Vec<String> {
         .arg(file)
         .output();
     let told = done.map(|done| String::from_utf8_lossy(&done.stdout).into_owned()).unwrap_or_default();
-    light_in(&told)
+    beside_in(&told)
 }
 
-fn light_in(told: &str) -> Vec<String> {
+fn beside_in(told: &str) -> Vec<String> {
     let told: Value = serde_json::from_str(told).unwrap_or_default();
     let side = told["frames"][0]["side_data_list"].as_array().cloned().unwrap_or_default();
     let names = side.iter().filter_map(|data| data["side_data_type"].as_str());
-    names
-        .filter(|name| name.contains("Mastering display") || name.contains("light level"))
-        .map(String::from)
-        .collect()
+    names.map(String::from).collect()
 }
 
 impl Stream {
     pub fn is_hdr(&self) -> bool {
         ["smpte2084", "arib-std-b67"].contains(&self.transfer.as_str())
+    }
+
+    /// x265 and AV1 can write its Dolby Vision again. (Kind 5 has nothing usual below it, kind 7 has a second picture.)
+    pub fn keeps_dolby(&self) -> bool {
+        matches!(self.dolby_kind, Some((8 | 10, 1 | 4)))
     }
 
     /// Dolby Atmos or DTS:X.
@@ -204,10 +221,13 @@ impl File {
     pub fn about(&self) -> About {
         let video = self.video().cloned().unwrap_or_default();
         let hdr = match video.transfer.as_str() {
-            _ if video.dolby_vision => "Dolby Vision",
-            "smpte2084" => "HDR10",
-            "arib-std-b67" => "HLG",
-            _ => "",
+            _ if video.dolby_vision => match video.dolby_kind {
+                Some((kind, base)) => format!("Dolby Vision {kind}.{base}"),
+                None => "Dolby Vision".into(),
+            },
+            "smpte2084" => "HDR10".into(),
+            "arib-std-b67" => "HLG".into(),
+            _ => String::new(),
         };
         About {
             seconds: self.seconds,
@@ -215,7 +235,7 @@ impl File {
             width: video.width,
             height: video.height,
             video: video.codec,
-            hdr: hdr.into(),
+            hdr,
             spatial: self.all(Kind::Audio).any(Stream::is_spatial),
         }
     }
@@ -246,6 +266,6 @@ mod tests {
         assert_eq!((file.about().hdr.as_str(), file.start), ("Dolby Vision", 0.021));
         assert!(read("no json").is_none());
         let frame = r#"{"frames":[{"side_data_list":[{"side_data_type":"Mastering display metadata"},{"side_data_type":"x"}]}]}"#;
-        assert_eq!(light_in(frame), ["Mastering display metadata"]);
+        assert_eq!(beside_in(frame), ["Mastering display metadata", "x"]);
     }
 }
