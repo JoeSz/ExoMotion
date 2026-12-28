@@ -32,7 +32,7 @@ jobs:
           apt-get install -y --no-install-recommends \
             build-essential ca-certificates clang curl file git libarchive-tools librsvg2-bin pkg-config python3 xauth xvfb zip \
             desktop-file-utils fonts-noto-core \
-            qt6-base-dev qt6-base-private-dev qt6-svg-dev qt6-svg-plugins qt6-wayland kde-style-breeze \
+            qt6-base-dev qt6-base-private-dev qt6-svg-dev qt6-svg-plugins qt6-wayland qt6-xdgdesktopportal-platformtheme kde-style-breeze \
             libfontconfig-dev libgl-dev libgl1-mesa-dri libwayland-dev libxkbcommon-dev \
             ffmpeg libmpv2 \
             gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64
@@ -79,16 +79,7 @@ jobs:
           curl -fsSL -o /tmp/appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
           chmod +x /tmp/appimagetool
           APPIMAGETOOL=/tmp/appimagetool bash packaging/ci-run.sh bash packaging/appimage.sh out
-          "out/exomotion-$VERSION-linux-x86_64.AppImage" --appimage-extract > /dev/null
-          desktop-file-validate squashfs-root/exomotion.desktop
-          squashfs-root/AppRun --version
-          squashfs-root/usr/bin/ffmpeg -version | head -n 1
-          # Its window opens with its own Qt and mpv, and plays a film. 124: still running when the time was up.
-          squashfs-root/usr/bin/ffmpeg -v error -f lavfi -i testsrc2=duration=20 -c:v libx264 film.mkv
-          code=0
-          EXOMOTION_MPV_LOG="$PWD/mpv.log" LIBGL_ALWAYS_SOFTWARE=1 timeout 20 xvfb-run -a squashfs-root/AppRun film.mkv || code=$?
-          grep -E "VO:|first video frame after restart" mpv.log | head -n 3
-          test "$code" -eq 124
+          bash packaging/ci-run.sh bash packaging/appimage-check.sh "out/exomotion-$VERSION-linux-x86_64.AppImage"
 
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() && steps.version.outcome == 'success' }}

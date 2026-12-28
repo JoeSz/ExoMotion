@@ -67,8 +67,8 @@ system="$(sed -n 's/^PRETTY_NAME="\(.*\)"$/\1/p' /etc/os-release)"
   echo "Their sources: https://packages.debian.org/source/trixie/ (Debian), https://archlinux.org/packages (Arch Linux)"; echo; ls "$LIB" | grep '\.so'; } > "$LICENSES/LIBRARIES.txt"
 if [ "$MPV" != /usr ]; then
   cp -r "$MPV/share/licenses" "$LICENSES/packages"
-elif command -v dpkg > /dev/null; then # The licenses of just these packages.
-  for file in "${files[@]}" "$LIB"/*.so*; do { ldconfig -p | awk -v name="$(basename "$file")" '$1 == name { print $NF; exit }'; echo "$file"; } | xargs -r -n1 readlink -f | xargs -r dpkg -S 2> /dev/null | cut -d: -f1; done |
+elif command -v dpkg > /dev/null; then # The licenses of just these packages. (dpkg says no to files that are not from a package: ours.)
+  for file in "${files[@]}" "$LIB"/*.so*; do { ldconfig -p | awk -v name="$(basename "$file")" '$1 == name { print $NF; exit }'; echo "$file"; } | xargs -r -n1 readlink -f | xargs -r dpkg -S 2> /dev/null | cut -d: -f1 || true; done |
     sort -u | while read -r package; do [ ! -f "/usr/share/doc/$package/copyright" ] || install -D -m 644 "/usr/share/doc/$package/copyright" "$LICENSES/packages/$package.txt"; done
 fi
 cat > "$APP/exomotion.desktop" <<DESKTOP
@@ -87,5 +87,6 @@ name="exomotion-$VERSION-linux-x86_64.AppImage"
 # (It unpacks itself: works without FUSE, too.)
 ARCH=x86_64 VERSION="$VERSION" "$APPIMAGETOOL" --appimage-extract-and-run --no-appstream ${RUNTIME:+--runtime-file "$RUNTIME"} "$APP" "$W/$name" > "$W/told.txt" 2>&1 || { cat "$W/told.txt" >&2; exit 1; }
 chmod 755 "$W/$name"; mv -f "$W/$name" "$OUTPUT/$name"
-needs="$(find "$APP" -type f \( -name '*.so*' -o -path '*/bin/*' \) -print0 | xargs -0 objdump -T 2> /dev/null | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -n 1)"
+# (objdump says no to what is not a program, such as our two start scripts.)
+needs="$(find "$APP" -type f \( -name '*.so*' -o -path '*/bin/*' \) -print0 | { xargs -0 objdump -T 2> /dev/null || true; } | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -n 1)"
 echo "$name: $(du -m "$OUTPUT/$name" | cut -f1) MB, unpacked $(du -sm "$APP" | cut -f1) MB, needs glibc ${needs#GLIBC_} or newer"

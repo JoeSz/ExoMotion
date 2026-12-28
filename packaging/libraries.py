@@ -3,8 +3,9 @@ find each other there. The search path for the originals is LD_LIBRARY_PATH."""
 import pathlib, re, shutil, struct, subprocess, sys
 
 # Left to the system: every desktop has them, and they have to fit its kernel, graphics driver or font settings
-# (after the list of the AppImage project, github.com/AppImage/pkg2appimage/blob/master/excludelist).
-SYSTEM = re.compile(r"^(ld-linux.*|libc|libm|libmvec|libdl|librt|libpthread|libresolv|libutil|libGL|libEGL|libGLX|libGLdispatch|libOpenGL|libdrm|libgbm|libvulkan"
+# (after the list of the AppImage project, github.com/AppImage/pkg2appimage/blob/master/excludelist). Not libvulkan: mpv and ffmpeg do not start without it, and
+# not everybody has it; it finds the drivers of the system from here, too.
+SYSTEM = re.compile(r"^(ld-linux.*|libc|libm|libmvec|libdl|librt|libpthread|libresolv|libutil|libGL|libEGL|libGLX|libGLdispatch|libOpenGL|libdrm|libgbm"
                     r"|libX11|libX11-xcb|libxcb|libwayland-client|libfontconfig|libfreetype|libharfbuzz|libexpat|libz)\.so")
 
 
