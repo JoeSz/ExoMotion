@@ -1694,3 +1694,27 @@ msgstr "Menüleiste anzeigen"
 
 msgid "Show the icon bar"
 msgstr "Symbolleiste anzeigen"
+
+msgid "Go on at {}"
+msgstr "Bei {} fortsetzen"
+
+msgid "Show the time"
+msgstr "Zeit anzeigen"
+
+msgid "Remove combs (deinterlacing)"
+msgstr "Streifen entfernen (Deinterlacing)"
+
+msgid "Where the video says so"
+msgstr "Wo das Video es angibt"
+
+msgid "Always (old television, camcorders)"
+msgstr "Immer (alte Fernsehaufnahmen, Camcorder)"
+
+msgid "Deinterlacing: automatic"
+msgstr "Deinterlacing: automatisch"
+
+msgid "Deinterlacing: always"
+msgstr "Deinterlacing: immer"
+
+msgid "Deinterlacing: off"
+msgstr "Deinterlacing: aus"

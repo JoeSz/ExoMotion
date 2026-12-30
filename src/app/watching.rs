@@ -37,6 +37,8 @@ pub struct Watching {
     ready: bool,
     /// Since then the question is on the screen. Until it is answered, nothing new is remembered.
     asking: Option<Instant>,
+    /// Where it was left the last time, while it is played from somewhere before that. It is only forgotten when it has got there.
+    before: Option<f64>,
     saved: Option<Instant>,
     pub look: Look,
     pub sound: Sound,
@@ -123,16 +125,20 @@ impl App {
             self.use_memo(window, state);
             watching = self.watching.borrow_mut();
         }
-        // Played on in another way, such as with the media key: then that is the answer.
+        // Played on in another way, such as with the media key or the phone: from the beginning, and the way back is offered.
         if watching.asking.is_some_and(|since| since.elapsed() > Duration::from_secs(1)) && !state.paused {
             watching.asking = None;
+            watching.before = Some(watching.memo.position);
             window.set_question("".into());
+            window.invoke_offer_place();
         }
         if watching.ready && watching.asking.is_none() {
             let short_music = state.is_music() && state.duration < LONG_MUSIC;
             let wanted = self.settings.borrow().go_on != GoOn::Never && !short_music;
             let position = if state.ended { state.duration } else { state.position };
-            watching.memo.position = if wanted { place_to_go_on(position, state.duration) } else { 0.0 };
+            watching.before = watching.before.filter(|before| wanted && position < *before);
+            let place = watching.before.unwrap_or_else(|| place_to_go_on(position, state.duration));
+            watching.memo.position = if wanted { place } else { 0.0 };
             watching.memo.duration = state.duration;
             watching.memo.seen |= is_seen(position, state.duration);
             let of = |kind| {
@@ -160,6 +166,8 @@ impl App {
         } else {
             drop(watching);
         }
+        let before = self.watching.borrow().before;
+        window.set_old_place(before.map(|before| clock(before).into()).unwrap_or_default());
         self.look_at_bars(window, state);
         self.show_look();
     }
@@ -201,12 +209,19 @@ impl App {
             self.watching.borrow_mut().sound = sound;
             self.show_sound(window);
         }
-        if memo.position <= 0.0 || by_itself {
+        if memo.position <= 0.0 {
             return;
         }
         match self.settings.borrow().go_on {
             GoOn::Never => {}
-            GoOn::ByItself => self.player.go_to(memo.position),
+            _ if by_itself => {
+                self.watching.borrow_mut().before = Some(memo.position);
+                window.invoke_offer_place();
+            }
+            GoOn::ByItself => {
+                self.watching.borrow_mut().before = Some(memo.position);
+                self.player.go_to(memo.position);
+            }
             GoOn::Ask => {
                 self.player.pause();
                 self.watching.borrow_mut().asking = Some(Instant::now());
@@ -222,13 +237,39 @@ impl App {
             return;
         }
         let position = watching.memo.position;
+        // (Also when it goes on there: until it has got there.)
+        watching.before = Some(position);
         drop(watching);
         if let Some(window) = self.window.upgrade() {
             window.set_question("".into());
             window.invoke_focus_keys();
+            if !go_on {
+                window.invoke_offer_place();
+            }
         }
         self.player.go_to(if go_on { position } else { 0.0 });
         self.player.play();
+    }
+
+    /// Whether the question waits for its answer.
+    pub fn is_asking(&self) -> bool {
+        self.watching.borrow().asking.is_some()
+    }
+
+    /// Now it shall go on where it was left the last time.
+    pub fn go_to_old_place(&self) {
+        let before = self.watching.borrow().before;
+        if let Some(before) = before {
+            self.go_to(before);
+            self.resume();
+        }
+    }
+
+    /// Against combs: by itself, always, never.
+    pub fn next_combs(&self, window: &MainWindow) {
+        self.change_look(|look| look.set_combs((look.combs() + 1) % 3));
+        let how = self.watching.borrow().look.combs() as i32;
+        window.invoke_show_note(window.global::<Words>().invoke_combs(how));
     }
 
     /// The user has chosen a track: it is remembered for this video.
@@ -276,6 +317,7 @@ impl App {
             (false, None) => return,
         }
         watching.memo = Memo::default();
+        watching.before = None;
         watching.bookmarks.clear();
         (watching.chose_audio, watching.chose_subtitle, watching.chose_second) = (false, false, false);
         // (From now on it is remembered anew, but not at once.)
@@ -362,6 +404,7 @@ impl App {
         self.change_look(|look| match what {
             "fit" => look.fit = FITS.get(number).copied().unwrap_or(Fit::Whole),
             "eyes" => look.eyes = EYES.get(number).copied().unwrap_or(Eyes::Off),
+            "combs" => look.set_combs(number),
             _ => {}
         });
     }
@@ -510,5 +553,6 @@ fn values(look: &Look) -> LookValues {
         noise: look.noise,
         smooth_bands: look.smooth_bands,
         deinterlace: look.deinterlace,
+        combs: look.combs() as i32,
     }
 }

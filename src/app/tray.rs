@@ -35,7 +35,8 @@ impl App {
             let app = self.clone();
             move || app.act(what)
         };
-        tray.on_toggle(act(Act::Toggle));
+        let app = self.clone();
+        tray.on_toggle(move || app.toggle());
         tray.on_next(act(Act::NextFile));
         tray.on_previous(act(Act::PreviousFile));
         tray.on_quit(act(Act::Quit));

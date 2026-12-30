@@ -1,5 +1,7 @@
 # Writing a plugin
 
+Languages: English · [Magyar](plugins.hu.md) · [Deutsch](plugins.de.md)
+
 A plugin adds entries to **File → Plugins**. It is a folder with a file `plugin.toml` and a program or a library, as in ExoImageViewer.
 ExoMotion looks for such folders in `plugins` beside its settings file (**Settings → Plugins → Open folder**)
 and in `plugins` beside the program. Every plugin is off until the user switches it on; only those of this project are on from the start.

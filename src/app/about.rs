@@ -38,7 +38,8 @@ thread_local! {
 impl App {
     pub fn show_guide(&self) {
         let Some(window) = self.window.upgrade() else { return };
-        let language = if options::language(&window) == "hu" { "hu" } else { "en" };
+        let language = options::language(&window);
+        let language = if ["hu", "de"].contains(&language.as_str()) { language.as_str() } else { "en" };
         open_address(&format!("{PROJECT}/blob/main/docs/guide/{language}.md"));
     }
 

@@ -1,23 +1,52 @@
 # ExoMotion: használati útmutató
 
-Nyelvek: [English](en.md) · Magyar
+Nyelvek: [English](en.md) · Magyar · [Deutsch](de.md)
 
 ![A főablak a listával](../pictures/main-hu.webp)
 
+Mit szeretnél csinálni?
+
+| | |
+|---|---|
+| Kezdés | [Első lépések](#első-lépések) · [Az ablak](#az-ablak) · [Billentyűk és egér](#billentyűk-és-egér) · [A lista](#a-lista) · [Hol hagytam abba?](#hol-hagytam-abba) |
+| Nézni és hallgatni | [Videóoldalak és élő adások](#videóoldalak-és-élő-adások) · [Kép](#kép) · [Hang](#hang) · [Felirat](#felirat) |
+| Készíteni valamit | [Képernyőfelvétel](#képernyőfelvétel) · [Vágás](#vágás) · [Átalakítás](#átalakítás) |
+| Más eszközök | [Lejátszás a tévén](#lejátszás-a-tévén) · [Vezérlés telefonról](#vezérlés-telefonról) |
+| Magadra szabni | [Saját gombsor és kinézet](#saját-gombsor-és-kinézet) · [A beállítások, oldalanként](#a-beállítások-oldalanként) · [Parancssor](#parancssor) |
+| Segítség | [Kérdések és válaszok](#kérdések-és-válaszok) |
+
 ## Első lépések
 
-Videót vagy zenét megnyithatsz dupla kattintással a fájlkezelőben, az ablakba húzva, a **Ctrl+O** billentyűkkel, vagy így indítva: `exomotion film.mkv`. A mappa többi fájlja magától bekerül a listába; ezt a
-**Fájl** menüben kapcsolhatod ki. A videó a végén megáll, a zene megy tovább.
+Videót vagy zenét megnyithatsz dupla kattintással a fájlkezelőben, az ablakba húzva, a **Ctrl+O** billentyűkkel, vagy így indítva: `exomotion film.mkv`. A **Fájl → Mappa megnyitása** (Ctrl+F) mindent megnyit, ami a mappában van,
+a **Fájl → Legutóbbiak** alatt pedig azt találod, amit korábban nyitottál meg.
 
-Két mód van: menüvel és sávokkal, vagy csak a videó (**Ctrl+H**). Ott és teljes képernyőn (**F**, vagy dupla kattintás) a gombok az egér mozdulatára jönnek elő.
+A mappa többi fájlja magától bekerül a listába; ezt a **Beállítások → Lejátszás** oldalon kapcsolhatod ki. A videó az utolsó képénél megáll, a zene a következő számmal megy tovább.
 
-A **Beállítások → Rendszer** oldalon az ExoMotion bekerül a rendszer menüjébe és a „Megnyitás ezzel” listába. Semmit nem telepít, és ugyanott ki is veheted.
+Két mód van: menüvel és sávokkal, vagy csak a videó (**Ctrl+H**). Ott és teljes képernyőn (**F** vagy dupla kattintás) a gombok az egér mozdulatára jönnek elő.
+
+A **Beállítások → Rendszer** oldalon az ExoMotion bekerül az asztal menüjébe és a „Megnyitás ezzel” listába. Semmi nem települ, és ugyanott ki is veheted.
+
+Azt játssza le, amit az [mpv](https://mpv.io) tud: MKV, MP4, WebM, AVI, MOV, TS, WMV és még sok más, zenénél pedig MP3, FLAC, Ogg, Opus, M4A, WAV és mások.
+
+## Az ablak
+
+Fentről lefelé: a menü, az ikonsor, a kép, és az idősáv a lejátszás gombjaival.
+
+- **Az idősáv**: kattints rá, vagy húzd. Ha fölötte van az egér, egy kis kép mutatja, melyik jelenet van ott.
+- **A lista** (Ctrl+L) a jobb oldalon nyílik meg.
+- **A jobb egérgomb** a képen egy rövid menüt nyit meg; a menüsort is ez hozza vissza.
+- A **Nézet → Fájladatok** (Ctrl+I) a méretet, a kodekeket, a bitrátát és a kihagyott képek számát mutatja.
+- A **T** egy pillanatra kiírja az időt, és azt, mennyi van hátra.
+
+![A fájladatok panelje](../pictures/information-hu.webp)
+
+A menüsort (**F10**) és az ikonsort a **Nézet** menüben kapcsolhatod be és ki. Hogyan választhatod ki a gombokat: [Saját gombsor és kinézet](#saját-gombsor-és-kinézet).
 
 ## Billentyűk és egér
 
-Mindegyik átállítható itt: **Beállítások → Billentyűk**.
+Ugyanazok, mint a VLC-ben, ahol mindkét program tudja ugyanazt. Mindegyik átállítható itt: **Beállítások → Billentyűk**.
 
-| Billentyű | Mit csinál |
+| Billentyű | |
 |---|---|
 | **Szóköz** | lejátszás, szünet |
 | **← →** | 10 másodperc; **Shift**: 3 másodperc, **Ctrl**: 1 perc, **Ctrl+Alt**: 5 perc |
@@ -27,130 +56,306 @@ Mindegyik átállítható itt: **Beállítások → Billentyűk**.
 | **R**, **L**, **Ctrl+L** | véletlen sorrend, ismétlés, a lista |
 | **[ ] =** | lassabban, gyorsabban, normál sebesség |
 | **E**, **Shift+E** | egy képkocka előre, vissza |
-| **A**, **D** | egy rész ismétlése (eleje, vége, ki); könyvjelző |
+| **Shift+N**, **Shift+P** | következő, előző fejezet |
+| **X**, **Ctrl+B** | egy rész ismétlése (eleje, vége, ki); könyvjelző |
 | **B**, **J**, **K** | következő hangsáv; a hang korábban, később |
-| **V**, **Shift+V**, **G**, **H** | következő felirat; elrejtés vagy megjelenítés; a felirat korábban, később |
-| **Shift+H**, **Shift+J** | felirat időzítése hallás után |
-| **Z**, **C** | a kép mérete: a következő; a fekete sávok levágása |
-| **Ctrl** + görgő | nagyítás; húzással a kép mozog |
+| **V**, **Shift+V**, **G**, **H** | következő felirat; elrejtés vagy mutatás; a felirat korábban, később |
+| **Shift+H**, **Shift+J** | a felirat igazítása hallás után |
+| **A**, **C**, **D** | a kép mérete: a következő; a fekete sávok levágása; a csíkozás eltüntetése: automatikus, mindig, ki |
+| **Ctrl** + görgő | nagyítás; húzással a kép mozog; **Ctrl+0**: nagyítás nélkül |
+| **Alt+R**, **Ctrl+Shift+R** | forgatás jobbra, balra |
 | **Ctrl+E**, **Ctrl+Shift+E**, **Ctrl+Alt+E** | kép; hang; a felirat kinézete |
-| **F**, **F11**, **Ctrl+H** | teljes képernyő; csak a videó |
-| **Shift+S** | a látott kép mentése |
-| **Ctrl+T**, **Ctrl+I** | ugrás időpontra, fájladatok |
-| **Ctrl+N**, **Ctrl+V** | cím megnyitása; a vágólapon lévő cím |
+| **Shift+L** | a halk és hangos részek kiegyenlítése |
+| **F**, **F11**, **Ctrl+H**, **Esc** | teljes képernyő; csak a videó; vissza |
+| **Shift+S**, **Shift+O** | a látott kép mentése; mentés és megnyitás az ExoImageViewerben |
+| **T**, **Ctrl+T**, **Ctrl+I** | az idő kiírása, ugrás időpontra, fájladatok |
+| **Ctrl+O**, **Ctrl+F** | fájlok, mappa megnyitása |
+| **Ctrl+N**, **Ctrl+V**, **Shift+R** | cím megnyitása; a vágólapon lévő cím; a webes videó vagy adás mentése |
+| **Ctrl+Y** | a lista mentése |
 | **Ctrl+X**, **I**, **O** | vágás: a sáv, itt kezdődik egy rész, itt a vége |
-| **Ctrl+K**, **Ctrl+D**, **Ctrl+Alt+R** | átalakítás, lejátszás másik eszközön, képernyőfelvétel |
-| **Ctrl+P**, **Ctrl+B**, **Ctrl+Q** | beállítások; „jön a főnök” (megáll és elrejti); kilépés |
+| **Ctrl+R**, **Ctrl+D**, **Ctrl+Alt+R** | átalakítás, lejátszás másik eszközön, képernyőfelvétel |
+| **Ctrl+P**, **Ctrl+Shift+B**, **Ctrl+Q** | beállítások; főnökgomb (megállít és elrejt); kilépés |
+| **F1**, **Shift+F1**, **F10** | ez az útmutató, névjegy, a menüsor |
 
-## Saját gombsor és kinézet
+A billentyűzetek és fejhallgatók médiagombjai is működnek, akkor is, ha egy másik program van elöl.
 
-![A beállítások „Gombok” oldala](../pictures/buttons-hu.webp)
+## A lista
 
-- **A sávok**: a menü, alatta az ikonsor, a kép alatt pedig a lejátszás gombjai. A **Nézet → Menüsor** és az **Ikonsor** elrejti vagy megmutatja őket; a menüt az **F10**, a **Ctrl+M** vagy a képen a jobb egérgomb hozza vissza.
-- **Beállítások → Gombok**: itt kapcsolod ki és be az ikonsor és a lejátszás gombjait, és a sorokat húzással rendezheted. Ez minden elrendezésre és skinre érvényes. Ami egy keskeny ablakba nem fér be, az ott kimarad.
-- **Beállítások → Megjelenés → Elrendezés**: hogyan áll az idősáv és a gombok. Az alapon kívül hét van: vonal, kapszulák, középpont, sziget, oldalsáv, egyszerű és lebegő (mint a GNOME Showtime). Bármelyik skin mehet
-  bármelyik elrendezéssel.
-- **Beállítások → Megjelenés**: világos, sötét, vagy ahogy a rendszer; 17 skin más színekkel és ikonokkal (skin nélkül az ikonok a Papirus ikonjai). A skinek mappájába továbbiakat is tehetsz ([így készül egy](../skins.md), angolul).
-- **Beállítások → Rendszer**: az óra melletti ikon, és értesítés, ha új szám indul vagy elkészült valami.
+A **Ctrl+L** nyitja meg. Dupla kattintás elindít egy fájlt, húzással máshová teheted, a fölötte lévő mezővel kereshetsz benne. Amit a listára húzol, az hozzáadódik; amit a képre húzol, az lecseréli a listát.
+
+- A **Véletlen sorrend** (R) és az **Ismétlés** (L: az egész lista, ez a fájl, ki) a **Lejátszás** menüben és a lista alatt van.
+- A **Fájl → A lista mentése** (Ctrl+Y) egy `.m3u8` fájlt ír, amelyet más lejátszók is olvasnak. Az ilyen listát ugyanúgy nyithatod meg, mint bármelyik fájlt.
+- Zenénél az ablak a borítót mutatja, ha van, a címmel és az előadóval.
 
 ## Hol hagytam abba?
 
-A félbehagyott videónál megkérdezi, onnan folytassa-e (**Beállítások → Lejátszás**). A videót a tartalmáról ismeri fel, tehát más néven és más mappában is. A hangsávot, a feliratot, a képbeállításokat és a
-könyvjelzőket is megjegyzi. Mindez a saját gépeden marad. Ha nem szeretnéd: **Fájl → Most ne jegyezzen meg semmit**, illetve **Ennek a videónak az elfelejtése**.
+![A kérdés, hogy folytassa-e](../pictures/question-hu.webp)
+
+A félbehagyott videónál megkérdezi, onnan folytassa-e. A videót a tartalmáról ismeri fel, tehát más néven és más mappában is. A hangsávot, a feliratot, a képbeállításokat és a könyvjelzőket
+is megjegyzi. Mindez a saját gépeden marad.
+
+- A kérdésre csak az **Enter**, az **Esc** és a két gomb válaszol, a szóköz nem.
+- Ha elölről indult, a képen egy gomb, a menüben pedig a **Lejátszás → Folytatás innen: …** visszavisz a régi helyre. Ezt addig nem felejti el, amíg túl nem jutottál rajta.
+- A **Beállítások → Lejátszás** oldalon azt is kérheted, hogy kérdés nélkül folytassa, vagy hogy mindig elölről kezdje.
+- Nem kérdez, ha a videó három percnél rövidebb, ha az első percben hagytad abba, vagy ha már majdnem vége volt.
+- **Könyvjelzőt** (Ctrl+B) bárhová tehetsz, a listájuk itt van: **Lejátszás → Könyvjelzők**.
+- Ha nem szeretnéd, arra való a **Fájl → Most ne jegyezzen meg semmit** és az **Ennek a videónak az elfelejtése**; a **Beállítások → Lejátszás → Minden videó elfelejtése** mindent elfelejt.
 
 ## Videóoldalak és élő adások
 
-**Fájl → Cím megnyitása** (Ctrl+N), **Ctrl+V**, vagy húzz egy linket az ablakra. A videóoldalakhoz a yt-dlp program kell, a YouTube-hoz a Deno is. Ha hiányoznak, az ExoMotion egyszer megkérdez, letölti őket a saját
-projektjük oldaláról, ellenőrzi, és megnyitja a videót. A **Beállítások → Állapot** oldalon látod, mi van meg, és ott frissíthetsz is: az oldalak gyakran változnak, a régi verzió egy idő után nem működik.
+![A cím mezője](../pictures/address-hu.webp)
 
-- **Videó** menü: a minőség, és a videó mentése a videóid közé, az „ExoMotion” mappába.
-- **Az adás mentése mostantól**: az élő adást úgy írja ki, ahogy érkezik, teljes méretben, akkor is, ha közben megállítod.
+**Fájl → Cím megnyitása** (Ctrl+N), **Ctrl+V**, vagy húzz egy linket az ablakra. A cím lehet egy videó, egy élő adás, webrádió vagy egy videóoldal egyik lapja.
+
+A videóoldalakhoz a yt-dlp program kell, a YouTube-hoz a Deno is. Ha hiányoznak, az ExoMotion egyszer megkérdez, letölti őket a saját projektjük oldaláról, ellenőrzi, és megnyitja a videót.
+A **Beállítások → Állapot** oldalon látod, mi van meg, és ott frissíthetsz is: az oldalak gyakran változnak, ezért a régi verziók egy idő után nem működnek.
+
+- **Videó → Minőség a weboldalakon**: mekkora lehet legfeljebb a kép, vagy csak a hang.
+- A **Videó → Ennek a webes videónak a mentése** a videóid közé, az „ExoMotion” mappába teszi.
+- **Az adás mentése mostantól**: az élő adást úgy írja ki, ahogy érkezik, teljes méretben, akkor is, ha közben megállítod. Ugyanez a menüpont fejezi be.
 - A másolásvédett oldalakat (Netflix és társai) nem támogatja.
 
 ## Kép
 
-**Videó → Fényerő és színek** (Ctrl+E). Csak erre a videóra érvényes, hacsak nem teszed alapértelmezetté.
+![A kép panelje](../pictures/picture-hu.webp)
 
-- A **Zajszűrés** régi vagy sötét felvételeknél segít.
-- A **HDR** filmek normál monitoron maguktól természetes színűek. Teljes képernyőn, olyan monitoron, ahol be van kapcsolva a HDR, valódi HDR-ben mennek ki (Windowson, és Linuxon Wayland alatt).
-  Ez új: a **Beállítások → Videó → Normál színekkel** kikapcsolja.
-- Ha a kép lefagy vagy széteső, válaszd a processzort itt: **Beállítások → Videó → Mi csomagolja ki a videót**.
+A **Videó → Fényerő és színek** (Ctrl+E) nyitja meg a panelt. Csak erre a videóra érvényes, hacsak meg nem nyomod a **Legyen ez az alap** gombot; az **Alapra állít** mindent visszavon.
+
+- **Fényerő**, **Kontraszt**, **Telítettség**, **Gamma**, **Árnyalat** és **Élesség**.
+- A **Zajszűrés** régi vagy sötét felvételeknél segít. A videókártya végzi.
+- A **Sávosodás elsimítása az egyenletes színekben** akkor segít, ha az égbolton lépcsők látszanak.
+- **Videó → Méret** (A): a teljes kép, az ablak kitöltése, az ablak szélességére vagy magasságára, vagy az eredeti méret. A **Videó → Nagyítás** és a **Ctrl** a görgővel nagyít, húzással a kép mozog.
+- A **Videó → Fekete sávok levágása** (C) megkeresi és levágja őket. Magától soha nem teszi.
+- A **Videó → Forgatás** elforgatja vagy tükrözi az oldalára dőlt telefonos filmeket.
+- A mozgó dolgok **csíkozása** (régi tévéfelvétel, videokamera, DVD) magától eltűnik, ha a videó jelzi, hogy ilyen. Ha mégis látod, nyomd meg a **D**-t: akkor mindig eltünteti.
+- A **Videó → 3D piros-kék szemüveghez** olyan filmekhez való, amelyekben mindkét kép benne van, egymás mellett vagy egymás alatt.
+- A **Shift+S** a látott képet a képeid közé, az „ExoMotion” mappába menti.
+
+### HDR
+
+A HDR filmek normál monitoron maguktól természetes színűek. Teljes képernyőn, olyan monitoron, ahol be van kapcsolva a HDR, valódi HDR-ben mennek ki (Windowson, és Linuxon Wayland alatt). Ez új:
+a **Beállítások → Videó → Normál színekkel** kikapcsolja.
+
+A Dolby Vision filmeket szokásos HDR-ként játssza le. Az 5-ös fajtában, amelyet néhány streamingszolgáltató használ, csak Dolby Vision van: ennek a színei egyelőre rosszak.
+
+### Ha a kép lefagy vagy szétesik
+
+Válaszd a processzort itt: **Beállítások → Videó → Mi csomagolja ki a videót**. Lassabb, de nem függ a videókártyától.
 
 ## Hang
 
-- **Hang → Hangszín és csatornák** (Ctrl+Shift+E): minden videóhoz, vagy csak ehhez.
-- A **Shift+L** közelebb hozza egymáshoz a halk és a hangos részeket: éjszaka jól jön.
+![A hang panelje](../pictures/sound-hu.webp)
+
+- A **Hang → Hangsáv** (B) és a **Kimenet** alatt választod ki a nyelvet és a hangszórót. A **Hangfájl hozzáadása** egy másik fájlt játszik le a videóval.
+- **Hang → Hangszín és csatornák** (Ctrl+Shift+E): tíz sáv és kész beállítások. Minden videóra érvényesek, vagy, ha be van kapcsolva az **Ez a hangszín csak ennél a videónál**, csak erre. A **Csatornák** monóvá teszi, csak az egyik oldalt szólaltatja meg, vagy felcseréli
+  a balt és a jobbat.
+- **Halk és hangos részek kiegyenlítése** (Shift+L): a beszéd érthető, a robbanások pedig nem ébresztenek fel senkit.
 - **Térhatás fejhallgatóhoz**: az 5.1-es és 7.1-es filmek hangja körülötted szól.
+- **A hang később** és **A hang korábban** (K, J), ha a száj és a hang nem illik össze.
 - **Beállítások → Lejátszás → Zenék azonos hangerővel**: azt használja, amit a fájlok a saját hangerejükről írnak (ReplayGain).
-- Az optikai kábelen vagy HDMI-n lévő erősítő változtatás nélkül kapja a Dolby Digital és DTS hangot, ha ezt bekapcsolod itt: **Beállítások → Lejátszás**.
+
+### Erősítő optikai kábelen vagy HDMI-n
+
+A **Beállítások → Lejátszás → Dolby Digital és DTS átadása változatlanul** úgy adja oda a hangot az erősítőnek, ahogy van. A **Más 5.1-es hang átalakítása Dolby Digitalra** ugyanezt teszi minden mással, mert egy optikai
+kábelen egyébként csak két csatorna fér el. A hangerőt és a sebességet ilyenkor az erősítőn állítod. A kimenetét a **Hang** menüben választod ki.
 
 ## Felirat
 
-A videó melletti felirat magától elindul, mást az ablakra húzhatsz. Egy második felirat is látszhat felül.
+![A felirat kinézetének panelje](../pictures/subtitles-hu.webp)
 
-- **Felirat → Felirat keresése az interneten**: először azt keresi, ami pontosan ehhez a fájlhoz készült, különben a cím alapján. A film mellé kerül. (Az OpenSubtitles.com oldalról, naponta öt.) Egy másik gomb egy
-  másik oldalt nyit meg a böngésződben; ennek a címe a beállításokban átírható.
-- Elcsúszott? Nyomd meg a **Shift+H**-t, amikor hallasz egy mondatot, és a **Shift+J**-t, amikor olvasod.
+A videó melletti felirat (`film.srt`, `film.en.srt`) magától elindul; mást az ablakra húzhatsz. A rossz betűkkel írt régi fájlokat a legtöbb esetben jól olvassa.
+
+- **Felirat**: melyik legyen, vagy egyik sem; a **V** a következőre vált, a **Shift+V** elrejti.
+- A **Második felirat (felül)** egyszerre egy másik nyelvet is mutat: nyelvtanuláshoz jó.
+- **A felirat kinézete** (Ctrl+Alt+E): méret, hely, körvonal, szín, betűtípus, vagy sötét háttéren. A saját kinézetű (`.ass`) felirat megtartja a magáét.
+- A **G** és a **H** időben eltolja. Vagy hallás után: nyomd meg a **Shift+H**-t, amikor hallasz egy mondatot, és a **Shift+J**-t, amikor olvasod.
+
+A **Felirat → Felirat keresése az interneten** az OpenSubtitles.com oldalon keres: először azt, ami pontosan ehhez a fájlhoz készült, különben a cím alapján. A film mellé kerül. Naponta öt ingyenes. A szolgáltató a fájl ujjlenyomatát,
+a nyelveket és az ablakban látható címet kapja meg, magát a fájlt soha. Egy másik gomb egy másik oldalt nyit meg a böngésződben; ennek a címe a beállításokban átírható.
 
 ## Képernyőfelvétel
 
 ![A felvevő ablaka](../pictures/recorder-hu.webp)
 
-**Fájl → Képernyő felvétele** (Ctrl+Alt+R): a képernyő, egy része, egy ablak, vagy csak a kamera. A **Ctrl+Shift+F9** bárhonnan elindítja és leállítja.
+**Fájl → Képernyő felvétele** (Ctrl+Alt+R). A **Ctrl+Shift+F9** bárhonnan elindítja és leállítja.
 
-- Ha a gép hangját és a mikrofont is felveszed, az első sávon együtt vannak, és utána külön-külön is.
-- **Utólag**: az ExoMotion megőrizheti az utolsó 1-30 percet, és egy gomb vagy a **Ctrl+Shift+F10** elmenti. Alapból ki van kapcsolva; amit nem mentesz el, azt törli.
+| | |
+|---|---|
+| **Mit** | egy képernyő, egy része, amelyet az egérrel jelölsz ki, egy ablak, vagy csak a kamera |
+| **Hang** | minden, ami szól, és a mikrofon. Az első sávon együtt vannak, utána külön-külön is, hogy később is változtathass rajtuk. Egyetlen program hangját Windowson lehet felvenni. |
+| **Minőség** | kis fájl, jó vagy nagyon jó; másodpercenként 30 vagy 60 kép |
+| **Kamera** | a sarokban; egérrel húzhatod, görgővel méretezheted |
+| **Az egérmutatóval együtt**, **Kattintások mutatása** | egy kör mutatja, hová kattintasz |
+| **Indulás** | azonnal, vagy néhány másodperc múlva |
+| **A végén MP4 legyen** | olyan programokhoz, amelyek nem ismerik az MKV-t |
+
+- A videót a videókártya tömöríti, ha tudja, különben a processzor.
 - A fájlt másodpercenként írja: áramszünet után is lejátszható.
-- **Linux, Wayland**: a rendszer kérdezi meg, mit szabad felvenni. A képernyő egy része, a kattintások köre, a kamera a sarokban és a bárhonnan működő billentyűk ott nincsenek.
-- Egyetlen program hangját csak Windowson lehet felvenni.
+- A felvételek a videóid között, az „ExoMotion” mappában vannak; a **Mappa** gomb megnyitja.
+
+**Utólag**: az ExoMotion megőrizheti az utolsó 1-30 percet, és egy gomb vagy a **Ctrl+Shift+F10** elmenti. Ki van kapcsolva, amíg be nem kapcsolod; amit nem mentesz el, azt törli.
+
+**Linux Waylanddel**: a rendszer kérdezi meg, mit szabad felvenni. A képernyő egy része, a kattintások köre, a kamera a sarokban és a bárhonnan működő billentyűk ott nincsenek.
+
+A felvételhez ffmpeg kell. Ha hiányzik, az ExoMotion egyszer megkérdez, és beállítja.
 
 ## Vágás
 
 ![Részek kijelölése egy filmben](../pictures/cut-hu.webp)
 
-**Fájl → Vágás** (Ctrl+X). Az **I** jelöli, hol kezdődik egy rész, az **O**, hol van a vége; annyi rész lehet, amennyit szeretnél. Az eredeti fájl soha nem változik.
+A **Fájl → Vágás** (Ctrl+X) egy sávot nyit a kép alatt. Az **I** jelöli, hol kezdődik egy rész, az **O**, hol van a vége; annyi rész lehet, amennyit szeretnél. Mindegyiket lejátszhatod, és ki is törölheted. Az eredeti fájl soha nem változik.
 
-Alapból semmit nem tömörít újra: ez gyors és veszteségmentes, de egy rész az előtte lévő kulcskockánál kezdődik. A **Pontosan, képkockára** csak a vágás körüli képeket tömöríti újra.
+- Alapból semmit nem tömörít újra: ez gyors és veszteségmentes, de egy rész az előtte lévő kulcskockánál kezdődik. A sáv kiírja, hol van az.
+- A **Pontosan, képkockára** csak a vágások körüli képeket tömöríti újra.
+- A **Minden részlet egy fájlba** összefűzi őket, különben minden részből külön fájl lesz.
+- Az **Átalakítás** átadja a részeket az átalakítás ablakának.
+
+A hangsávok, a feliratok és a fejezetek is átkerülnek. Az új fájl a régi mellé kerül, a neve `NÉV (vágott).mkv`.
 
 ## Átalakítás
 
 ![Az átalakítás ablaka](../pictures/convert-hu.webp)
 
-**Fájl → Videók átalakítása** (Ctrl+K): fájlok vagy egész mappák MKV-, MP4- vagy WebM-fájlba, vagy csak a hang. A kisebb CRF jobb képet és nagyobb fájlt jelent. A **Próba 10 másodpercen** megmutatja, milyen lesz a
-kép, és mekkora lesz a fájl.
+**Fájl → Videók átalakítása** (Ctrl+R): húzz oda fájlokat vagy egész mappákat, válassz, és nyomd meg az **Átalakítás** gombot.
 
-- A HDR megmarad, ha szeretnéd. Az x265 a HDR10+-t és a 8-as és 10-es fajta Dolby Visiont is megtartja, az AV1 a Dolby Visiont. A többi Dolby Vision kimarad, és ezt ki is írja.
-- Az új fájl neve `NÉV_q24.done.mkv`. Ami már megvan, azt kihagyja, így egy mappát később is folytathatsz.
+- **Mire**: MKV, MP4 vagy WebM, vagy csak a hang MP3, M4A vagy FLAC fájlba.
+- **A kép tömörítése**: H.265 (kicsi és szép), H.264 (mindenhol megy), AV1 (a legkisebb, lassú), a videókártya (gyors, nagyobb), vagy sehogy.
+- **CRF**: a kisebb szebb, de nagyobb fájl; 20 és 28 között szokás. A **Részletek megtartása** kevésbé simít.
+- **Méret**, **Fekete sávok keresése és levágása**, és az, hogy mi legyen a hanggal.
+- A **Próba 10 másodpercen** megmutatja, milyen lesz a kép, és mekkora lesz a fájl, mielőtt órákat várnál.
 
-## Tévé és telefon
+A HDR megmarad, ha szeretnéd, vagy normál színekké alakul. Az x265 a HDR10+-t és a 8-as és 10-es fajta Dolby Visiont is megtartja, az AV1 csak az ilyen Dolby Visiont. A többi Dolby Vision kimarad, és ezt ki is írja.
 
-- **Lejátszás → Lejátszás másik eszközön** (Ctrl+D): Chromecast és DLNA-s tévék a hálózatodban.
-- A **Távvezérlés** (Beállítások) alapból ki van kapcsolva. Bekapcsolva más lejátszók alkalmazásai vezérlik az ExoMotiont: Kodihoz a Kore vagy a Yatse, a VlcFreemote, a M.A.L.P. (Android), az Official Kodi Remote vagy
-  a MaximumMPD (iPhone). Írd be az ott látható címet, portot és kódot. Linuxon a telefon böngészőjéhez is van egy oldal.
-- A **KDE Connect** magától megtalálja az ExoMotiont.
+Az új fájl neve `NÉV_q24.done.mkv`. Ami már megvan, azt kihagyja, így egy mappát később is folytathatsz. Szüneteltetheted, egy fájlt kihagyhatsz, vagy leállíthatod.
+
+## Lejátszás a tévén
+
+![Tévé kiválasztása](../pictures/cast-hu.webp)
+
+A **Lejátszás → Lejátszás másik eszközön** (Ctrl+D) megkeresi a hálózatodon lévő Chromecastokat és DLNA-s tévéket. Kattints az egyikre, és a videó ott megy tovább. Az ExoMotion gombjai és billentyűi ilyenkor a tévét vezérlik; az **Ezen a gépen**
+visszahozza a videót.
+
+Amit a tévé nem ismer, azt lejátszás közben átalakítja; ehhez ffmpeg kell. A felirat is átmegy. Csak ezt az egy fájlt adja ki, és csak ennek az eszköznek.
+
+Ha nincs találat: az eszköz legyen bekapcsolva és ugyanazon a hálózaton, és lehet, hogy egy tűzfalon át kell engedned az ExoMotiont.
+
+## Vezérlés telefonról
+
+![A távvezérlés oldala](../pictures/remote-hu.webp)
+
+A **Beállítások → Távvezérlés** ki van kapcsolva, amíg be nem kapcsolod ezt: **A hálózatomon lévő telefonok vezérelhetik az ExoMotiont**. Utána többféleképpen is lehet:
+
+- **Appok a Kodihoz**: Kore vagy Yatse (Android), Official Kodi Remote vagy SYBU (iPhone).
+- **Appok a VLC-hez**: VlcFreemote, Wifi Remote Play (Android).
+- **Appok az MPD-hez**: M.A.L.P. (Android), MaximumMPD (iPhone).
+- **Oldal a telefon böngészőjének** (Linuxon): olvasd be a képet a telefon kamerájával.
+- A **KDE Connect** magától megtalálja az ExoMotiont, semmit nem kell bekapcsolni.
+
+Írd be az appba az ott látható címet, portot és kódot. Csak a saját hálózatod eszközeinek válaszol. Az MPC-HC appjai nem ismernek jelszót, ezért alapból ki vannak kapcsolva.
+
+## Saját gombsor és kinézet
+
+![A beállítások „Megjelenés” oldala](../pictures/appearance-hu.webp)
+
+**Beállítások → Megjelenés**
+
+- **Színek**: világos, sötét, vagy ahogy a rendszer.
+- **Elrendezés**: hogyan áll az idősáv és a gombok. A szokásoson kívül hét van: Vonal, Kapszulák, Középpont, Sziget, Oldalsáv, Egyszerű és Lebegő; az utóbbinál a gombok szabadon vannak a képen.
+- **Skin**: 17 van, más színekkel és ikonokkal. Bármelyik skin mehet bármelyik elrendezéssel. A skinek mappájába továbbiakat is tehetsz ([így készül egy](../skins.hu.md)).
+
+![A hét elrendezés](../pictures/layouts.webp)
+
+![Csak a videó, a „Lebegő” elrendezéssel](../pictures/floating-hu.webp)
+
+**Beállítások → Gombok**
+
+![A beállítások „Gombok” oldala](../pictures/buttons-hu.webp)
+
+- Először azt válaszd ki, melyikről van szó: a lejátszás gombjairól vagy az ikonsorról.
+- Kapcsold be és ki a gombokat, a sorokat pedig húzással rakd sorba. A **Vonal alá** vonalat tesz két csoport közé.
+- Ez minden elrendezésre és minden skinre érvényes. Ami egy keskeny ablakba nem fér be, az ott kimarad.
+
+## A beállítások, oldalanként
+
+Minden azonnal érvényes, semmit nem kell jóváhagyni.
+
+| Oldal | Mi van ott |
+|---|---|
+| **Általános** | nyelv, a program ikonja |
+| **Megjelenés** | színek, elrendezés, skin: [fent](#saját-gombsor-és-kinézet) |
+| **Gombok** | a gombok és a sorrendjük, menüsor, ikonsor: [fent](#saját-gombsor-és-kinézet) |
+| **Lejátszás** | a mappa többi fájlja, folytatás, magától induló felirat, zenék azonos hangerővel, erősítő |
+| **Videó** | mi csomagolja ki, az ablak rajzolása a processzorral, HDR |
+| **Rendszer** | egy ablak, ikon az óra mellett, értesítések, az asztal menüje és a „Megnyitás ezzel” |
+| **Billentyűk** | minden parancs a billentyűivel: nyomd meg a ceruzát, aztán az új billentyűt |
+| **Állapot** | az ExoMotion által használt programok, hiányzik-e vagy elavult-e valamelyik, és egy gomb, ami telepíti őket |
+| **Pluginok** | mindegyik plugint be- és kikapcsolja; mappa a továbbiaknak |
+| egy oldal minden pluginnak | mit tud, és a saját beállításai |
+
+![A „Lejátszás” oldal](../pictures/playback-hu.webp)
+
+![A „Videó” oldal](../pictures/video-hu.webp)
+
+![A „Rendszer” oldal](../pictures/system-hu.webp)
+
+![A „Billentyűk” oldal](../pictures/keys-hu.webp)
+
+![Az „Állapot” oldal](../pictures/status-hu.webp)
+
+### Pluginok
+
+![A „Pluginok” oldal](../pictures/plugins-hu.webp)
+
+A felvevő, a vágás és átalakítás, a lejátszás másik eszközön, a távvezérlés és az internetes felirat ennek a projektnek a pluginjai. Kezdettől be vannak kapcsolva, és ki is kapcsolhatod őket. Mindegyik külön program: ha
+összeomlik, a videó megy tovább.
+
+Mások pluginjai ki vannak kapcsolva, amíg be nem kapcsolod őket. Egy plugin mindent megtehet, amit te ezen a gépen: csak olyat használj, amiben megbízol. Hogyan készül egy: [fejlesztőknek](../developer/hu.md#az-első-plugin).
+
+## Parancssor
+
+```
+exomotion                              megnyitja az ablakot
+exomotion film.mkv                     lejátszik egy fájlt
+exomotion Series/ music.mp3 list.m3u8  több fájl, mappa és lista
+exomotion https://example.org/video    egy cím
+exomotion --version                    kiírja a verziót
+```
+
+Ha az ExoMotion már nyitva van, a fájlok abban az ablakban nyílnak meg. Ezt a **Beállítások → Rendszer → Egy ablak** kapcsolja ki.
 
 ## Kérdések és válaszok
 
 ### Hogyan kapok újabb változatot?
 
+![A névjegy ablaka](../pictures/about-hu.webp)
+
 **Súgó → Az ExoMotion névjegye → Új változat keresése.** Csak ez a gomb kérdezi meg a GitHubot. Az új változatot letölti, ellenőrzi és kipróbálja, mielőtt a régi helyére teszi; ha bármi nem sikerül, a régi marad.
 
 ### Küld valamit az internetre?
 
-Csak ahhoz, amit kérsz: egy cím megnyitásához, feliratkereséshez (a film ujjlenyomata és címe), egy hiányzó program letöltéséhez. Nincs fiók, és nem gyűjt adatot.
+Csak ahhoz, amit kérsz: egy cím megnyitásához, feliratkereséshez (a film ujjlenyomata és címe), egy hiányzó program letöltéséhez, új változat kereséséhez. Nincs fiók, és nem gyűjt adatot.
 
 ### Hol van minden?
 
-A beállítások mappájában: Windowson `%APPDATA%\exomotion`, Linuxon `~/.config/exomotion` és `~/.local/share/exomotion`. A felvételek és a mentett videók a videóid között, az „ExoMotion” mappában vannak.
+| | Windows | Linux |
+|---|---|---|
+| A beállítások, amit a videókról megjegyez, skinek, pluginok | `%APPDATA%\exomotion` | `~/.config/exomotion` |
+| A letöltött programok (yt-dlp, Deno, ffmpeg) | `%LOCALAPPDATA%\exomotion\tools` | `~/.local/share/exomotion/tools` |
+
+A felvételek és a mentett videók a videóid között, az „ExoMotion” mappában vannak.
 
 ### A kis csomag vagy az AppImage?
 
-Az AppImage-ben minden benne van, telepítés nélkül fut. A kicsi a rendszered Qt-ját és mpv-jét használja: úgy néz ki, mint a többi programod, és az mpv a rendszerrel együtt frissül.
+Az AppImage-ben minden benne van, és telepítés nélkül fut. A kicsi a rendszered Qt-ját és mpv-jét használja: úgy néz ki, mint a többi programod, és az mpv a rendszerrel együtt frissül.
 
 ### A Windows az első indításkor figyelmeztet
 
-A program nincs digitálisan aláírva, mert az évente pénzbe kerül. A kiadás oldalán lévő ellenőrző összegekből látod, hogy a jó fájl van-e nálad.
+A program nincs digitálisan aláírva, mert az évente pénzbe kerül. A kiadás oldalán lévő ellenőrzőösszegekből látod, hogy a jó fájl van-e nálad.
 
 ### Lejátszik védett DVD-t vagy Blu-rayt?
 
 Nem. A lemezeket nem támogatja.
+
+### Valami nem működik
+
+Kérjük, [írd meg](https://github.com/JoeSz/ExoMotion/issues): melyik változat (**Súgó → Az ExoMotion névjegye**), melyik rendszer, és mit csináltál.

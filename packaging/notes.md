@@ -6,8 +6,10 @@ ExoMotion looks the way you like it: seven new layouts for the controls, an icon
 - **Papirus icons** in colour are the usual ones now; the plain ones are still there as the skin "Plain icons"
 - **Help → About**, with a look for a newer version: one click loads it, checks it and puts it in the place of the old one
 - The menus are more compact
+- **Go on where you were:** the space bar no longer answers the question by mistake, and after "From the beginning" there is a way back to the old place
+- **Combs** of old television recordings can always be removed, also where the file does not tell of them (D)
 
-**New keys:** F1 opens the guide, F10 shows and hides the menu bar.
+**Other keys:** they are now those of VLC wherever both programs can do the same. Changed: A size of the picture (part to repeat: X), D combs (bookmark: Ctrl+B), Ctrl+R convert (turn: Alt+R), boss key Ctrl+Shift+B. New: T shows the time, Shift+R saves a stream, Ctrl+Y saves the list, F1 opens the guide, F10 shows and hides the menu bar. What you have changed yourself stays.
 
 If you come from 0.21.0, load this version by hand once more; the update button is new.
 

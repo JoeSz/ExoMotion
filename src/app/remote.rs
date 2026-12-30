@@ -179,7 +179,7 @@ impl App {
 
     fn pressed(self: &Rc<App>, what: Pressed) {
         match what {
-            Pressed::Toggle => self.act(Act::Toggle),
+            Pressed::Toggle => self.toggle(),
             Pressed::Resume => self.resume(),
             Pressed::Pause => self.set_playing(false),
             Pressed::Stop => self.act(Act::Stop),

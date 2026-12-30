@@ -28,7 +28,7 @@ const fn jump(id: &'static str, usual: &'static [&'static str], seconds: f64) ->
 }
 
 /// In the order of the settings window.
-pub const COMMANDS: [Command; 85] = [
+pub const COMMANDS: [Command; 87] = [
     act("toggle", &["Space"], Act::Toggle),
     act("stop", &["S"], Act::Stop),
     act("next-file", &["N"], Act::NextFile),
@@ -49,12 +49,12 @@ pub const COMMANDS: [Command; 85] = [
     act("frame-back", &["Shift+E"], Act::FrameBack),
     act("next-chapter", &["Shift+N"], Act::NextChapter),
     act("previous-chapter", &["Shift+P"], Act::PreviousChapter),
-    act("part", &["A"], Act::Part),
-    act("bookmark", &["D"], Act::Bookmark),
+    act("part", &["X"], Act::Part),
+    act("bookmark", &["Ctrl+B"], Act::Bookmark),
     act("shuffle", &["R"], Act::Shuffle),
     act("repeat", &["L"], Act::Repeat),
-    act("louder", &["Up"], Act::Louder),
-    act("quieter", &["Down"], Act::Quieter),
+    act("louder", &["Up", "Ctrl+Up"], Act::Louder),
+    act("quieter", &["Down", "Ctrl+Down"], Act::Quieter),
     act("mute", &["M"], Act::Mute),
     act("next-audio", &["B"], Act::NextAudio),
     act("audio-earlier", &["J"], Act::AudioEarlier),
@@ -65,15 +65,16 @@ pub const COMMANDS: [Command; 85] = [
     act("subtitle-earlier", &["G"], Act::SubtitleEarlier),
     act("subtitle-later", &["H"], Act::SubtitleLater),
     act("subtitle-in-time", &[], Act::SubtitleInTime),
-    act("next-fit", &["Z"], Act::NextFit),
+    act("next-fit", &["A", "Z"], Act::NextFit),
     act("black-bars", &["C"], Act::BlackBars),
     act("zoom-in", &["Ctrl++"], Act::ZoomIn),
     act("zoom-out", &["Ctrl+-"], Act::ZoomOut),
     act("zoom-normal", &["Ctrl+0"], Act::ZoomNormal),
-    act("turn-right", &["Ctrl+R"], Act::TurnRight),
+    act("turn-right", &["Alt+R"], Act::TurnRight),
     act("turn-left", &["Ctrl+Shift+R"], Act::TurnLeft),
     act("mirror", &[], Act::Mirror),
     act("flip", &[], Act::Flip),
+    act("combs", &["D"], Act::Combs),
     act("picture", &["Ctrl+E"], Act::Picture),
     act("save-picture", &["Shift+S"], Act::SavePicture),
     act("show-picture", &["Shift+O"], Act::ShowPicture),
@@ -86,15 +87,16 @@ pub const COMMANDS: [Command; 85] = [
     act("only-video", &["Ctrl+H"], Act::OnlyVideo),
     act("leave", &["Esc"], Act::Leave),
     act("show-list", &["Ctrl+L"], Act::ShowList),
+    act("show-time", &["T"], Act::ShowTime),
     act("information", &["Ctrl+I"], Act::Information),
-    act("boss", &["Ctrl+B"], Act::Boss),
+    act("boss", &["Ctrl+Shift+B"], Act::Boss),
     act("open", &["Ctrl+O"], Act::Open),
     act("address", &["Ctrl+N"], Act::Address),
     act("paste-address", &["Ctrl+V"], Act::PasteAddress),
-    act("save-video", &[], Act::SaveVideo),
+    act("save-video", &["Shift+R"], Act::SaveVideo),
     act("open-folder", &["Ctrl+F"], Act::OpenFolder),
     act("add-files", &[], Act::AddFiles),
-    act("save-list", &["Ctrl+S"], Act::SaveList),
+    act("save-list", &["Ctrl+Y", "Ctrl+S"], Act::SaveList),
     act("add-subtitle", &[], Act::AddSubtitle),
     act("find-subtitles", &[], Act::FindSubtitles),
     act("headphones", &[], Act::Headphones),
@@ -104,7 +106,7 @@ pub const COMMANDS: [Command; 85] = [
     act("cut-begin", &["I"], Act::CutBegin),
     act("cut-end", &["O"], Act::CutEnd),
     act("cast", &["Ctrl+D"], Act::Cast),
-    act("convert", &["Ctrl+K"], Act::Convert),
+    act("convert", &["Ctrl+R", "Ctrl+K"], Act::Convert),
     act("plugins", &[], Act::Plugins),
     act("private", &[], Act::Private),
     act("forget", &[], Act::Forget),
@@ -112,7 +114,7 @@ pub const COMMANDS: [Command; 85] = [
     act("menu-bar", &["F10", "Ctrl+M"], Act::MenuBar),
     act("icon-bar", &[], Act::IconBar),
     act("guide", &["F1"], Act::Guide),
-    act("about", &[], Act::About),
+    act("about", &["Shift+F1"], Act::About),
     act("quit", &["Ctrl+Q"], Act::Quit),
 ];
 
@@ -214,11 +216,13 @@ impl Keys {
         &self.changed
     }
 
-    /// The keys of a command.
+    /// The keys of a command. (A new version may use one for something else that the user has given to another command: it stays there.)
     pub fn of(&self, id: &str) -> Vec<String> {
         self.changed.get(id).cloned().unwrap_or_else(|| {
+            let taken = |key: &str| self.changed.values().flatten().any(|other| other == key);
             let command = COMMANDS.iter().find(|command| command.id == id);
-            command.map(|command| command.usual.iter().map(|key| (*key).into()).collect()).unwrap_or_default()
+            let usual = command.map(|command| command.usual).unwrap_or_default();
+            usual.iter().filter(|key| !taken(key)).map(|key| (*key).into()).collect()
         })
     }
 
@@ -262,6 +266,76 @@ mod tests {
         assert_eq!(right(true, false, false), Some(Wish::Jump(60.0)));
         assert_eq!(right(true, false, true), Some(Wish::Jump(300.0)));
         assert_eq!(press(Key::LeftArrow, true, false, false), Some(Wish::Jump(-60.0)));
+    }
+
+    /// Those of VLC 3.0 (src/libvlc-module.c and its menus) for what both programs can do.
+    #[test]
+    fn the_same_keys_as_in_vlc() {
+        let same = [
+            ("Space", "toggle"),
+            ("S", "stop"),
+            ("N", "next-file"),
+            ("P", "previous-file"),
+            ("F", "full-screen"),
+            ("Esc", "leave"),
+            ("+", "faster"),
+            ("-", "slower"),
+            ("=", "normal-speed"),
+            ("]", "faster"),
+            ("[", "slower"),
+            ("T", "show-time"),
+            ("Ctrl+Up", "louder"),
+            ("Ctrl+Down", "quieter"),
+            ("M", "mute"),
+            ("E", "frame-forward"),
+            ("G", "subtitle-earlier"),
+            ("H", "subtitle-later"),
+            ("Shift+H", "heard-now"),
+            ("Shift+J", "read-now"),
+            ("J", "audio-earlier"),
+            ("K", "audio-later"),
+            ("R", "shuffle"),
+            ("L", "repeat"),
+            ("B", "next-audio"),
+            ("V", "next-subtitle"),
+            ("Shift+V", "toggle-subtitles"),
+            ("A", "next-fit"),
+            ("C", "black-bars"),
+            ("D", "combs"),
+            ("Shift+N", "next-chapter"),
+            ("Shift+P", "previous-chapter"),
+            ("Shift+S", "save-picture"),
+            ("Shift+R", "save-video"),
+            ("F11", "full-screen"),
+            ("F1", "guide"),
+            ("Shift+F1", "about"),
+            ("Ctrl+B", "bookmark"),
+            ("Ctrl+E", "picture"),
+            ("Ctrl+F", "open-folder"),
+            ("Ctrl+H", "only-video"),
+            ("Ctrl+I", "information"),
+            ("Ctrl+L", "show-list"),
+            ("Ctrl+N", "address"),
+            ("Ctrl+O", "open"),
+            ("Ctrl+P", "settings"),
+            ("Ctrl+Q", "quit"),
+            ("Ctrl+R", "convert"),
+            ("Ctrl+T", "ask-time"),
+            ("Ctrl+V", "paste-address"),
+            ("Ctrl+Y", "save-list"),
+        ];
+        for (key, id) in same {
+            assert_eq!(Keys::default().find(key).map(|command| command.id), Some(id), "{key}");
+        }
+    }
+
+    /// Whoever has given a key to a command keeps it there, also when a new version uses it for something else.
+    #[test]
+    fn a_key_of_the_user_is_not_taken_by_a_new_version() {
+        let keys = Keys::new([("stop".to_string(), vec!["D".to_string()])].into());
+        assert_eq!(keys.find("D").map(|command| command.id), Some("stop"));
+        assert!(keys.of("combs").is_empty());
+        assert_eq!(keys.of("next-fit"), ["A", "Z"]);
     }
 
     #[test]

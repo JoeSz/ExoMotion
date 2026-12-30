@@ -6,7 +6,9 @@ import { JumpSlider } from "jump_slider.slint";
 
 export struct LookValues {
     fit: int, eyes: int, swap-eyes: bool, mirror: bool, flip: bool, without-bars: bool, zoomed: bool,
-    brightness: int, contrast: int, saturation: int, gamma: int, hue: int, sharpness: int, noise: int, smooth-bands: bool, deinterlace: bool
+    brightness: int, contrast: int, saturation: int, gamma: int, hue: int, sharpness: int, noise: int, smooth-bands: bool, deinterlace: bool,
+    // 0: where the video says so, 1: always, 2: never.
+    combs: int
 }
 
 export component Row inherits HorizontalLayout {

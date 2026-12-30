@@ -1489,10 +1489,10 @@ msgid "Who unpacks the video"
 msgstr "Mi csomagolja ki a videót"
 
 msgid "Only what this computer has is offered. If the picture freezes or is broken, take the processor."
-msgstr "Csak az látszik, ami ezen a gépen elérhető. Ha a kép lefagy vagy széteső, válaszd a processzort."
+msgstr "Csak az látszik, ami ezen a gépen elérhető. Ha a kép lefagy vagy szétesik, válaszd a processzort."
 
 msgid "Now: {}. If the picture freezes or is broken, take the processor."
-msgstr "Most: {}. Ha a kép lefagy vagy széteső, válaszd a processzort."
+msgstr "Most: {}. Ha a kép lefagy vagy szétesik, válaszd a processzort."
 
 msgid "Draw the window with the processor, too"
 msgstr "Az ablakot is a processzor rajzolja"
@@ -1694,3 +1694,27 @@ msgstr "Menüsor látszik"
 
 msgid "Show the icon bar"
 msgstr "Ikonsor látszik"
+
+msgid "Go on at {}"
+msgstr "Folytatás innen: {}"
+
+msgid "Show the time"
+msgstr "Idő kiírása"
+
+msgid "Remove combs (deinterlacing)"
+msgstr "Csíkozás eltüntetése (deinterlace)"
+
+msgid "Where the video says so"
+msgstr "Ahol a videó szerint kell"
+
+msgid "Always (old television, camcorders)"
+msgstr "Mindig (régi tévéfelvétel, kamera)"
+
+msgid "Deinterlacing: automatic"
+msgstr "Csíkozás eltüntetése: automatikus"
+
+msgid "Deinterlacing: always"
+msgstr "Csíkozás eltüntetése: mindig"
+
+msgid "Deinterlacing: off"
+msgstr "Csíkozás eltüntetése: kikapcsolva"

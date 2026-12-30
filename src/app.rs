@@ -111,7 +111,20 @@ impl App {
         let Some(window) = self.window.upgrade() else { return };
         let (player, words) = (&self.player, window.global::<Words>());
         match what {
+            // (The question cannot be answered by mistake: Space was perhaps pressed before it was seen.)
+            Act::Toggle if self.is_asking() => window.invoke_nudge(),
             Act::Toggle => self.toggle(),
+            Act::OldPlace => self.go_to_old_place(),
+            Act::ShowTime => {
+                let left = f64::from(window.get_duration() - window.get_position());
+                let times = window.get_times();
+                window.invoke_show_note(if window.get_duration() > 0.0 {
+                    format!("{times}  (−{})", clock(left.max(0.0))).into()
+                } else {
+                    times
+                });
+            }
+            Act::Combs => self.next_combs(&window),
             Act::Stop => {
                 self.play_here(&window, false);
                 self.end_watching();

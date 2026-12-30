@@ -165,6 +165,15 @@ export component MainWindow inherits Window {
     // "Go on at 42:10?"
     in-out property <string> question;
     callback answer(bool);
+    // "42:10" while it is played from before the place where it was left the last time.
+    in property <string> old-place;
+    property <bool> offering;
+    public function offer-place() { root.offering = true; offer-end.restart(); }
+    offer-end := Timer { interval: 12s; running: root.offering; triggered => { root.offering = false; } }
+    // It was pressed what does not answer the question.
+    property <bool> nudged;
+    public function nudge() { root.nudged = true; nudge-end.restart(); }
+    nudge-end := Timer { interval: 0.35s; running: root.nudged; triggered => { root.nudged = false; } }
     callback pick-bookmark(string);
     // "fit-1", "eyes-2"
     callback pick-look(string);
@@ -298,8 +307,8 @@ export component MainWindow inherits Window {
                 MenuItem { title: @tr("Forget them all"); activated => { root.act(Act.clear-recent); } }
             }
             MenuSeparator { }
-            MenuItem { title: @tr("Add to the list…"); enabled: root.usable; activated => { root.act(Act.add-files); } }
-            MenuItem { title: @tr("Save the list…"); enabled: root.list-count > 0; activated => { root.act(Act.save-list); } }
+            MenuItem { title: @tr("Add to the list…") + Keys.of("add-files", Keys.version); enabled: root.usable; activated => { root.act(Act.add-files); } }
+            MenuItem { title: @tr("Save the list…") + Keys.of("save-list", Keys.version); enabled: root.list-count > 0; activated => { root.act(Act.save-list); } }
             MenuItem { title: @tr("Empty the list"); enabled: root.list-count > 0; activated => { root.act(Act.clear-list); } }
             if root.can-record: MenuItem { title: @tr("Record the screen…") + Keys.of("recorder", Keys.version); activated => { root.act(Act.recorder); } }
             if root.can-cut: MenuItem { title: @tr("Cut…") + Keys.of("cut", Keys.version); checkable: true; checked: root.cutting; enabled: root.loaded && !root.on-web; activated => { root.act(Act.cut); } }
@@ -323,6 +332,7 @@ export component MainWindow inherits Window {
             title: @tr("Playback");
             MenuItem { title: (root.playing ? @tr("Pause") : @tr("Play")) + Keys.of("toggle", Keys.version); enabled: root.usable; activated => { root.act(Act.toggle); } }
             MenuItem { title: @tr("Stop") + Keys.of("stop", Keys.version); enabled: root.loaded; activated => { root.act(Act.stop); } }
+            if root.old-place != "" && root.loaded: MenuItem { title: @tr("Go on at {}", root.old-place); activated => { root.act(Act.old-place); } }
             MenuItem { title: @tr("Next file") + Keys.of("next-file", Keys.version); enabled: root.can-next; activated => { root.act(Act.next-file); } }
             MenuItem { title: @tr("Previous file") + Keys.of("previous-file", Keys.version); enabled: root.can-previous; activated => { root.act(Act.previous-file); } }
             Menu {
@@ -396,6 +406,13 @@ export component MainWindow inherits Window {
                 MenuItem { title: @tr("The pictures lie one above the other"); checkable: true; checked: root.look.eyes == 2; activated => { root.pick-look("eyes-2"); } }
                 MenuItem { title: @tr("Swap left and right eye"); checkable: true; checked: root.look.swap-eyes; enabled: root.look.eyes != 0; activated => { root.act(Act.swap-eyes); } }
             }
+            Menu {
+                title: @tr("Remove combs (deinterlacing)") + Keys.of("combs", Keys.version);
+                enabled: root.loaded && !root.music;
+                MenuItem { title: @tr("Where the video says so"); checkable: true; checked: root.look.combs == 0; activated => { root.pick-look("combs-0"); } }
+                MenuItem { title: @tr("Always (old television, camcorders)"); checkable: true; checked: root.look.combs == 1; activated => { root.pick-look("combs-1"); } }
+                MenuItem { title: @tr("Off"); checkable: true; checked: root.look.combs == 2; activated => { root.pick-look("combs-2"); } }
+            }
             MenuItem { title: @tr("Brightness and colours…") + Keys.of("picture", Keys.version); enabled: root.loaded; activated => { root.act(Act.picture); } }
             MenuSeparator { }
             Menu {
@@ -422,7 +439,7 @@ export component MainWindow inherits Window {
                 title: @tr("Output");
                 for entry in root.outputs: MenuItem { title: entry.name; checkable: true; checked: entry.chosen; activated => { root.pick-output(entry.id); } }
             }
-            MenuItem { title: @tr("Add a sound file…"); enabled: root.loaded; activated => { root.act(Act.add-audio); } }
+            MenuItem { title: @tr("Add a sound file…") + Keys.of("add-audio", Keys.version); enabled: root.loaded; activated => { root.act(Act.add-audio); } }
             MenuItem { title: @tr("Surround sound for headphones") + Keys.of("headphones", Keys.version); checkable: true; checked: root.headphones; activated => { root.act(Act.headphones); } }
             MenuSeparator { }
             MenuItem { title: @tr("Louder") + Keys.of("louder", Keys.version); enabled: root.usable; activated => { root.act(Act.louder); } }
@@ -448,7 +465,7 @@ export component MainWindow inherits Window {
             MenuItem { title: @tr("No subtitles"); checkable: true; checked: !root.has-subtitle; enabled: root.loaded; activated => { root.pick-subtitle("no"); } }
             for entry in root.subtitle-tracks: MenuItem { title: entry.name; checkable: true; checked: entry.chosen; activated => { root.pick-subtitle(entry.id); } }
             MenuSeparator { }
-            MenuItem { title: @tr("Add a subtitle file…"); enabled: root.loaded; activated => { root.act(Act.add-subtitle); } }
+            MenuItem { title: @tr("Add a subtitle file…") + Keys.of("add-subtitle", Keys.version); enabled: root.loaded; activated => { root.act(Act.add-subtitle); } }
             if root.can-find-subtitles: MenuItem { title: @tr("Find subtitles on the internet…") + Keys.of("find-subtitles", Keys.version); enabled: root.loaded && !root.music; activated => { root.act(Act.find-subtitles); } }
             MenuItem { title: @tr("Hide or show") + Keys.of("toggle-subtitles", Keys.version); enabled: root.has-subtitle; activated => { root.act(Act.toggle-subtitles); } }
             MenuSeparator { }
@@ -476,6 +493,7 @@ export component MainWindow inherits Window {
             MenuItem { title: @tr("Only the video") + Keys.of("only-video", Keys.version); activated => { root.act(Act.only-video); } }
             MenuItem { title: @tr("Full screen") + Keys.of("full-screen", Keys.version); activated => { root.act(Act.full-screen); } }
             MenuSeparator { }
+            MenuItem { title: @tr("Show the time") + Keys.of("show-time", Keys.version); enabled: root.loaded; activated => { root.act(Act.show-time); } }
             MenuItem { title: @tr("File information") + Keys.of("information", Keys.version); enabled: root.loaded; activated => { root.act(Act.information); } }
             MenuSeparator { }
             MenuItem { title: @tr("Menu bar") + Keys.of("menu-bar", Keys.version); checkable: true; checked: root.show-menu; activated => { root.act(Act.menu-bar); } }
@@ -490,7 +508,8 @@ export component MainWindow inherits Window {
 
     keys := FocusScope {
         key-pressed(event) => {
-            if (root.question != "" && (event.text == Key.Return || event.text == " " || event.text == Key.Escape)) {
+            // (Not Space: it may have been pressed to play, before the question was seen.)
+            if (root.question != "" && (event.text == Key.Return || event.text == Key.Escape)) {
                 root.answer(event.text != Key.Escape);
                 return accept;
             }
@@ -520,7 +539,7 @@ export component MainWindow inherits Window {
                         enabled: root.loaded;
                         MenuItem { title: @tr("No subtitles"); checkable: true; checked: !root.has-subtitle; enabled: root.loaded; activated => { root.pick-subtitle("no"); } }
                         for entry in root.subtitle-tracks: MenuItem { title: entry.name; checkable: true; checked: entry.chosen; activated => { root.pick-subtitle(entry.id); } }
-                        MenuItem { title: @tr("Add a subtitle file…"); activated => { root.act(Act.add-subtitle); } }
+                        MenuItem { title: @tr("Add a subtitle file…") + Keys.of("add-subtitle", Keys.version); activated => { root.act(Act.add-subtitle); } }
                         if root.can-find-subtitles: MenuItem { title: @tr("Find subtitles on the internet…") + Keys.of("find-subtitles", Keys.version); enabled: root.loaded && !root.music; activated => { root.act(Act.find-subtitles); } }
                     }
                     MenuSeparator { }
@@ -761,6 +780,8 @@ export component MainWindow inherits Window {
             width: min(root.picture-width - 32px, 420px);
             height: ask-to-go-on.preferred-height;
             border-radius: 8px;
+            border-width: root.nudged ? 3px : 0px;
+            border-color: Theme.accent-background;
             background: Theme.background;
             TouchArea { }
             ask-to-go-on := VerticalLayout {
@@ -773,6 +794,20 @@ export component MainWindow inherits Window {
                     Button { text: @tr("Go on (Enter)"); primary: true; clicked => { root.answer(true); } }
                     Button { text: @tr("From the beginning (Esc)"); clicked => { root.answer(false); } }
                 }
+            }
+        }
+
+        if root.offering && root.old-place != "" && root.question == "" && root.loaded: Rectangle {
+            x: (root.picture-width - self.width) / 2;
+            y: root.picture-y + 56px;
+            width: offer.preferred-width;
+            height: offer.preferred-height;
+            border-radius: 8px;
+            background: Theme.background;
+            TouchArea { }
+            offer := HorizontalLayout {
+                padding: 8px;
+                Button { text: @tr("Go on at {}", root.old-place); clicked => { root.act(Act.old-place); keys.focus(); } }
             }
         }
 

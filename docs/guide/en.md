@@ -1,21 +1,50 @@
-# ExoMotion: guide
+# ExoMotion: user guide
 
-Languages: English · [Magyar](hu.md)
+Languages: English · [Magyar](hu.md) · [Deutsch](de.md)
 
 ![The main window with the list](../pictures/main-en.webp)
 
+What do you want to do?
+
+| | |
+|---|---|
+| Begin | [First steps](#first-steps) · [The window](#the-window) · [Keys and mouse](#keys-and-mouse) · [The list](#the-list) · [Where was I?](#where-was-i) |
+| Watch and listen | [Video sites and live streams](#video-sites-and-live-streams) · [Picture](#picture) · [Sound](#sound) · [Subtitles](#subtitles) |
+| Make something | [Recording the screen](#recording-the-screen) · [Cutting](#cutting) · [Converting](#converting) |
+| Other devices | [On a television](#on-a-television) · [From the phone](#from-the-phone) |
+| Make it yours | [Your own buttons and look](#your-own-buttons-and-look) · [The settings, page by page](#the-settings-page-by-page) · [Command line](#command-line) |
+| Help | [Questions and answers](#questions-and-answers) |
+
 ## First steps
 
-Open a video or music with a double click in the file manager, drag it into the window, press **Ctrl+O**, or start it like this: `exomotion film.mkv`. The other files of its folder come into the list
-by themselves; the menu **File** turns that off. A video stops at its end, music goes on.
+Open a video or music with a double click in the file manager, by dropping it on the window, with **Ctrl+O**, or with `exomotion film.mkv`. **File → Open a folder** (Ctrl+F) takes everything in it,
+**File → Opened last** has what you opened before.
 
-There are two modes: with menu and bars, or only the video (**Ctrl+H**). There, and in full screen (**F**, or a double click), the controls come when you move the mouse.
+The rest of the folder comes into the list by itself; **Settings → Playback** switches that off. A video stops at its last picture, music goes on with the next song.
 
-**Settings → System** puts ExoMotion into the menu of the desktop and into "Open with". Nothing is installed, and the same page takes it away again.
+There are two modes: with menu and bars, or only the video (**Ctrl+H**). There, and in full screen (**F** or a double click), the controls come when you move the mouse.
+
+**Settings → System** puts ExoMotion into the menu of your desktop and into "Open with". Nothing is installed, and the same page takes it away again.
+
+It plays what [mpv](https://mpv.io) can play: MKV, MP4, WebM, AVI, MOV, TS, WMV and many more, and for music MP3, FLAC, Ogg, Opus, M4A, WAV and others.
+
+## The window
+
+From top to bottom: the menu, the icon bar, the picture, and the slider with the buttons that play.
+
+- **The slider**: click or drag. With the mouse above it, a small picture shows which scene is there.
+- **The list** (Ctrl+L) opens at the right.
+- **The right mouse button** on the picture opens a short menu; it also brings the menu bar back.
+- **View → File information** (Ctrl+I) shows size, codecs, bit rate and how many pictures were lost.
+- **T** shows the time for a moment, and how much is left.
+
+![The panel with the file information](../pictures/information-en.webp)
+
+The menu bar (**F10**) and the icon bar are switched on and off in the menu **View**. How to choose the buttons: [Your own buttons and look](#your-own-buttons-and-look).
 
 ## Keys and mouse
 
-All of them can be changed under **Settings → Keys**.
+They are those of VLC wherever both programs can do the same. All of them can be changed under **Settings → Keys**.
 
 | Key | |
 |---|---|
@@ -27,130 +56,306 @@ All of them can be changed under **Settings → Keys**.
 | **R**, **L**, **Ctrl+L** | shuffle, repeat, the list |
 | **[ ] =** | slower, faster, normal speed |
 | **E**, **Shift+E** | one picture forward, back |
-| **A**, **D** | repeat a part (beginning, end, off); bookmark |
+| **Shift+N**, **Shift+P** | next, previous chapter |
+| **X**, **Ctrl+B** | repeat a part (beginning, end, off); bookmark |
 | **B**, **J**, **K** | next sound track; sound earlier, later |
 | **V**, **Shift+V**, **G**, **H** | next subtitles; hide or show; subtitles earlier, later |
 | **Shift+H**, **Shift+J** | subtitles in time by ear |
-| **Z**, **C** | size of the picture: the next one; cut off black bars |
-| **Ctrl** + wheel | zoom; dragging moves the picture |
+| **A**, **C**, **D** | size of the picture: the next one; cut off black bars; remove combs: automatic, always, off |
+| **Ctrl** + wheel | zoom; dragging moves the picture; **Ctrl+0**: without zoom |
+| **Alt+R**, **Ctrl+Shift+R** | turn to the right, to the left |
 | **Ctrl+E**, **Ctrl+Shift+E**, **Ctrl+Alt+E** | picture; sound; look of the subtitles |
-| **F**, **F11**, **Ctrl+H** | full screen; only the video |
-| **Shift+S** | save this picture |
-| **Ctrl+T**, **Ctrl+I** | go to a time, file information |
-| **Ctrl+N**, **Ctrl+V** | open an address; the one on the clipboard |
+| **Shift+L** | quiet and loud parts nearer to each other |
+| **F**, **F11**, **Ctrl+H**, **Esc** | full screen; only the video; back |
+| **Shift+S**, **Shift+O** | save this picture; save it and open it in ExoImageViewer |
+| **T**, **Ctrl+T**, **Ctrl+I** | show the time, go to a time, file information |
+| **Ctrl+O**, **Ctrl+F** | open files, a folder |
+| **Ctrl+N**, **Ctrl+V**, **Shift+R** | open an address; the one on the clipboard; save the video or the stream from the web |
+| **Ctrl+Y** | save the list |
 | **Ctrl+X**, **I**, **O** | cut: the bar, a part begins, it ends |
-| **Ctrl+K**, **Ctrl+D**, **Ctrl+Alt+R** | convert, play on another device, record the screen |
-| **Ctrl+P**, **Ctrl+B**, **Ctrl+Q** | settings; boss key (stops and hides); quit |
+| **Ctrl+R**, **Ctrl+D**, **Ctrl+Alt+R** | convert, play on another device, record the screen |
+| **Ctrl+P**, **Ctrl+Shift+B**, **Ctrl+Q** | settings; boss key (stops and hides); quit |
+| **F1**, **Shift+F1**, **F10** | this guide, about, the menu bar |
 
-## Your own buttons and look
+The media keys of keyboards and headphones work, too, also when another program is in front.
 
-![The page "Buttons" of the settings](../pictures/buttons-en.webp)
+## The list
 
-- **The bars**: the menu, below it the icon bar, and below the picture the buttons that play. **View → Menu bar** and **Icon bar** hide and show them; **F10**, **Ctrl+M** or the right mouse button on the picture bring the menu back.
-- **Settings → Buttons**: switch the buttons of the icon bar and those that play on and off, and drag the rows to put them in order. This counts for every layout and every skin. What does not fit into a narrow window is left out there.
-- **Settings → Appearance → Layout**: how the slider and the buttons lie. Besides the usual one there are seven: line, capsules, centre, island, side panel, simple, and floating (as in GNOME Showtime). Every skin goes with every
-  layout.
-- **Settings → Appearance**: light, dark or as the system; 17 skins with other colours and icons (without one the icons are those of Papirus). More of them can be put into the folder of the skins ([how to make one](../skins.md)).
-- **Settings → System**: the icon beside the clock, and a message when a new song begins or something is ready.
+**Ctrl+L** opens it. A double click plays a file, dragging puts it in another place, the field above it searches. Files that you drop on the list are added; files that you drop on the picture replace it.
+
+- **Shuffle** (R) and **Repeat** (L: the whole list, this file, off) are in the menu **Playback** and below the list.
+- **File → Save the list** (Ctrl+Y) writes an `.m3u8` file, which other players also read. Such lists are opened like any other file.
+- For music the window shows the cover, if there is one, with the title and the artist.
 
 ## Where was I?
 
-A video that was left in the middle asks whether to go on there (**Settings → Playback**). It is known by its content, so also under another name or in another folder. Its sound track, subtitles, picture
-and bookmarks are remembered, too. All of it stays on this computer. **File → Remember nothing for now** and **Forget this video** are there when you do not want that.
+![The question whether to go on](../pictures/question-en.webp)
+
+A video that was left in the middle asks whether to go on there. It is known by its content, so also under another name or in another folder. Its sound track, subtitles, picture and bookmarks are
+remembered, too. All of it stays on this computer.
+
+- Only **Enter**, **Esc** and the two buttons answer the question; the space bar does not.
+- If it began from the beginning, a button on the picture and **Playback → Go on at …** lead back to the old place. That is not forgotten until you have got past it.
+- **Settings → Playback** can also go on without asking, or always begin at the beginning.
+- It does not ask when the video is shorter than three minutes, was left in the first minute, or was nearly over.
+- **Bookmarks** (Ctrl+B) are set at a place and listed in **Playback → Bookmarks**.
+- **File → Remember nothing for now** and **Forget this video** are there when you do not want that; **Settings → Playback → Forget all videos** forgets everything.
 
 ## Video sites and live streams
 
-**File → Open an address** (Ctrl+N), **Ctrl+V**, or a link dropped on the window. The pages of video sites need the program yt-dlp, YouTube also Deno. When they are missing, ExoMotion asks once, loads them from
-the pages of their projects, checks them, and opens the video. **Settings → Status** shows what is there and brings new versions; sites change often, so old ones stop working.
+![The field for an address](../pictures/address-en.webp)
 
-- Menu **Video**: the quality, and saving the video into the folder "ExoMotion" among your videos.
-- **Save this stream from now on**: a live stream is written down as it comes, in its full size, also while you pause.
+**File → Open an address** (Ctrl+N), **Ctrl+V**, or a link dropped on the window. An address can be a video, a live stream, web radio, or the page of a video site.
+
+The pages of video sites need the program yt-dlp, YouTube also Deno. When they are missing, ExoMotion asks once, loads them from the pages of their projects, checks them, and opens the video.
+**Settings → Status** shows what is there and brings new versions; sites change often, so old ones stop working.
+
+- **Video → Quality on web pages**: how large the picture may be, or only the sound.
+- **Video → Save this video from the web** puts it into the folder "ExoMotion" among your videos.
+- **Save this stream from now on** writes a live stream down as it comes, in its full size, also while you pause. The same entry ends it.
 - Pages with copy protection (Netflix and others) are not supported.
 
 ## Picture
 
-**Video → Brightness and colours** (Ctrl+E). It counts for this video only, unless you make it the usual one.
+![The panel for the picture](../pictures/picture-en.webp)
 
-- **Less noise** helps with old or dark recordings.
-- **HDR** films get natural colours on a usual monitor by themselves. In full screen on a monitor that has HDR switched on they go out as real HDR (Windows, and Linux with Wayland).
-  This is new: **Settings → Video → In usual colours** switches it off.
-- If the picture freezes or is broken, choose the processor under **Settings → Video → Who unpacks the video**.
+**Video → Brightness and colours** (Ctrl+E) opens the panel. It counts for this video only, unless you press **Usual for all videos**; **As usual** takes everything back.
+
+- **Brightness**, **Contrast**, **Saturation**, **Gamma**, **Hue** and **Sharpness**.
+- **Less noise** helps with old or dark recordings. The graphics card does it.
+- **Smooth bands in even colours** helps when a sky has steps in it.
+- **Video → Size** (A): the whole picture, fill the window, as wide or as high as the window, or its original size. **Video → Zoom** and **Ctrl** with the wheel enlarge it, dragging moves it.
+- **Video → Cut off black bars** (C) looks for them and cuts them off. It never happens by itself.
+- **Video → Turn** turns and mirrors films from a phone that lie on their side.
+- **Combs** in moving things (old television, camcorders, DVDs) go away by themselves where the video says that it has them. If you still see some, press **D**: then they are always removed.
+- **Video → 3D for red and cyan glasses** is for films that have both pictures in them, side by side or one above the other.
+- **Shift+S** saves this picture into the folder "ExoMotion" among your pictures.
+
+### HDR
+
+HDR films get natural colours on a usual monitor by themselves. In full screen on a monitor that has HDR switched on they go out as real HDR (Windows, and Linux with Wayland). This is new:
+**Settings → Video → In usual colours** switches it off.
+
+Dolby Vision films play as usual HDR. The kind 5, which some streaming services use, has nothing but Dolby Vision in it: its colours are wrong at the moment.
+
+### If the picture freezes or is broken
+
+Choose the processor under **Settings → Video → Who unpacks the video**. It is slower, but does not depend on the graphics card.
 
 ## Sound
 
-- **Audio → Equalizer and channels** (Ctrl+Shift+E): for all videos, or only for this one.
-- **Shift+L** brings quiet and loud parts nearer to each other: good at night.
+![The panel for the sound](../pictures/sound-en.webp)
+
+- **Audio → Track** (B) and **Output** choose the language and the loudspeakers. **Add a sound file** plays another file with the video.
+- **Audio → Equalizer and channels** (Ctrl+Shift+E): ten bands and ready-made settings. They count for all videos, or, with **This equalizer only for this video**, only for this one. **Channels** makes it mono, plays only one side, or exchanges
+  left and right.
+- **Bring quiet and loud parts nearer to each other** (Shift+L): speech can be understood and explosions do not wake anybody.
 - **Surround sound for headphones**: films with 5.1 or 7.1 sound come from around you.
+- **Sound later** and **Sound earlier** (K, J) when lips and voices do not fit together.
 - **Settings → Playback → Music equally loud** uses what the files say about their loudness (ReplayGain).
-- An amplifier on an optical cable or HDMI gets Dolby Digital and DTS as they are, if you switch that on in **Settings → Playback**.
+
+### An amplifier on an optical cable or HDMI
+
+**Settings → Playback → Hand over Dolby Digital and DTS as they are** gives the sound to the amplifier without changing it. **Turn other 5.1 sound into Dolby Digital** does that with everything else, because an optical
+cable has only room for two channels otherwise. Volume and speed are then set at the amplifier. Choose its output in the menu **Audio**.
 
 ## Subtitles
 
-Those beside the video begin by themselves; others are dropped on the window. A second one can be shown above.
+![The panel for the look of the subtitles](../pictures/subtitles-en.webp)
 
-- **Subtitles → Find subtitles on the internet**: first those that were made for exactly this file, else by the name. They come beside the film. (From OpenSubtitles.com, five a day.) A second button opens another
-  website in your browser; its address can be changed in the settings.
-- Not in time? Press **Shift+H** when you hear a sentence and **Shift+J** when you read it.
+Those beside the video (`film.srt`, `film.en.srt`) begin by themselves; others are dropped on the window. Old files with wrong letters are read correctly in most cases.
+
+- **Subtitles**: which one, or none; **V** takes the next one, **Shift+V** hides them.
+- **Second subtitles (above)** shows another language at the same time: good for learning.
+- **Look of the subtitles** (Ctrl+Alt+E): size, place, outline, colour, font, or on a dark box. Subtitles with a look of their own (`.ass`) keep it.
+- **G** and **H** move them in time. Or by ear: press **Shift+H** when you hear a sentence and **Shift+J** when you read it.
+
+**Subtitles → Find subtitles on the internet** looks at OpenSubtitles.com: first for those that were made for exactly this file, else by the name. They come beside the film. Five a day are free. The service gets a fingerprint of the file,
+the languages and the name that you see in the window, never the file itself. A second button opens another website in your browser; its address can be changed in the settings.
 
 ## Recording the screen
 
 ![The window of the recorder](../pictures/recorder-en.webp)
 
-**File → Record the screen** (Ctrl+Alt+R): a screen, a part of it, a window, or only the camera. **Ctrl+Shift+F9** starts and stops it from everywhere.
+**File → Record the screen** (Ctrl+Alt+R). **Ctrl+Shift+F9** starts and stops it from everywhere.
 
-- With everything that is heard and the microphone, the first track has both together, and each one follows on a track of its own.
-- **Afterwards**: ExoMotion can keep the last 1 to 30 minutes, and a button or **Ctrl+Shift+F10** saves them. It is off until you switch it on; what is not saved is deleted.
-- The files are written every second: also after a power cut they can be played.
-- **Linux with Wayland**: the desktop asks what may be recorded. A part of the screen, the ring of clicks, the camera in the corner and the keys for everywhere are not offered there.
-- The sound of a single program can only be recorded on Windows.
+| | |
+|---|---|
+| **What** | a screen, a part of it that you choose with the mouse, a window, or only the camera |
+| **Sound** | everything that is heard, and the microphone. Together they are on the first track, and then each on one of its own, so that you can still change them later. The sound of only one program can be recorded on Windows. |
+| **Quality** | small files, good, or very good; 30 or 60 pictures in a second |
+| **Camera** | in the corner; drag it with the mouse, the wheel makes it larger or smaller |
+| **With the mouse pointer**, **Show clicks** | a ring shows where you click |
+| **Begins** | at once, or in a few seconds |
+| **As MP4 at the end** | for programs that do not know MKV |
+
+- The graphics card packs the video if it can, else the processor.
+- The file is written every second: it can also be played after a power failure.
+- Recordings are in the folder "ExoMotion" among your videos; **Folder** opens it.
+
+**Afterwards**: ExoMotion can keep the last 1 to 30 minutes, and a button or **Ctrl+Shift+F10** saves them. It is off until you switch it on; what you do not save is deleted.
+
+**Linux with Wayland**: the system asks what may be recorded. A part of a screen, the ring around clicks, the camera in the corner and the keys that work from everywhere are not there.
+
+Recording needs ffmpeg. When it is missing, ExoMotion asks once and sets it up.
 
 ## Cutting
 
 ![Marking parts of a film](../pictures/cut-en.webp)
 
-**File → Cut** (Ctrl+X). **I** sets where a part begins, **O** where it ends; as many parts as you like. The old file is never changed.
+**File → Cut** (Ctrl+X) opens a bar below the picture. **I** marks where a part begins, **O** where it ends; there can be as many parts as you like. Each one can be played and taken away again. The original file is never changed.
 
-Usually nothing is packed again: that is quick and loses nothing, but a part begins at the key picture before it. **Exactly to the picture** packs only the pictures around the cut again.
+- Usually nothing is packed again: that is quick and loses nothing, but a part begins at the key picture before it. The bar tells where that is.
+- **Exactly to the picture** only packs the pictures around the cuts again.
+- **All parts in one file** puts them together, else every part becomes a file.
+- **Convert** hands the parts over to the window that converts.
+
+Sound tracks, subtitles and chapters come along. The new file lies beside the old one and is called `NAME (cut).mkv`.
 
 ## Converting
 
-![The window for converting](../pictures/convert-en.webp)
+![The window that converts](../pictures/convert-en.webp)
 
-**File → Convert videos** (Ctrl+K): files or whole folders into MKV, MP4 or WebM, or only the sound. A smaller CRF is a better picture and a larger file. **Try 10 seconds** shows how it will look and how large it
-will be.
+**File → Convert videos** (Ctrl+R): drop files or whole folders there, choose, press **Convert**.
 
-- HDR stays HDR if you like. x265 also keeps HDR10+ and Dolby Vision of the kinds 8 and 10, AV1 keeps Dolby Vision. Other kinds of Dolby Vision are left out, and that is told.
-- New files are called `NAME_q24.done.mkv`. What is there already is left out, so a folder can be gone on with later.
+- **Into**: MKV, MP4 or WebM, or only the sound as MP3, M4A or FLAC.
+- **How the picture is packed**: H.265 (small and fine), H.264 (plays everywhere), AV1 (smallest, slow), the graphics card (quick, larger), or not at all.
+- **CRF**: smaller is finer and makes a larger file; 20 to 28 is usual. **Keep fine details** smooths less.
+- **Size**, **Find black bars and cut them off**, and what happens to the sound.
+- **Try 10 seconds** shows how it will look and how large the file will be, before you wait for hours.
 
-## Televisions and the phone
+HDR stays HDR if you like, or becomes usual colours. x265 also keeps HDR10+ and Dolby Vision of the kinds 8 and 10, AV1 only such Dolby Vision. Other kinds of Dolby Vision are left out, and that is told.
 
-- **Playback → Play on another device** (Ctrl+D): Chromecast and televisions with DLNA in your network.
-- **Settings → Remote control** is off until you switch it on. Then the apps for other players control ExoMotion: Kore or Yatse for Kodi, VlcFreemote, M.A.L.P. (Android), the official Kodi Remote or MaximumMPD (iPhone).
-  Put in the address, the port and the code that you see there. On Linux there is also a page for the browser of the phone.
-- **KDE Connect** finds ExoMotion by itself.
+The new file is called `NAME_q24.done.mkv`. What is there already is left out, so a folder can be gone on with later. You can pause, leave one file out, or stop.
+
+## On a television
+
+![Choosing a television](../pictures/cast-en.webp)
+
+**Playback → Play on another device** (Ctrl+D) finds Chromecasts and televisions with DLNA in your network. Click one, and the video goes on there. The buttons and keys of ExoMotion then control the television; **On this computer** brings
+the video back.
+
+What the television does not know is converted while it plays; that needs ffmpeg. Subtitles go along. Only this one file is given out, only to this device.
+
+If nothing is found: the device has to be switched on and in the same network, and a firewall may have to let ExoMotion through.
+
+## From the phone
+
+![The page of the remote control](../pictures/remote-en.webp)
+
+**Settings → Remote control** is off until you switch on **Phones in my network may control ExoMotion**. Then there are several ways:
+
+- **Apps for Kodi**: Kore or Yatse (Android), Official Kodi Remote or SYBU (iPhone).
+- **Apps for VLC**: VlcFreemote, Wifi Remote Play (Android).
+- **Apps for MPD**: M.A.L.P. (Android), MaximumMPD (iPhone).
+- **A page for the browser of the phone** (Linux): read the picture with the camera of the phone.
+- **KDE Connect** finds ExoMotion by itself, nothing has to be switched on.
+
+Type the address, the port and the code that are shown there into the app. Only devices of your own network are answered. The apps for MPC-HC know no password, so they are off at first.
+
+## Your own buttons and look
+
+![The page "Appearance" of the settings](../pictures/appearance-en.webp)
+
+**Settings → Appearance**
+
+- **Colours**: light, dark, or as the system.
+- **Layout**: how the slider and the buttons lie. Besides the usual one there are seven: Line, Capsules, Centre, Island, Side panel, Simple and Floating, where the buttons lie freely in the picture.
+- **Skin**: 17 with other colours and icons. Every skin goes with every layout. More of them can be put into the folder of the skins ([how to make one](../skins.md)).
+
+![The seven layouts](../pictures/layouts.webp)
+
+![Only the video, with the layout "Floating"](../pictures/floating-en.webp)
+
+**Settings → Buttons**
+
+![The page "Buttons" of the settings](../pictures/buttons-en.webp)
+
+- Choose first which ones: the buttons that play, or the icon bar.
+- Switch them on and off, and drag the rows to put them in order. **Line below** puts a line between two groups.
+- This counts for every layout and every skin. What does not fit into a narrow window is left out there.
+
+## The settings, page by page
+
+Everything counts at once, there is nothing to confirm.
+
+| Page | What is there |
+|---|---|
+| **General** | language, icon of the program |
+| **Appearance** | colours, layout, skin: [above](#your-own-buttons-and-look) |
+| **Buttons** | the buttons and their order, menu bar, icon bar: [above](#your-own-buttons-and-look) |
+| **Playback** | the rest of the folder, going on, subtitles that begin by themselves, music equally loud, amplifier |
+| **Video** | who unpacks it, drawing the window with the processor, HDR |
+| **System** | one window, icon beside the clock, messages, menu of the desktop and "Open with" |
+| **Keys** | every command with its keys: press the pencil and then the new key |
+| **Status** | the programs that ExoMotion uses, whether they are missing or old, and a button that sets them up |
+| **Plugins** | switches each plugin on and off, folder for more |
+| a page for each plugin | what it can do, and its own settings |
+
+![The page "Playback"](../pictures/playback-en.webp)
+
+![The page "Video"](../pictures/video-en.webp)
+
+![The page "System"](../pictures/system-en.webp)
+
+![The page "Keys"](../pictures/keys-en.webp)
+
+![The page "Status"](../pictures/status-en.webp)
+
+### Plugins
+
+![The page "Plugins"](../pictures/plugins-en.webp)
+
+The recorder, cutting and converting, playing on other devices, the remote control and the subtitles from the internet are plugins of this project. They are on from the start and can be switched off. Each is a program of its own: if it
+crashes, the video goes on.
+
+Plugins of others are off until you switch them on. A plugin can do everything that you can do on this computer: take only those that you trust. How to write one: [for developers](../developer/en.md#a-first-plugin).
+
+## Command line
+
+```
+exomotion                              opens the window
+exomotion film.mkv                     plays a file
+exomotion Series/ music.mp3 list.m3u8  several files, folders and lists
+exomotion https://example.org/video    an address
+exomotion --version                    tells the version
+```
+
+If ExoMotion is already open, the files open in that window. **Settings → System → One window** switches that off.
 
 ## Questions and answers
 
 ### How do I get a newer version?
 
+![The About window](../pictures/about-en.webp)
+
 **Help → About ExoMotion → Look for a newer version.** Only this button asks GitHub. The new version is loaded, checked and tried before it takes the place of the old one; if anything goes wrong, the old one stays.
 
-### Does it send anything to the internet?
+### Does it send anything into the internet?
 
-Only for what you ask it to do: opening an address, finding subtitles (the fingerprint and the name of the film), loading a missing program. There is no account, and nothing is collected.
+Only for what you ask it to do: opening an address, looking for subtitles (a fingerprint and the name of the film), loading a program that is missing, looking for a newer version. There is no account and nothing is collected.
 
-### Where is everything kept?
+### Where is everything?
 
-In the folder of the settings: Windows `%APPDATA%\exomotion`, Linux `~/.config/exomotion` and `~/.local/share/exomotion`. Recordings and saved videos lie in the folder "ExoMotion" among your videos.
+| | Windows | Linux |
+|---|---|---|
+| Settings, what is remembered of the videos, skins, plugins | `%APPDATA%\exomotion` | `~/.config/exomotion` |
+| Programs that were loaded (yt-dlp, Deno, ffmpeg) | `%LOCALAPPDATA%\exomotion\tools` | `~/.local/share/exomotion/tools` |
+
+Recordings and saved videos are among your videos in the folder "ExoMotion".
 
 ### The small package or the AppImage?
 
-The AppImage has everything in it and runs without installing. The small one uses Qt and mpv of your system: it looks like your other programs and gets new versions of mpv with the system.
+The AppImage has everything in it and runs without installing anything. The small one uses the Qt and mpv of your system: it looks like your other programs, and mpv is updated together with the system.
 
-### Windows warns when it is started for the first time
+### Windows warns at the first start
 
-The program is not signed: that costs money every year. The checksums on the page of the release tell whether your file is the right one.
+The program has no digital signature, because that costs money every year. The checksums on the page of the release tell whether you have the right file.
 
-### Can it play protected DVDs or Blu-rays?
+### Does it play protected DVDs or Blu-rays?
 
 No. Discs are not supported.
+
+### Something does not work
+
+Please [tell us](https://github.com/JoeSz/ExoMotion/issues): which version (**Help → About ExoMotion**), which system, and what you did.

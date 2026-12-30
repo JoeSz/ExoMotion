@@ -55,6 +55,8 @@ pub struct Look {
     pub smooth_bands: bool,
     /// Against the combs of old television recordings; only where the video says that it needs it.
     pub deinterlace: bool,
+    /// Also where the video does not say it: many old files have forgotten it.
+    pub deinterlace_always: bool,
     pub eyes: Eyes,
     pub swap_eyes: bool,
     /// Without its black bars: "1920x800+0+140".
@@ -79,6 +81,7 @@ impl Default for Look {
             noise: 0,
             smooth_bands: false,
             deinterlace: true,
+            deinterlace_always: false,
             eyes: Eyes::Off,
             swap_eyes: false,
             crop: String::new(),
@@ -100,6 +103,19 @@ impl Look {
             crop: String::new(),
             ..self.clone()
         }
+    }
+
+    /// Against combs. 0: where the video says so, 1: always, 2: never.
+    pub fn combs(&self) -> usize {
+        match (self.deinterlace, self.deinterlace_always) {
+            (true, false) => 0,
+            (true, true) => 1,
+            (false, _) => 2,
+        }
+    }
+
+    pub fn set_combs(&mut self, how: usize) {
+        (self.deinterlace, self.deinterlace_always) = (how != 2, how == 1);
     }
 
     pub fn change_zoom(&mut self, larger: bool) {
@@ -172,7 +188,7 @@ impl Look {
             ("sharpen", format!("{:.2}", f64::from(self.sharpness.clamp(0, 100)) / 100.0)),
             ("glsl-shaders", crate::noise::file(self.noise)),
             ("deband", yes(self.smooth_bands)),
-            ("deinterlace", if self.deinterlace { "auto" } else { "no" }.into()),
+            ("deinterlace", ["auto", "yes", "no"][self.combs()].into()),
             // The filters need the pictures in the memory; without them they stay on the graphics card.
             ("hwdec", if self.needs_filters() { "auto-copy" } else { "auto" }.into()),
             ("vf", self.filters()),
@@ -227,6 +243,18 @@ mod tests {
         assert_eq!(option(&look, 1.0, 1.0, "hwdec"), "auto-copy");
         // The usual one for all videos has none of it.
         assert_eq!(look.for_all(), Look::default());
+    }
+
+    #[test]
+    fn combs_by_themselves_always_or_never() {
+        let mut look = Look::default();
+        let mut told = Vec::new();
+        for how in [0, 1, 2, 0] {
+            look.set_combs(how);
+            assert_eq!(look.combs(), how);
+            told.push(option(&look, 1.0, 1.0, "deinterlace"));
+        }
+        assert_eq!(told, ["auto", "yes", "no", "auto"]);
     }
 
     #[test]

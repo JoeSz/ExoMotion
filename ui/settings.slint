@@ -140,7 +140,7 @@ export component SettingsWindow inherits Window {
     title: @tr("Settings") + " – ExoMotion";
     in property <image> app-icon;
     icon: app-icon;
-    preferred-width: 800px;
+    preferred-width: 830px;
     preferred-height: 660px;
     min-width: 620px;
     min-height: 420px;
@@ -381,7 +381,9 @@ export component SettingsWindow inherits Window {
                                     }
                                 }
                                 Label { text: @tr("Skin: other colours and icons"); }
-                                ScrollView {
+                                skins := ScrollView {
+                                    // As many beside each other as there is room for: the names of the pages are longer in some languages.
+                                    property <int> beside: max(1, floor((self.width - 16px) / 127px));
                                     vertical-stretch: 1;
                                     min-height: 120px;
                                     content-width: cards.width;
@@ -389,11 +391,11 @@ export component SettingsWindow inherits Window {
                                     cards := Rectangle {
                                         x: 0;
                                         y: 0;
-                                        width: 4 * 127px;
-                                        height: ceil(root.skins.length / 4) * 112px;
+                                        width: skins.beside * 127px;
+                                        height: ceil(root.skins.length / skins.beside) * 112px;
                                         for skin[number] in root.skins: SkinCard {
-                                            x: mod(number, 4) * 127px;
-                                            y: floor(number / 4) * 112px;
+                                            x: mod(number, skins.beside) * 127px;
+                                            y: floor(number / skins.beside) * 112px;
                                             shown: skin;
                                             chosen: number == root.skin-index;
                                             clicked => { root.skin-chosen(number); }

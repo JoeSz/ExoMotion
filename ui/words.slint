@@ -53,6 +53,9 @@ export global Words {
             : @tr("Original size (1:1)");
     }
     pure public function zoom(percent: int) -> string { return @tr("Zoom: {} %", percent); }
+    pure public function combs(how: int) -> string {
+        return how == 0 ? @tr("Deinterlacing: automatic") : how == 1 ? @tr("Deinterlacing: always") : @tr("Deinterlacing: off");
+    }
     pure public function bars(what: int) -> string {
         return what == 0 ? @tr("The black bars are back.")
             : what == 1 ? @tr("Looking for black bars…")
@@ -200,6 +203,7 @@ export global Words {
             : id == "only-video" ? @tr("Only the video")
             : id == "leave" ? @tr("Leave full screen or “Only the video”")
             : id == "show-list" ? @tr("List")
+            : id == "show-time" ? @tr("Show the time")
             : id == "information" ? @tr("File information")
             : id == "boss" ? @tr("Boss key: stop and hide")
             : id == "open" ? @tr("Open…")
@@ -237,6 +241,7 @@ export global Words {
             : id == "turn-left" ? @tr("Turn to the left")
             : id == "mirror" ? @tr("Left and right swapped")
             : id == "flip" ? @tr("Upside down")
+            : id == "combs" ? @tr("Remove combs (deinterlacing)")
             : id == "picture" ? @tr("Brightness and colours…")
             : id == "save-picture" ? @tr("Save this picture")
             : id == "show-picture" ? @tr("Save and open in ExoImageViewer")
