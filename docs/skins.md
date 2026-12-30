@@ -103,8 +103,10 @@ The icons of ExoMotion:
 | `screenshot-all-monitors` | save the picture | `applets-screenshooter`, `camera-photo` |
 | `settings` | settings | `settings-configure`, `configure`, `preferences-system` |
 | `transform-crop` | cut | `image-crop` |
+| `show-menubar` | the menu bar | `application-menu`, `show-menu`, `open-menu` |
+| `folder` | open a folder | `folder-video`, `folder-videos` |
 
-The icons of ExoMotion itself have one colour and are always drawn in that of the text. The logo of the program is not replaced.
+Whatever a skin does not bring comes from the icons of ExoMotion itself: the coloured ones of Papirus, or, with `one-color = true` and in the layouts "Simple" and "Floating", plain ones in the colour of the text. The logo of the program is not replaced.
 
 ## Trying it
 

@@ -7,14 +7,20 @@ export component IconButton inherits Rectangle {
     in property <bool> enabled: true;
     // Something is switched on.
     in property <bool> lit;
+    // For the layouts: how large the picture is, its colour, and what lies behind it.
+    in property <length> picture: 20px;
+    in property <brush> ink: Theme.foreground;
+    in property <brush> ground: transparent;
+    // White on a picture: a trace of dark behind it.
+    in property <bool> shadow;
     callback clicked;
     width: 38px;
     height: 32px;
     border-radius: 5px;
-    background: !enabled ? transparent : area.pressed ? Theme.foreground.with-alpha(0.22)
-        : area.has-hover ? Theme.foreground.with-alpha(0.12)
+    background: !enabled ? root.ground : area.pressed ? root.ink.with-alpha(0.22)
+        : area.has-hover ? (root.ground == transparent ? root.ink.with-alpha(0.12) : root.ground.darker(0.12))
         // (An icon with colours of its own cannot show it.)
-        : root.lit && root.icon.colored ? Theme.accent-background.with-alpha(0.3) : transparent;
+        : root.lit && root.icon.colored ? Theme.accent-background.with-alpha(0.3) : root.ground;
     accessible-role: button;
     accessible-label: name;
     accessible-enabled: enabled;
@@ -24,11 +30,20 @@ export component IconButton inherits Rectangle {
         enabled: root.enabled;
         clicked => { root.clicked(); }
     }
-    Image {
-        width: 20px;
-        height: 20px;
+    if root.shadow: Image {
+        y: (parent.height - self.height) / 2 + 1px;
+        width: root.picture;
+        height: root.picture;
         source: root.icon.image;
-        colorize: root.icon.colored ? transparent : root.lit ? Theme.accent-ink : Theme.foreground;
+        colorize: #000000;
+        opacity: 0.4;
+    }
+    Image {
+        // (The coloured ones reach to their edges less.)
+        width: root.icon.colored ? root.picture * 1.12 : root.picture;
+        height: self.width;
+        source: root.icon.image;
+        colorize: root.icon.colored ? transparent : root.lit ? Theme.accent-ink : root.ink;
         opacity: root.enabled ? 1 : 0.35;
     }
 }

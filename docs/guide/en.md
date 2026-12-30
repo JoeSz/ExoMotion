@@ -46,8 +46,11 @@ All of them can be changed under **Settings → Keys**.
 
 ![The page "Buttons" of the settings](../pictures/buttons-en.webp)
 
-- **Settings → Buttons**: which buttons are below the picture. Drag the rows to put them in order. What does not fit into a narrow window is left out there.
-- **Settings → Appearance**: light, dark or as the system; 16 skins with other colours and icons. More of them can be put into the folder of the skins ([how to make one](../skins.md)).
+- **The bars**: the menu, below it the icon bar, and below the picture the buttons that play. **View → Menu bar** and **Icon bar** hide and show them; **F10**, **Ctrl+M** or the right mouse button on the picture bring the menu back.
+- **Settings → Buttons**: switch the buttons of the icon bar and those that play on and off, and drag the rows to put them in order. This counts for every layout and every skin. What does not fit into a narrow window is left out there.
+- **Settings → Appearance → Layout**: how the slider and the buttons lie. Besides the usual one there are seven: line, capsules, centre, island, side panel, simple, and floating (as in GNOME Showtime). Every skin goes with every
+  layout.
+- **Settings → Appearance**: light, dark or as the system; 17 skins with other colours and icons (without one the icons are those of Papirus). More of them can be put into the folder of the skins ([how to make one](../skins.md)).
 - **Settings → System**: the icon beside the clock, and a message when a new song begins or something is ready.
 
 ## Where was I?
@@ -127,6 +130,10 @@ will be.
 - **KDE Connect** finds ExoMotion by itself.
 
 ## Questions and answers
+
+### How do I get a newer version?
+
+**Help → About ExoMotion → Look for a newer version.** Only this button asks GitHub. The new version is loaded, checked and tried before it takes the place of the old one; if anything goes wrong, the old one stays.
 
 ### Does it send anything to the internet?
 

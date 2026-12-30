@@ -9,8 +9,17 @@ fn main() {
         "macos" => "cupertino",
         _ => "fluent",
     };
+    // Linux: ui/linux-menu/menu.slint takes the place of Slint's own menus, which have much more air than those of the desktop.
+    let mut own_parts = Vec::new();
+    if style == "qt" {
+        // For NativePalette in there: the usual Palette cannot be used by a part of the widgets themselves.
+        // SAFETY: nothing else runs in this build script.
+        unsafe { std::env::set_var("SLINT_ENABLE_EXPERIMENTAL_FEATURES", "internal-types") };
+        own_parts.push(std::path::PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR")).join("ui/linux-menu"));
+    }
     let config = slint_build::CompilerConfiguration::new()
         .with_style(style.into())
+        .with_include_paths(own_parts)
         .with_bundled_translations("lang")
         // The .po files have no msgctxt: one English text has one translation everywhere.
         .with_default_translation_context(slint_build::DefaultTranslationContext::None);
@@ -39,6 +48,7 @@ fn embed_icon() {
 fn build_qt_part() {
     println!("cargo:rerun-if-changed=src/picture/qt.rs");
     println!("cargo:rerun-if-changed=src/picture/qt/colours.rs");
+    println!("cargo:rerun-if-changed=src/picture/qt/menus.rs");
     let mut config = cpp_build::Config::new();
     for flag in std::env::var("DEP_QT_COMPILE_FLAGS").unwrap_or_default().split_terminator(';') {
         config.flag(flag);

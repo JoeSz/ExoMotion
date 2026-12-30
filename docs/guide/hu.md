@@ -46,8 +46,11 @@ Mindegyik átállítható itt: **Beállítások → Billentyűk**.
 
 ![A beállítások „Gombok” oldala](../pictures/buttons-hu.webp)
 
-- **Beállítások → Gombok**: mely gombok legyenek a kép alatt. A sorokat húzással rendezheted. Ami egy keskeny ablakba nem fér be, az ott kimarad.
-- **Beállítások → Megjelenés**: világos, sötét, vagy ahogy a rendszer; 16 skin más színekkel és ikonokkal. A skinek mappájába továbbiakat is tehetsz ([így készül egy](../skins.md), angolul).
+- **A sávok**: a menü, alatta az ikonsor, a kép alatt pedig a lejátszás gombjai. A **Nézet → Menüsor** és az **Ikonsor** elrejti vagy megmutatja őket; a menüt az **F10**, a **Ctrl+M** vagy a képen a jobb egérgomb hozza vissza.
+- **Beállítások → Gombok**: itt kapcsolod ki és be az ikonsor és a lejátszás gombjait, és a sorokat húzással rendezheted. Ez minden elrendezésre és skinre érvényes. Ami egy keskeny ablakba nem fér be, az ott kimarad.
+- **Beállítások → Megjelenés → Elrendezés**: hogyan áll az idősáv és a gombok. Az alapon kívül hét van: vonal, kapszulák, középpont, sziget, oldalsáv, egyszerű és lebegő (mint a GNOME Showtime). Bármelyik skin mehet
+  bármelyik elrendezéssel.
+- **Beállítások → Megjelenés**: világos, sötét, vagy ahogy a rendszer; 17 skin más színekkel és ikonokkal (skin nélkül az ikonok a Papirus ikonjai). A skinek mappájába továbbiakat is tehetsz ([így készül egy](../skins.md), angolul).
 - **Beállítások → Rendszer**: az óra melletti ikon, és értesítés, ha új szám indul vagy elkészült valami.
 
 ## Hol hagytam abba?
@@ -127,6 +130,10 @@ kép, és mekkora lesz a fájl.
 - A **KDE Connect** magától megtalálja az ExoMotiont.
 
 ## Kérdések és válaszok
+
+### Hogyan kapok újabb változatot?
+
+**Súgó → Az ExoMotion névjegye → Új változat keresése.** Csak ez a gomb kérdezi meg a GitHubot. Az új változatot letölti, ellenőrzi és kipróbálja, mielőtt a régi helyére teszi; ha bármi nem sikerül, a régi marad.
 
 ### Küld valamit az internetre?
 

@@ -183,6 +183,12 @@ pub struct Settings {
     pub appearance: i32,
     /// The buttons below the picture in their order (src/toolbar.rs); empty: the usual ones.
     pub bar: Vec<String>,
+    /// The bars above the picture, and the buttons of the icon bar; empty: the usual ones.
+    pub menu_bar: bool,
+    pub icon_bar: bool,
+    pub icons: Vec<String>,
+    /// How they are arranged: one of `toolbar::LAYOUTS`; empty: the usual way.
+    pub layout: String,
     /// An icon beside the clock, and messages of the desktop.
     pub tray: bool,
     pub notify: bool,
@@ -238,6 +244,10 @@ impl Default for Settings {
             subtitle_languages: Vec::new(),
             appearance: 0,
             bar: Vec::new(),
+            menu_bar: true,
+            icon_bar: true,
+            icons: Vec::new(),
+            layout: String::new(),
             tray: true,
             notify: true,
             headphones: false,

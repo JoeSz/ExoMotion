@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-const USER_AGENT: &str = concat!("ExoMotion/", env!("CARGO_PKG_VERSION"), " (desktop video player)");
+pub const USER_AGENT: &str = concat!("ExoMotion/", env!("CARGO_PKG_VERSION"), " (desktop video player)");
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Thing {
@@ -169,7 +169,7 @@ impl Step {
     }
 }
 
-fn agent() -> ureq::Agent {
+pub fn agent() -> ureq::Agent {
     ureq::Agent::config_builder()
         .timeout_connect(Some(Duration::from_secs(20)))
         .timeout_recv_response(Some(Duration::from_secs(60)))
@@ -251,6 +251,41 @@ fn load_ffmpeg(_report: &dyn Fn(f32), _stop: &AtomicBool) -> Result<(), String> 
     Err("only for Windows".into())
 }
 
+fn ask(address: &str) -> Result<ureq::http::Response<ureq::Body>, String> {
+    let answer = agent().get(address).header("User-Agent", USER_AGENT).call();
+    answer.map_err(|err| format!("{address}: {err}"))
+}
+
+/// Loads a file and tells its SHA-256. `report`: how much is done, 0 to 1. An empty error: stopped.
+pub fn load_to(
+    address: &str,
+    target: &Path,
+    size: u64,
+    report: &dyn Fn(f32),
+    stop: &AtomicBool,
+) -> Result<String, String> {
+    let said = |err: std::io::Error| err.to_string();
+    let mut input = ask(address)?.into_body().into_with_config().limit(1 << 30).reader();
+    let mut output = std::fs::File::create(target).map_err(said)?;
+    let mut sum = ring::digest::Context::new(&ring::digest::SHA256);
+    let (mut block, mut loaded) = (vec![0; 1 << 16], 0_u64);
+    loop {
+        if stop.load(Ordering::Relaxed) {
+            return Err(String::new());
+        }
+        let read = input.read(&mut block).map_err(said)?;
+        if read == 0 {
+            break;
+        }
+        output.write_all(&block[..read]).map_err(said)?;
+        sum.update(&block[..read]);
+        loaded += read as u64;
+        report(loaded as f32 / size.max(loaded).max(1) as f32);
+    }
+    output.sync_all().map_err(said)?;
+    Ok(sum.finish().as_ref().iter().map(|byte| format!("{byte:02x}")).collect())
+}
+
 fn fetch(
     folder: &Path,
     (base, file, sums): (&str, &str, &str),
@@ -261,41 +296,14 @@ fn fetch(
     stop: &AtomicBool,
 ) -> Result<(), String> {
     let said = |err: std::io::Error| err.to_string();
-    let ask = |name: &str| {
-        let address = format!("{base}/{name}");
-        agent()
-            .get(&address)
-            .header("User-Agent", USER_AGENT)
-            .call()
-            .map_err(|err| format!("{address}: {err}"))
-    };
-    let list = ask(sums)?.into_body().read_to_string().map_err(|err| err.to_string())?;
+    let list = ask(&format!("{base}/{sums}"))?.into_body().read_to_string().map_err(|err| err.to_string())?;
     let wanted = sum_in(&list, file).ok_or_else(|| format!("{sums}: {file}"))?;
     std::fs::create_dir_all(folder).map_err(said)?;
     // Under another name until it is complete and checked.
     let trial = folder.join(format!("{file}.part"));
     let new = folder.join("new");
     let work = || -> Result<(), String> {
-        let mut input = ask(file)?.into_body().into_with_config().limit(1 << 30).reader();
-        let mut output = std::fs::File::create(&trial).map_err(said)?;
-        let (mut sum, mut block, mut loaded) =
-            (ring::digest::Context::new(&ring::digest::SHA256), vec![0; 1 << 16], 0_u64);
-        loop {
-            if stop.load(Ordering::Relaxed) {
-                return Err(String::new());
-            }
-            let read = input.read(&mut block).map_err(said)?;
-            if read == 0 {
-                break;
-            }
-            output.write_all(&block[..read]).map_err(said)?;
-            sum.update(&block[..read]);
-            loaded += read as u64;
-            report(loaded as f32 / size.max(loaded).max(1) as f32);
-        }
-        output.sync_all().map_err(said)?;
-        drop(output);
-        let sum: String = sum.finish().as_ref().iter().map(|byte| format!("{byte:02x}")).collect();
+        let sum = load_to(&format!("{base}/{file}"), &trial, size, report, stop)?;
         if sum != wanted {
             return Err(format!("{file}: SHA-256"));
         }
@@ -323,13 +331,13 @@ fn fetch(
 }
 
 #[cfg(unix)]
-fn may_run(file: &Path) -> Result<(), String> {
+pub fn may_run(file: &Path) -> Result<(), String> {
     use std::os::unix::fs::PermissionsExt;
     std::fs::set_permissions(file, std::fs::Permissions::from_mode(0o755)).map_err(|err| err.to_string())
 }
 
 #[cfg(not(unix))]
-fn may_run(_file: &Path) -> Result<(), String> {
+pub fn may_run(_file: &Path) -> Result<(), String> {
     Ok(())
 }
 
@@ -372,6 +380,24 @@ fn install(manager: &str, names: &[&'static str]) -> Result<(), String> {
     }
 }
 
+/// A server of our own gives these answers, one after the other.
+#[cfg(test)]
+pub fn serve(answers: Vec<Vec<u8>>) -> String {
+    let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = format!("http://{}", server.local_addr().unwrap());
+    std::thread::spawn(move || {
+        for answer in answers {
+            let (mut stream, _) = server.accept().unwrap();
+            let mut asked = [0; 2048];
+            let _ = stream.read(&mut asked);
+            let head =
+                format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", answer.len());
+            stream.write_all(&[head.as_bytes(), &answer].concat()).unwrap();
+        }
+    });
+    address
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -400,26 +426,6 @@ mod tests {
         assert_eq!(install_words("apt-get", &["a", "b"]).join(" "), "-y install a b");
         // Only Arch has them new enough.
         assert!(packages("apt-get", Thing::YtDlp).is_empty() && !packages("pacman", Thing::Deno).is_empty());
-    }
-
-    /// A server of our own gives these answers, one after the other.
-    #[cfg(unix)]
-    fn serve(answers: Vec<Vec<u8>>) -> String {
-        let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        let address = format!("http://{}", server.local_addr().unwrap());
-        std::thread::spawn(move || {
-            for answer in answers {
-                let (mut stream, _) = server.accept().unwrap();
-                let mut asked = [0; 2048];
-                let _ = stream.read(&mut asked);
-                let head = format!(
-                    "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
-                    answer.len()
-                );
-                stream.write_all(&[head.as_bytes(), &answer].concat()).unwrap();
-            }
-        });
-        address
     }
 
     #[cfg(unix)]

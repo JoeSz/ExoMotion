@@ -3,8 +3,10 @@ import { Icons, SkinColors, Theme } from "theme.slint";
 import { Button, LineEdit } from "std-widgets.slint";
 import { Act, Bar, BarRow } from "bar.slint";
 import { Controls } from "controls.slint";
+import { Arranged, BarGroup, BigPlay, CornerStrip, IconBar, MiddleStrip, TopStrip } from "layouts.slint";
 import { Tray } from "tray.slint";
 import { SetupRow, SetupWindow } from "setup.slint";
+import { AboutWindow } from "about.slint";
 import { DevicePanel, SoundPanel, SoundValues, SubtitlePanel, SubtitleValues } from "panels.slint";
 import { Entry, PlaylistBar } from "playlist.slint";
 import { LookValues, PicturePanel } from "picture.slint";
@@ -15,7 +17,7 @@ import { PageEntry } from "page_list.slint";
 import { PluginRow, TextWindow } from "plugins.slint";
 import { FoundSubtitle, SubtitleWindow } from "subtitle_search.slint";
 import { AppIcons, KeyRow, RemotePorts, RemoteWays, SettingsWindow, SkinRow, ToolRow } from "settings.slint";
-export { Act, AppIcons, Bar, BarRow, Icons, ConvertRow, ConvertValues, ConvertWindow, CutPart, Entry, FoundSubtitle, KeyRow, Keys, LookValues, PageEntry, PluginRow, RecorderWindow, RemotePorts, RemoteWays, SettingsWindow, SetupRow, SetupWindow, SkinColors, SkinRow, SoundValues, SubtitleValues, SubtitleWindow, TextWindow, Theme, ToolRow, Tray, Words }
+export { AboutWindow, Act, AppIcons, BarGroup, Bar, BarRow, Icons, ConvertRow, ConvertValues, ConvertWindow, CutPart, Entry, FoundSubtitle, KeyRow, Keys, LookValues, PageEntry, PluginRow, RecorderWindow, RemotePorts, RemoteWays, SettingsWindow, SetupRow, SetupWindow, SkinColors, SkinRow, SoundValues, SubtitleValues, SubtitleWindow, TextWindow, Theme, ToolRow, Tray, Words }
 
 export struct Info {
     file: string, container: string, video: string, colours: string, decoder: string, sound: string, untouched: bool, lost: string
@@ -91,7 +93,21 @@ export component MainWindow inherits Window {
     in property <bool> can-cast;
     // The buttons that fit, and the room for them.
     in property <[string]> bar;
-    out property <float> bar-room: (root.bare ? min(root.width - (root.list-open ? playlist.width : 0px) - 32px, 820px) : root.width) / 1px - 16;
+    out property <float> bar-room: (root.layout > 0 ? controls-place.width : root.bare ? min(root.width - (root.list-open ? playlist.width : 0px) - 32px, 820px) : root.width) / 1px - 16;
+    // How the slider and the buttons are arranged (ui/layouts.slint), and where the buttons lie then.
+    in property <int> layout;
+    in property <[BarGroup]> bar-left;
+    in property <[string]> bar-middle;
+    in property <[BarGroup]> bar-right;
+    // The bars above the picture; both can be hidden. The right mouse button and F10 bring them back.
+    in property <bool> show-menu: true;
+    in property <bool> show-icons: true;
+    in property <[BarGroup]> icons-left;
+    in property <[BarGroup]> icons-right;
+    out property <float> icons-room: root.width / 1px - 14;
+    callback choose-icons;
+    in property <string> time-now;
+    in property <string> time-whole;
     // The keys arrive here: the window is in front.
     out property <bool> active: keys.has-focus;
     // The sound of films with 5.1 or 7.1 for headphones.
@@ -171,7 +187,7 @@ export component MainWindow inherits Window {
     callback tools-changed(string);
     in property <bool> can-load-mpv;
     callback load-mpv;
-    out property <bool> dragging: controls.dragging;
+    out property <bool> dragging: controls.dragging || arranged.dragging;
 
     callback act(Act);
     callback key(string, bool, bool, bool) -> bool;
@@ -207,10 +223,22 @@ export component MainWindow inherits Window {
     // No bars: the controls lie over the picture and come with the mouse.
     property <bool> bare: only-video || full;
     property <bool> shown: true;
-    out property <length> picture-y: 0px;
+    // They lie over the picture: the island and "Floating" always do.
+    property <bool> floats: root.bare || root.layout == 4 || root.layout == 7;
+    // The side panel: its width beside the picture.
+    property <length> side-width: root.layout == 5 ? min(root.width * 0.45, 300px) : 0px;
+    // What lies at the top of the picture begins below the upper part of the island.
+    property <length> inset: root.layout == 4 ? 68px : 16px;
+    changed layout => { root.wake(); }
+    // The big button in the middle goes away after a moment, so that the picture can be seen.
+    property <bool> big-awake;
+    big-end := Timer { interval: 2.5s; running: root.big-awake; triggered => { root.big-awake = false; } }
+    changed playing => { root.big-awake = !root.playing; big-end.restart(); }
+    out property <length> picture-y: root.show-icons && !root.bare ? 38px : 0px;
+    changed picture-y => { root.area-changed(); }
     property <length> cut-height: root.cutting && !root.bare ? cut-bar.height : 0px;
-    out property <length> picture-height: root.height - (bare ? 0px : controls-place.height) - cut-height;
-    out property <length> picture-width: root.width - (bare || !list-open ? 0px : playlist.width);
+    out property <length> picture-height: root.height - root.picture-y - (root.floats || root.layout == 5 ? 0px : controls-place.height) - cut-height;
+    out property <length> picture-width: root.width - (bare ? 0px : root.layout == 5 ? root.side-width : list-open ? playlist.width : 0px);
     changed picture-width => { root.area-changed(); }
     out property <length> content-height: root.height;
     out property <length> content-width: root.width;
@@ -223,6 +251,7 @@ export component MainWindow inherits Window {
         root.hidden-name = false;
         root.shown = true;
         hide.restart();
+        if (!root.playing) { root.big-awake = true; big-end.restart(); }
     }
 
     // Around the video. In full screen it stays black: a light edge would dazzle.
@@ -250,12 +279,12 @@ export component MainWindow inherits Window {
 
     hide := Timer {
         interval: 2s;
-        running: root.bare && root.shown && root.loaded && !over-controls.has-hover && !controls.dragging;
+        running: root.floats && root.shown && root.loaded && !over-controls.has-hover && !strip.hovered && !middle.hovered && !corners.hovered && !root.dragging;
         triggered => { root.shown = false; }
     }
 
     MenuBar {
-        visible: !root.bare;
+        visible: !root.bare && root.show-menu;
         Menu {
             title: @tr("File");
             MenuItem { title: @tr("Open…") + Keys.of("open", Keys.version); enabled: root.usable; activated => { root.act(Act.open); } }
@@ -448,6 +477,14 @@ export component MainWindow inherits Window {
             MenuItem { title: @tr("Full screen") + Keys.of("full-screen", Keys.version); activated => { root.act(Act.full-screen); } }
             MenuSeparator { }
             MenuItem { title: @tr("File information") + Keys.of("information", Keys.version); enabled: root.loaded; activated => { root.act(Act.information); } }
+            MenuSeparator { }
+            MenuItem { title: @tr("Menu bar") + Keys.of("menu-bar", Keys.version); checkable: true; checked: root.show-menu; activated => { root.act(Act.menu-bar); } }
+            MenuItem { title: @tr("Icon bar") + Keys.of("icon-bar", Keys.version); checkable: true; checked: root.show-icons; activated => { root.act(Act.icon-bar); } }
+        }
+        Menu {
+            title: @tr("Help");
+            MenuItem { title: @tr("User guide") + Keys.of("guide", Keys.version); activated => { root.act(Act.guide); } }
+            MenuItem { title: @tr("About ExoMotion") + Keys.of("about", Keys.version); activated => { root.act(Act.about); } }
         }
     }
 
@@ -467,7 +504,7 @@ export component MainWindow inherits Window {
                 return event.proposed-action;
             }
 
-            ContextMenuArea {
+            context := ContextMenuArea {
                 Menu {
                     MenuItem { title: (root.playing ? @tr("Pause") : @tr("Play")) + Keys.of("toggle", Keys.version); enabled: root.usable; activated => { root.act(Act.toggle); } }
                     MenuItem { title: @tr("Stop") + Keys.of("stop", Keys.version); enabled: root.loaded; activated => { root.act(Act.stop); } }
@@ -488,9 +525,12 @@ export component MainWindow inherits Window {
                     }
                     MenuSeparator { }
                     MenuItem { title: (root.only-video ? @tr("With menu and bars") : @tr("Only the video")) + Keys.of("only-video", Keys.version); activated => { root.act(Act.only-video); } }
+                    if !root.bare: MenuItem { title: @tr("Menu bar") + Keys.of("menu-bar", Keys.version); checkable: true; checked: root.show-menu; activated => { root.act(Act.menu-bar); } }
+                    if !root.bare: MenuItem { title: @tr("Icon bar") + Keys.of("icon-bar", Keys.version); checkable: true; checked: root.show-icons; activated => { root.act(Act.icon-bar); } }
                     MenuItem { title: @tr("Settings…") + Keys.of("settings", Keys.version); activated => { root.act(Act.settings); } }
                     MenuItem { title: (root.full ? @tr("Leave full screen") : @tr("Full screen")) + Keys.of("full-screen", Keys.version); activated => { root.act(Act.full-screen); } }
                     MenuSeparator { }
+                    MenuItem { title: @tr("About ExoMotion") + Keys.of("about", Keys.version); activated => { root.act(Act.about); } }
                     MenuItem { title: @tr("Quit") + Keys.of("quit", Keys.version); activated => { root.act(Act.quit); } }
                 }
 
@@ -545,7 +585,7 @@ export component MainWindow inherits Window {
             height: titles.preferred-height;
             background: @linear-gradient(180deg, #00000000 0%, #000000c8 45%);
             titles := VerticalLayout {
-                padding: 24px; padding-top: 40px; padding-bottom: root.bare ? 110px : 20px;
+                padding: 24px; padding-top: 40px; padding-bottom: root.floats && root.layout != 5 ? 130px : 20px;
                 spacing: 4px;
                 Text { text: root.music-title; color: white; font-size: 22px; font-weight: 600; horizontal-alignment: center; overflow: elide; }
                 Text { text: root.music-of; color: #d8d8d8; font-size: 15px; horizontal-alignment: center; overflow: elide; }
@@ -591,7 +631,7 @@ export component MainWindow inherits Window {
         // A plugin is at work.
         if root.plugin-running != "": Rectangle {
             x: root.picture-width - self.width - 16px;
-            y: root.picture-y + root.picture-height - self.height - 16px - (root.bare ? 90px : 0px);
+            y: root.picture-y + root.picture-height - self.height - 16px - (root.floats && root.layout != 5 ? 110px : 0px);
             width: plugin-row.preferred-width;
             height: plugin-row.preferred-height;
             border-radius: 6px;
@@ -609,7 +649,7 @@ export component MainWindow inherits Window {
         if root.note != "": Rectangle {
             // (Beside a panel that is open.)
             x: root.panel == 0 ? 16px : root.panel == 2 ? 448px : 392px;
-            y: root.picture-y + 16px;
+            y: root.picture-y + root.inset;
             width: min(note-text.preferred-width + 24px, root.width - self.x - 16px);
             height: note-text.preferred-height + 14px;
             border-radius: 6px;
@@ -619,7 +659,7 @@ export component MainWindow inherits Window {
 
         if root.info-open && root.loaded: Rectangle {
             x: root.picture-width - self.width - 16px;
-            y: root.picture-y + 16px;
+            y: root.picture-y + root.inset;
             width: min(root.picture-width - 32px, 460px);
             height: rows.preferred-height;
             border-radius: 8px;
@@ -658,7 +698,7 @@ export component MainWindow inherits Window {
 
         if root.panel == 4: DevicePanel {
             x: 16px;
-            y: root.picture-y + 16px;
+            y: root.picture-y + root.inset;
             width: min(360px, root.picture-width - 32px);
             devices: root.devices;
             searching: root.searching;
@@ -669,7 +709,7 @@ export component MainWindow inherits Window {
 
         if root.panel == 1 && root.loaded: PicturePanel {
             x: 16px;
-            y: root.picture-y + 16px;
+            y: root.picture-y + root.inset;
             look <=> root.look;
             look-changed => { root.look-changed(); }
             usual => { root.usual-look(); }
@@ -679,7 +719,7 @@ export component MainWindow inherits Window {
 
         if root.panel == 2: SoundPanel {
             x: 16px;
-            y: root.picture-y + 16px;
+            y: root.picture-y + root.inset;
             sound <=> root.sound;
             bands: root.bands;
             untouched: root.untouched;
@@ -692,7 +732,7 @@ export component MainWindow inherits Window {
 
         if root.panel == 3: SubtitlePanel {
             x: 16px;
-            y: root.picture-y + 16px;
+            y: root.picture-y + root.inset;
             look <=> root.subtitle-look;
             look-changed => { root.subtitle-look-changed(); }
             done => { root.act(Act.subtitle-look); keys.focus(); }
@@ -704,8 +744,11 @@ export component MainWindow inherits Window {
             property <length> picture-h: root.has-preview ? root.preview.height * 1px : 0px;
             width: max(picture-w, time-there.preferred-width + 10px) + 6px;
             height: picture-h + time-there.preferred-height + 8px;
-            x: clamp(controls-place.x + controls.hovered-x - self.width / 2, 4px, max(4px, root.width - self.width - 4px));
-            y: controls-place.y - self.height - 4px;
+            // (Beside the side panel, above the others.)
+            x: root.layout == 5 ? controls-place.x - self.width - 8px
+                : clamp(controls-place.x + (root.layout == 0 ? controls.hovered-x : arranged.hovered-x) - self.width / 2, 4px, max(4px, root.width - self.width - 4px));
+            y: root.layout == 5 ? max(4px, controls-place.y + arranged.slider-y - self.height / 2)
+                : controls-place.y + (root.layout == 0 ? 0px : arranged.slider-y) - self.height - 4px;
             border-radius: 5px;
             background: #000000d8;
             if root.has-preview: Image { x: 3px + (parent.width - 6px - self.width) / 2; y: 3px; width: parent.picture-w; height: parent.picture-h; source: root.preview; }
@@ -785,11 +828,28 @@ export component MainWindow inherits Window {
             }
         }
 
+        // The rest of the side panel, when the list is closed.
+        if root.layout == 5 && !root.bare: Rectangle { x: root.width - self.width; width: root.side-width; background: Theme.background; }
+
+        if root.show-icons && !root.bare: IconBar {
+            x: 0;
+            y: 0;
+            width: root.width;
+            left: root.icons-left;
+            right: root.icons-right;
+            state: arranged.state;
+            volume <=> root.volume;
+            act(what) => { root.act(what); keys.focus(); }
+            set-volume(to) => { root.set-volume(to); keys.focus(); }
+            choose => { root.choose-icons(); }
+        }
+
         playlist := PlaylistBar {
-            x: root.width - self.width;
-            y: root.picture-y;
+            // (The side panel has it below its buttons.)
+            x: root.layout == 5 ? controls-place.x : root.width - self.width;
+            y: root.layout == 5 ? controls-place.y + controls-place.height : root.picture-y;
             width: min(root.width * 0.45, 300px);
-            height: root.picture-height;
+            height: root.layout == 5 ? max(0px, root.height - self.y - (root.bare ? 14px : 0px)) : root.picture-height;
             // In the mode "Only the video" it comes and goes with the controls.
             visible: root.list-open && (!root.bare || root.shown);
             list: root.list;
@@ -808,7 +868,7 @@ export component MainWindow inherits Window {
         cut-bar := CutBar {
             x: 0;
             y: root.picture-y + root.picture-height;
-            width: root.width;
+            width: root.width - root.side-width;
             visible: root.cutting && !root.bare;
             parts: root.cut-parts;
             begins: root.cut-begins;
@@ -827,20 +887,107 @@ export component MainWindow inherits Window {
             done => { root.act(Act.cut); keys.focus(); }
         }
 
+        if root.layout > 0 && root.layout != 4 && root.layout != 7 && root.big-awake && root.loaded && !root.playing && !root.music && !root.cutting && root.casting == ""
+            && root.question == "" && root.busy == "" && root.panel == 0 && !root.asking-time && !root.asking-address && !root.dragging: BigPlay {
+            x: (root.picture-width - self.width) / 2;
+            y: root.picture-y + (root.picture-height - self.height) / 2;
+            layout: root.layout;
+            clicked => { root.act(Act.toggle); keys.focus(); }
+            moved => { root.wake(); }
+        }
+
+        // Floating: only as dark as white signs need it, as in Showtime.
+        if root.layout == 7 && (root.shown || !root.loaded): Rectangle {
+            x: 0;
+            y: root.picture-y + root.picture-height - self.height;
+            width: root.picture-width;
+            height: root.picture-height * 0.4;
+            background: @linear-gradient(180deg, #00000000 0%, #00000078 100%);
+        }
+
+        corners := CornerStrip {
+            x: 0;
+            y: root.picture-y;
+            width: controls-place.room;
+            visible: root.layout == 7 && (root.shown || !root.loaded);
+            groups: root.layout == 7 ? root.bar-left : [];
+            with-menu: root.bare || !root.show-menu;
+            state: arranged.state;
+            act(what) => { root.act(what); keys.focus(); }
+            menu(at) => { context.show({ x: at - 220px, y: root.picture-y + 46px }); }
+        }
+
+        middle := MiddleStrip {
+            x: (root.picture-width - self.width) / 2;
+            y: root.picture-y + (root.picture-height - self.height) / 2;
+            visible: root.layout == 7 && root.loaded && root.shown && root.casting == "" && root.question == "" && root.busy == "" && root.panel == 0
+                && !root.asking-time && !root.asking-address;
+            ids: root.layout == 7 ? root.bar-middle : [];
+            state: arranged.state;
+            act(what) => { root.act(what); keys.focus(); }
+            moved => { root.wake(); }
+        }
+
+        strip := TopStrip {
+            x: 0;
+            y: root.picture-y;
+            width: controls-place.room;
+            visible: root.layout == 4 && (root.shown || !root.loaded);
+            title: root.panel != 0 || root.hidden-name ? "" : root.file-name;
+            groups: root.layout == 4 ? root.bar-right : [];
+            state: arranged.state;
+            volume <=> root.volume;
+            act(what) => { root.act(what); keys.focus(); }
+            set-volume(to) => { root.set-volume(to); keys.focus(); }
+        }
+
         controls-place := Rectangle {
-            property <length> room: root.width - (root.bare && root.list-open ? playlist.width : 0px);
-            x: (self.room - self.width) / 2;
-            y: parent.height - self.height - (root.bare ? 20px : 0px);
-            width: root.bare ? min(self.room - 32px, 820px) : parent.width;
-            height: controls.height;
-            border-radius: root.bare ? 10px : 0px;
-            background: root.bare ? Theme.background.with-alpha(0.86) : Theme.background;
-            visible: !root.bare || root.shown || !root.loaded;
+            out property <length> room: root.width - (root.floats && root.list-open && root.layout != 5 ? playlist.width : 0px);
+            x: root.layout == 5 ? root.width - self.width - (root.bare ? 14px : 0px) : (self.room - self.width) / 2;
+            y: root.layout == 5 ? (root.bare ? 14px : root.picture-y)
+                : parent.height - self.height - (!root.bare ? (root.floats ? root.cut-height : 0px) : root.layout == 0 ? 20px : root.layout == 3 ? 16px : 0px);
+            width: root.layout == 5 ? root.side-width : root.bare && root.layout == 0 ? min(self.room - 32px, 820px) : root.bare && root.layout == 3 ? self.room - 36px
+                : root.floats ? self.room : parent.width;
+            height: root.layout == 0 ? controls.height : arranged.wanted-height;
+            border-radius: root.bare && (root.layout == 0 || root.layout == 3 || (root.layout == 5 && !root.list-open)) ? 10px : 0px;
+            background: root.layout == 4 || root.layout == 7 || (root.bare && (root.layout == 2 || root.layout == 6)) ? transparent : root.bare && root.layout != 5 ? Theme.background.with-alpha(0.86) : Theme.background;
+            visible: !root.floats || root.shown || !root.loaded;
 
             // A click between the buttons is not one on the picture.
             over-controls := TouchArea { }
 
+            arranged := Arranged {
+                visible: root.layout > 0;
+                width: 100%;
+                height: 100%;
+                layout: root.layout;
+                floats: root.floats;
+                left: root.bar-left;
+                middle: root.bar-middle;
+                right: root.bar-right;
+                state: {
+                    playing: root.playing, loaded: root.loaded, muted: root.muted, untouched: root.untouched, can-next: root.can-next, can-previous: root.can-previous,
+                    list-open: root.list-open, shuffled: root.shuffled, repeat: root.repeat, cutting: root.cutting
+                };
+                title: root.hidden-name ? "" : root.file-name;
+                about: root.info.video;
+                parts: root.cutting ? root.cut-parts : [];
+                duration: root.duration;
+                position <=> root.position;
+                volume <=> root.volume;
+                now: (root.part == 0 ? "" : root.part == 1 ? "A…  " : "A-B  ") + root.time-now;
+                whole: root.time-whole;
+                speed: root.speed;
+                saving: root.saving;
+                act(what) => { root.act(what); keys.focus(); }
+                drag(to) => { root.drag(to); }
+                go-to(to) => { root.go-to(to); keys.focus(); }
+                set-volume(to) => { root.set-volume(to); keys.focus(); }
+                changed hovered => { root.preview-at(self.hovered); }
+            }
+
             controls := Controls {
+                visible: root.layout == 0;
                 width: 100%;
                 playing: root.playing;
                 loaded: root.loaded;

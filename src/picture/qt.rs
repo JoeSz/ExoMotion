@@ -4,6 +4,8 @@
 // (The build script for the C++ would look for it beside this file.)
 #[path = "qt/colours.rs"]
 mod colours;
+#[path = "qt/menus.rs"]
+mod menus;
 pub use colours::{add_colours, on_system_change, set_colours};
 
 use super::Area;
@@ -101,6 +103,7 @@ pub fn prepare() -> Result<(), String> {
 /// Before the window is shown for the first time: the first OpenGL widget in a window that is already seen makes Qt build the
 /// window anew, and it can crash when it is just drawing it.
 pub fn attach(_window: &MainWindow, player: &Arc<Player>) -> Result<(), String> {
+    menus::keep_on_screen();
     SHOWN.set(Some(Shown { player: player.clone(), drawing: None }));
     let found = cpp!(unsafe [] -> bool as "bool" {
         QWidget *window = nullptr;

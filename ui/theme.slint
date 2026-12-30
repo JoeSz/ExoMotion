@@ -39,69 +39,114 @@ export global Icons {
     // Those of the skin; an empty one, or none: the built-in one.
     in property <[image]> skin;
     in property <bool> colored;
-    pure function pick(place: int, built-in: image) -> Icon {
-        root.skin[place].width > 0 ? { image: root.skin[place], colored: root.colored } : { image: built-in, colored: false }
+    // The skin has only one colour: what it lacks is not coloured either.
+    in property <bool> one-colour;
+    // The usual ones are coloured (Papirus, ui/icons/papirus), the others in the colour of the text.
+    public pure function built-in(coloured: image, plain: image) -> Icon {
+        root.one-colour ? { image: plain, colored: false } : { image: coloured, colored: true }
+    }
+    pure function pick(place: int, coloured: image, plain: image) -> Icon {
+        root.skin[place].width > 0 ? { image: root.skin[place], colored: root.colored } : root.built-in(coloured, plain)
+    }
+    // Where the program itself wants no colours; those of a skin count there, too.
+    pure function quiet(place: int, plain: image) -> Icon {
+        root.skin[place].width > 0 ? { image: root.skin[place], colored: root.colored } : { image: plain, colored: false }
     }
     // Four for the small pictures in the list of skins, never those of a skin.
     public pure function sample(place: int) -> image {
-        place == 0 ? @image-url("icons/open.svg") : place == 1 ? @image-url("icons/play.svg") : place == 2 ? @image-url("icons/volume.svg") : @image-url("icons/full.svg")
+        place == 0 ? @image-url("icons/papirus/open.svg") : place == 1 ? @image-url("icons/papirus/play.svg") : place == 2 ? @image-url("icons/papirus/volume.svg") : @image-url("icons/papirus/full.svg")
     }
     // audio-volume-high
-    out property <Icon> volume: root.pick(0, @image-url("icons/volume.svg"));
+    out property <Icon> volume: root.pick(0, @image-url("icons/papirus/volume.svg"), @image-url("icons/volume.svg"));
+    out property <Icon> volume-plain: root.quiet(0, @image-url("icons/volume.svg"));
     // audio-volume-muted
-    out property <Icon> muted: root.pick(1, @image-url("icons/muted.svg"));
+    out property <Icon> muted: root.pick(1, @image-url("icons/papirus/muted.svg"), @image-url("icons/muted.svg"));
+    out property <Icon> muted-plain: root.quiet(1, @image-url("icons/muted.svg"));
     // audio-x-generic
-    out property <Icon> music: root.pick(2, @image-url("icons/music.svg"));
+    out property <Icon> music: root.pick(2, @image-url("icons/papirus/music.svg"), @image-url("icons/music.svg"));
+    out property <Icon> music-plain: root.quiet(2, @image-url("icons/music.svg"));
     // document-open
-    out property <Icon> open: root.pick(3, @image-url("icons/open.svg"));
+    out property <Icon> open: root.pick(3, @image-url("icons/papirus/open.svg"), @image-url("icons/open.svg"));
+    out property <Icon> open-plain: root.quiet(3, @image-url("icons/open.svg"));
     // document-save
-    out property <Icon> save: root.pick(4, @image-url("icons/save.svg"));
+    out property <Icon> save: root.pick(4, @image-url("icons/papirus/save.svg"), @image-url("icons/save.svg"));
+    out property <Icon> save-plain: root.quiet(4, @image-url("icons/save.svg"));
     // list-add
-    out property <Icon> add: root.pick(5, @image-url("icons/add.svg"));
+    out property <Icon> add: root.pick(5, @image-url("icons/papirus/add.svg"), @image-url("icons/add.svg"));
+    out property <Icon> add-plain: root.quiet(5, @image-url("icons/add.svg"));
     // media-playback-pause
-    out property <Icon> pause: root.pick(6, @image-url("icons/pause.svg"));
+    out property <Icon> pause: root.pick(6, @image-url("icons/papirus/pause.svg"), @image-url("icons/pause.svg"));
+    out property <Icon> pause-plain: root.quiet(6, @image-url("icons/pause.svg"));
     // media-playback-start
-    out property <Icon> play: root.pick(7, @image-url("icons/play.svg"));
+    out property <Icon> play: root.pick(7, @image-url("icons/papirus/play.svg"), @image-url("icons/play.svg"));
+    out property <Icon> play-plain: root.quiet(7, @image-url("icons/play.svg"));
     // media-playback-stop
-    out property <Icon> stop: root.pick(8, @image-url("icons/stop.svg"));
+    out property <Icon> stop: root.pick(8, @image-url("icons/papirus/stop.svg"), @image-url("icons/stop.svg"));
+    out property <Icon> stop-plain: root.quiet(8, @image-url("icons/stop.svg"));
     // media-playlist-repeat
-    out property <Icon> repeat: root.pick(9, @image-url("icons/repeat.svg"));
+    out property <Icon> repeat: root.pick(9, @image-url("icons/papirus/repeat.svg"), @image-url("icons/repeat.svg"));
+    out property <Icon> repeat-plain: root.quiet(9, @image-url("icons/repeat.svg"));
     // media-playlist-repeat-song
-    out property <Icon> repeat-one: root.pick(10, @image-url("icons/repeat-one.svg"));
+    out property <Icon> repeat-one: root.pick(10, @image-url("icons/papirus/repeat-one.svg"), @image-url("icons/repeat-one.svg"));
+    out property <Icon> repeat-one-plain: root.quiet(10, @image-url("icons/repeat-one.svg"));
     // media-playlist-shuffle
-    out property <Icon> shuffle: root.pick(11, @image-url("icons/shuffle.svg"));
+    out property <Icon> shuffle: root.pick(11, @image-url("icons/papirus/shuffle.svg"), @image-url("icons/shuffle.svg"));
+    out property <Icon> shuffle-plain: root.quiet(11, @image-url("icons/shuffle.svg"));
     // media-seek-backward
-    out property <Icon> back: root.pick(12, @image-url("icons/back.svg"));
+    out property <Icon> back: root.pick(12, @image-url("icons/papirus/back.svg"), @image-url("icons/back.svg"));
+    out property <Icon> back-plain: root.quiet(12, @image-url("icons/back.svg"));
     // media-seek-forward
-    out property <Icon> forward: root.pick(13, @image-url("icons/forward.svg"));
+    out property <Icon> forward: root.pick(13, @image-url("icons/papirus/forward.svg"), @image-url("icons/forward.svg"));
+    out property <Icon> forward-plain: root.quiet(13, @image-url("icons/forward.svg"));
     // media-skip-backward
-    out property <Icon> previous: root.pick(14, @image-url("icons/previous.svg"));
+    out property <Icon> previous: root.pick(14, @image-url("icons/papirus/previous.svg"), @image-url("icons/previous.svg"));
+    out property <Icon> previous-plain: root.quiet(14, @image-url("icons/previous.svg"));
     // media-skip-forward
-    out property <Icon> next: root.pick(15, @image-url("icons/next.svg"));
+    out property <Icon> next: root.pick(15, @image-url("icons/papirus/next.svg"), @image-url("icons/next.svg"));
+    out property <Icon> next-plain: root.quiet(15, @image-url("icons/next.svg"));
     // only-picture
-    out property <Icon> only-video: root.pick(16, @image-url("icons/only-video.svg"));
+    out property <Icon> only-video: root.pick(16, @image-url("icons/papirus/only-video.svg"), @image-url("icons/only-video.svg"));
+    out property <Icon> only-video-plain: root.quiet(16, @image-url("icons/only-video.svg"));
     // pencil
-    out property <Icon> pencil: root.pick(17, @image-url("icons/pencil.svg"));
+    out property <Icon> pencil: root.pick(17, @image-url("icons/papirus/pencil.svg"), @image-url("icons/pencil.svg"));
+    out property <Icon> pencil-plain: root.quiet(17, @image-url("icons/pencil.svg"));
     // view-fullscreen
-    out property <Icon> full: root.pick(18, @image-url("icons/full.svg"));
+    out property <Icon> full: root.pick(18, @image-url("icons/papirus/full.svg"), @image-url("icons/full.svg"));
+    out property <Icon> full-plain: root.quiet(18, @image-url("icons/full.svg"));
     // view-media-playlist
-    out property <Icon> list: root.pick(19, @image-url("icons/list.svg"));
+    out property <Icon> list: root.pick(19, @image-url("icons/papirus/list.svg"), @image-url("icons/list.svg"));
+    out property <Icon> list-plain: root.quiet(19, @image-url("icons/list.svg"));
     // view-refresh
-    out property <Icon> again: root.pick(20, @image-url("icons/repeat.svg"));
+    out property <Icon> again: root.pick(20, @image-url("icons/papirus/repeat.svg"), @image-url("icons/repeat.svg"));
+    out property <Icon> again-plain: root.quiet(20, @image-url("icons/repeat.svg"));
     // window-close
-    out property <Icon> cross: root.pick(21, @image-url("icons/cross.svg"));
+    out property <Icon> cross: root.pick(21, @image-url("icons/papirus/cross.svg"), @image-url("icons/cross.svg"));
+    out property <Icon> cross-plain: root.quiet(21, @image-url("icons/cross.svg"));
     // color-picker
-    out property <Icon> look: root.pick(22, @image-url("icons/look.svg"));
+    out property <Icon> look: root.pick(22, @image-url("icons/papirus/look.svg"), @image-url("icons/look.svg"));
+    out property <Icon> look-plain: root.quiet(22, @image-url("icons/look.svg"));
     // draw-text
-    out property <Icon> subtitle: root.pick(23, @image-url("icons/subtitle.svg"));
+    out property <Icon> subtitle: root.pick(23, @image-url("icons/papirus/subtitle.svg"), @image-url("icons/subtitle.svg"));
+    out property <Icon> subtitle-plain: root.quiet(23, @image-url("icons/subtitle.svg"));
     // edit-find
-    out property <Icon> find: root.pick(24, @image-url("icons/find.svg"));
+    out property <Icon> find: root.pick(24, @image-url("icons/papirus/find.svg"), @image-url("icons/find.svg"));
+    out property <Icon> find-plain: root.quiet(24, @image-url("icons/find.svg"));
     // media-record
-    out property <Icon> record: root.pick(25, @image-url("icons/record.svg"));
+    out property <Icon> record: root.pick(25, @image-url("icons/papirus/record.svg"), @image-url("icons/record.svg"));
+    out property <Icon> record-plain: root.quiet(25, @image-url("icons/record.svg"));
     // screenshot-all-monitors
-    out property <Icon> camera: root.pick(26, @image-url("icons/camera.svg"));
+    out property <Icon> camera: root.pick(26, @image-url("icons/papirus/camera.svg"), @image-url("icons/camera.svg"));
+    out property <Icon> camera-plain: root.quiet(26, @image-url("icons/camera.svg"));
     // settings
-    out property <Icon> settings: root.pick(27, @image-url("icons/settings.svg"));
+    out property <Icon> settings: root.pick(27, @image-url("icons/papirus/settings.svg"), @image-url("icons/settings.svg"));
+    out property <Icon> settings-plain: root.quiet(27, @image-url("icons/settings.svg"));
     // transform-crop
-    out property <Icon> cut: root.pick(28, @image-url("icons/cut.svg"));
+    out property <Icon> cut: root.pick(28, @image-url("icons/papirus/cut.svg"), @image-url("icons/cut.svg"));
+    out property <Icon> cut-plain: root.quiet(28, @image-url("icons/cut.svg"));
+    // show-menubar
+    out property <Icon> menu: root.pick(29, @image-url("icons/papirus/menu.svg"), @image-url("icons/menu.svg"));
+    out property <Icon> menu-plain: root.quiet(29, @image-url("icons/menu.svg"));
+    // folder
+    out property <Icon> folder: root.pick(30, @image-url("icons/papirus/folder.svg"), @image-url("icons/folder.svg"));
+    out property <Icon> folder-plain: root.quiet(30, @image-url("icons/folder.svg"));
 }

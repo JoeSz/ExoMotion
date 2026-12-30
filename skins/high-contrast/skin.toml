@@ -19,3 +19,6 @@ button = "#000000"
 accent = "#ffd800"
 border = "#ffffff"
 canvas = "#000000"
+
+[icons]
+one-color = true

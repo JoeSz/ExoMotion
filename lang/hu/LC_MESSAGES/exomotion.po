@@ -1443,9 +1443,6 @@ msgstr "Zajszűrés"
 msgid "Buttons"
 msgstr "Gombok"
 
-msgid "The buttons below the picture. Drag the rows to put them in order. What does not fit into a narrow window is left out there."
-msgstr "A kép alatti gombok. A sorokat húzással rendezheted. Ami egy keskeny ablakba nem fér be, az ott kimarad."
-
 msgid "Music equally loud (ReplayGain)"
 msgstr "Zenék azonos hangerővel (ReplayGain)"
 
@@ -1595,3 +1592,105 @@ msgstr "A yt-dlp régi, az oldalak pedig gyakran változnak: a Beállítások �
 
 msgid "YouTube also needs Deno (or Node): Settings → Status sets it up."
 msgstr "A YouTube-hoz Deno (vagy Node) is kell: a Beállítások → Állapot oldalon telepítheted."
+
+msgid "Help"
+msgstr "Súgó"
+
+msgid "User guide"
+msgstr "Használati útmutató"
+
+msgid "About ExoMotion"
+msgstr "Az ExoMotion névjegye"
+
+msgid "Shh, the film!"
+msgstr "Pszt, megy a film!"
+
+msgid "Plays videos and music, records the screen, cuts and converts."
+msgstr "Videót és zenét játszik le, felveszi a képernyőt, vág és átalakít."
+
+msgid "This is the newest version."
+msgstr "Ez a legújabb változat."
+
+msgid "There is a newer version: {}"
+msgstr "Van újabb változat: {}"
+
+msgid "It is being checked…"
+msgstr "Ellenőrzés…"
+
+msgid "It is being loaded: {} %"
+msgstr "Letöltés: {} %"
+
+msgid "Version {} is in place. It runs when you start ExoMotion the next time."
+msgstr "A {} változat a helyén van. Akkor indul el, amikor legközelebb megnyitod az ExoMotiont."
+
+msgid "It did not work, and this version stays:"
+msgstr "Nem sikerült, marad ez a változat:"
+
+msgid "Your system does not let the new version run, so this one stays."
+msgstr "A rendszered nem engedi elindulni az új változatot, ezért marad ez."
+
+msgid "GitHub has not answered:"
+msgstr "A GitHub nem válaszolt:"
+
+msgid "ExoMotion may not change its own file here: the new one is on the download page."
+msgstr "Az ExoMotion itt nem cserélheti le a saját fájlját: az új a letöltési oldalon van."
+
+msgid "Look for a newer version"
+msgstr "Új változat keresése"
+
+msgid "Download page"
+msgstr "Letöltési oldal"
+
+msgid "Update now"
+msgstr "Frissítés most"
+
+msgid "Capsules"
+msgstr "Kapszulák"
+
+msgid "Centre"
+msgstr "Középpont"
+
+msgid "Island"
+msgstr "Sziget"
+
+msgid "Side panel"
+msgstr "Oldalsáv"
+
+msgid "Simple"
+msgstr "Egyszerű"
+
+msgid "Layout: how the slider and the buttons lie"
+msgstr "Elrendezés: hogyan áll az idősáv és a gombok"
+
+msgid "Choose the buttons…"
+msgstr "Gombok kiválasztása…"
+
+msgid "Switch the buttons on and off, and drag the rows to put them in order. This counts for every layout and every skin. What does not fit into a narrow window is left out there."
+msgstr "Itt kapcsolod ki és be a gombokat, a sorokat húzva pedig sorba rakod őket. Ez minden elrendezésre és minden skinre érvényes. Ami egy keskeny ablakba nem fér be, ott kimarad."
+
+msgid "Floating"
+msgstr "Lebegő"
+
+msgid "Menu bar"
+msgstr "Menüsor"
+
+msgid "Icon bar"
+msgstr "Ikonsor"
+
+msgid "Menu"
+msgstr "Menü"
+
+msgid "Hide the icon bar"
+msgstr "Ikonsor elrejtése"
+
+msgid "The buttons that play (below or in the picture)"
+msgstr "A lejátszás gombjai (a kép alatt vagy a képen)"
+
+msgid "The icon bar (below the menu)"
+msgstr "Az ikonsor (a menü alatt)"
+
+msgid "Show the menu bar"
+msgstr "Menüsor látszik"
+
+msgid "Show the icon bar"
+msgstr "Ikonsor látszik"

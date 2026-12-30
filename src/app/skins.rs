@@ -10,7 +10,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 /// The names of the icons that a skin can bring, in the order of `Icons` in ui/theme.slint.
-const ICONS: [&str; 29] = [
+const ICONS: [&str; 31] = [
     "audio-volume-high",
     "audio-volume-muted",
     "audio-x-generic",
@@ -40,10 +40,12 @@ const ICONS: [&str; 29] = [
     "screenshot-all-monitors",
     "settings",
     "transform-crop",
+    "show-menubar",
+    "folder",
 ];
 
 /// What the icon sets of Linux call them, where that is another name; the first one that is there is taken.
-const ALSO: [(&str, &[&str]); 15] = [
+const ALSO: [(&str, &[&str]); 17] = [
     ("audio-volume-high", &["audio-volume-medium", "audio-volume"]),
     ("audio-x-generic", &["music"]),
     ("media-playlist-repeat", &["media-repeat-all"]),
@@ -59,6 +61,8 @@ const ALSO: [(&str, &[&str]); 15] = [
     ("screenshot-all-monitors", &["applets-screenshooter", "camera-photo"]),
     ("settings", &["settings-configure", "configure", "preferences-system"]),
     ("transform-crop", &["image-crop"]),
+    ("show-menubar", &["application-menu", "show-menu", "open-menu"]),
+    ("folder", &["folder-video", "folder-videos"]),
 ];
 
 /// The icons in the small pictures of the list (`sample` in ui/theme.slint).
@@ -73,6 +77,8 @@ struct Dress {
     icons: ModelRc<Image>,
     /// The icons have colours of their own.
     colored: bool,
+    /// What the skin lacks is not coloured either.
+    one_colour: bool,
 }
 
 thread_local! {
@@ -112,7 +118,8 @@ pub fn put_on(window: &MainWindow, settings: &Settings) {
         Some(skin) => (icons(skin, &ICONS, ink(&colors, dark)), has_colors(skin, &ICONS)),
         None => (ModelRc::default(), false),
     };
-    DRESS.set(Dress { scheme, colors: for_slint(&colors), icons, colored });
+    let one_colour = skin.as_ref().is_some_and(Skin::one_color);
+    DRESS.set(Dress { scheme, colors: for_slint(&colors), icons, colored, one_colour });
     dress(window);
     BUSY.set(false);
 }
@@ -133,6 +140,7 @@ where
     theme.set_skin(dress.colors);
     let icons = window.global::<Icons>();
     icons.set_colored(dress.colored);
+    icons.set_one_colour(dress.one_colour);
     icons.set_skin(dress.icons);
 }
 
@@ -157,6 +165,7 @@ impl App {
         self.cutter.window.borrow().iter().for_each(dress);
         self.subtitle_search.window.borrow().iter().for_each(dress);
         self.dress_text_window();
+        super::about::dress();
         #[cfg(windows)]
         self.recorder.window.borrow().iter().for_each(dress);
     }
@@ -372,7 +381,7 @@ mod tests {
     #[test]
     fn our_own_skins_are_right() {
         let found = crate::skin::find(&[Path::new(env!("CARGO_MANIFEST_DIR")).join("skins")]);
-        assert_eq!(found.len(), 16);
+        assert_eq!(found.len(), 17);
         for found in found {
             let skin = found.skin.unwrap_or_else(|problem| panic!("{}: {problem:?}", found.id));
             // (Some names are the same in all languages.)

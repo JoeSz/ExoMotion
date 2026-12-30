@@ -47,6 +47,7 @@ mod talk_subtitles;
 mod toolbar;
 mod tracks;
 mod unzip;
+mod update;
 mod web;
 
 use media_keys::Order;
@@ -76,6 +77,8 @@ fn main() {
         println!("ExoMotion {}", env!("CARGO_PKG_VERSION"));
         return;
     }
+    #[cfg(windows)]
+    std::thread::spawn(|| update::clean_up(&integrate::program_file()));
     let settings = settings::Settings::load();
     #[cfg(target_os = "linux")]
     if settings.draw_by_processor && std::env::var_os("LIBGL_ALWAYS_SOFTWARE").is_none() {

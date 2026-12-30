@@ -1,0 +1,435 @@
+// Help → About (src/app/about.rs). The picture on top is drawn here, not a file: the curtain of a cinema opens, "3, 2, 1", then the film writes the
+// logo, and a penguin with popcorn and 3D glasses looks at the mouse. A click throws the popcorn into the air. (The penguin is that of ExoImageViewer.)
+import { Theme } from "theme.slint";
+import { Button, ProgressIndicator, LineEdit } from "std-widgets.slint";
+
+component Eye inherits Rectangle {
+    in property <float> look-x;
+    in property <float> look-y;
+    // 0 closed, 1 open
+    in property <float> open;
+    width: 17px;
+    height: 17px;
+    Rectangle {
+        y: (parent.height - self.height) / 2;
+        height: max(2px, parent.height * root.open);
+        border-radius: self.height / 2;
+        background: root.open > 0.3 ? white : #252d40;
+        clip: true;
+        Rectangle {
+            width: 8px;
+            height: 10px;
+            x: (parent.width - self.width) / 2 + root.look-x * 4px;
+            y: (parent.height - self.height) / 2 + root.look-y * 3px;
+            border-radius: 4px;
+            background: #20242c;
+            visible: root.open > 0.3;
+        }
+    }
+}
+
+component Shape inherits Path {
+    width: 84px;
+    height: 106px;
+    viewbox-width: 84;
+    viewbox-height: 106;
+}
+
+// One piece of popcorn.
+component Corn inherits Rectangle {
+    width: 8px;
+    height: 8px;
+    Rectangle { x: 0px; y: 2px; width: 5px; height: 5px; border-radius: 2.5px; background: #fff3c4; }
+    Rectangle { x: 3px; y: 0px; width: 5px; height: 5px; border-radius: 2.5px; background: #fffaf0; }
+    Rectangle { x: 3px; y: 3px; width: 4px; height: 4px; border-radius: 2px; background: #f7d774; }
+}
+
+component Penguin inherits Rectangle {
+    // Where the mouse is, measured from the middle of the face.
+    in property <length> mouse-x;
+    in property <length> mouse-y;
+    in property <bool> startled;
+    // The film shines on it.
+    in property <float> light;
+    property <duration> now: animation-tick();
+    property <float> look-x: clamp(root.mouse-x / 160px, -1, 1);
+    property <float> look-y: clamp(root.mouse-y / 110px, -1, 1);
+    property <float> open: mod(root.now, 4300ms) < 140ms ? 0 : 1;
+    // Every five seconds one piece goes from the bucket to the beak: 0 to 1; then it chews.
+    property <float> meal: mod(root.now, 5s) / 1s;
+    property <float> bite: clamp(root.meal / 0.7, 0, 1);
+    property <bool> eats: !root.startled && root.bite < 1;
+    property <length> chew: root.meal > 0.7 && root.meal < 2.4 ? 1.2px * sin(root.meal * 1080deg) : 0px;
+    width: 84px;
+    height: 106px;
+
+    for side in [15px, 45px]: Rectangle { x: side; y: 95px; width: 24px; height: 10px; border-radius: 5px; background: #f59a2f; }
+    // Flippers: the left one holds the bucket, the right one goes up when it is startled.
+    for side in [-1, 1]: flipper := Shape {
+        property <float> up: root.startled ? 14 : 0;
+        animate up { duration: 160ms; easing: ease-out; }
+        MoveTo { x: 42 + side * 25; y: 42; }
+        CubicTo { control-1-x: 42 + side * (35 + flipper.up); control-1-y: 50 - flipper.up; control-2-x: 42 + side * (41 + flipper.up); control-2-y: 64 - flipper.up; x: 42 + side * (38 + flipper.up); y: 74 - 2 * flipper.up; }
+        CubicTo { control-1-x: 42 + side * 32; control-1-y: 77 - flipper.up; control-2-x: 42 + side * 27; control-2-y: 66; x: 42 + side * 24; y: 58; }
+        Close { }
+        fill: #1a2130;
+    }
+    // Body, belly, face.
+    Shape { commands: "M 42 4 C 61 4 68 19 68 34 C 75 48 77 66 74 81 C 70 96 58 100 42 100 C 26 100 14 96 10 81 C 7 66 9 48 16 34 C 16 19 23 4 42 4 Z"; fill: #252d40; }
+    Shape { commands: "M 42 44 C 55 38 62 50 65 66 C 67 85 58 95 42 95 C 26 95 17 85 19 66 C 22 50 29 38 42 44 Z"; fill: #dfe5f0.mix(#ffffff, 1 - root.light); }
+    Shape { commands: "M 42 20 C 47 10 63 13 63 27 C 63 40 50 44 42 44 C 34 44 21 40 21 27 C 21 13 37 10 42 20 Z"; fill: #dfe5f0.mix(#ffffff, 1 - root.light); }
+    Shape { y: root.chew; commands: "M 34 33 C 38 29 46 29 50 33 C 48 37 45 41 42 42 C 39 41 36 37 34 33 Z"; fill: #f59a2f; }
+    // Bow tie: it is a premiere.
+    Shape { commands: "M 42 49 L 29 43 L 29 56 Z M 42 49 L 55 43 L 55 56 Z"; fill: #e0435f; }
+    Rectangle { x: 39px; y: 46px; width: 6px; height: 7px; border-radius: 3px; background: #c22f4a; }
+    for side in [23px, 45px]: Eye { x: side; y: 17px; look-x: root.look-x; look-y: root.look-y; open: root.open; }
+    // The glasses for red and cyan.
+    Rectangle { x: 19px; y: 14px; width: 22px; height: 21px; border-radius: 6px; border-width: 2px; border-color: #f4f4f4; background: #ff304050; }
+    Rectangle { x: 43px; y: 14px; width: 22px; height: 21px; border-radius: 6px; border-width: 2px; border-color: #f4f4f4; background: #20d8e850; }
+    Rectangle { x: 40px; y: 21px; width: 4px; height: 3px; background: #f4f4f4; }
+    // The bucket.
+    for piece in [{ x: 3px, y: 55px }, { x: 10px, y: 52px }, { x: 17px, y: 54px }, { x: 23px, y: 56px }, { x: 13px, y: 57px }, { x: 6px, y: 58px }]: Corn { x: piece.x; y: piece.y; }
+    Shape { commands: "M 1 62 L 33 62 L 29 93 L 5 93 Z"; fill: #f6f2ea; }
+    for stripe in [0, 1, 2]: Shape {
+        commands: stripe == 0 ? "M 1 62 L 7 62 L 9.5 93 L 5 93 Z" : stripe == 1 ? "M 13.5 62 L 20.5 62 L 19.5 93 L 14.5 93 Z" : "M 27 62 L 33 62 L 29 93 L 24.5 93 Z";
+        fill: #d8323f;
+    }
+    if root.eats: Corn {
+        x: 14px + 24px * root.bite;
+        y: 54px - 20px * root.bite - 16px * sin(root.bite * 180deg);
+    }
+}
+
+component Cinema inherits Rectangle {
+    in property <string> logo;
+    // The mouse, in the coordinates of this picture.
+    in property <length> mouse-x;
+    in property <length> mouse-y;
+    callback film-begins();
+    property <duration> now: animation-tick();
+    property <duration> began;
+    // (Not before the first picture: the window needs a moment.)
+    property <duration> gone: max(0ms, root.now - root.began);
+    // As LEADER in src/app/about.rs.
+    property <duration> leader: 3600ms;
+    property <bool> film: root.gone > root.leader;
+    property <duration> shown: max(0ms, root.gone - root.leader);
+    // The curtain: 0 closed, 1 open.
+    property <float> open-part: clamp((root.gone - 300ms) / 1100ms, 0, 1);
+    property <float> curtain: root.open-part * root.open-part * (3 - 2 * root.open-part);
+    // One day of the film in 20 seconds; it begins in the evening.
+    property <angle> hour: root.shown / 20s * 360deg + 125deg;
+    property <float> day: clamp(sin(root.hour) * 2.2 + 0.4, 0, 1);
+    property <float> flicker: 0.9 + 0.1 * sin(root.now / 370ms * 360deg) * sin(root.now / 1.3s * 360deg);
+    property <duration> thrown: -3600s;
+    property <float> flies: (root.now - root.thrown) / 1s;
+    out property <length> own-mouse-x: touch.mouse-x;
+    out property <length> own-mouse-y: touch.mouse-y;
+    out property <bool> hovered: touch.has-hover;
+    clip: true;
+    border-radius: 8px;
+    background: @linear-gradient(180deg, #150d1c 0%, #241226 70%, #100a14 100%);
+
+    public function begin() {
+        root.began = animation-tick();
+        root.thrown = -3600s;
+        root.film-begins();
+    }
+
+    // The light of the screen in the room.
+    Rectangle {
+        x: screen.x - 60px;
+        y: screen.y - 40px;
+        width: screen.width + 120px;
+        height: screen.height + 110px;
+        background: @radial-gradient(circle, #9fb4ff66 0%, #9fb4ff00 100%);
+        opacity: root.curtain * root.flicker * (root.film ? 0.55 + 0.45 * root.day : 0.9);
+    }
+    screen := Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: 14px;
+        width: parent.width * 0.7;
+        height: parent.height * 0.66;
+        clip: true;
+        background: #e9e4d6;
+
+        // "3, 2, 1", as old films begin.
+        if !root.film: Rectangle {
+            property <float> count: clamp((root.gone - 1200ms) / 800ms, 0, 2.99);
+            property <length> size: min(self.width, self.height) * 0.8;
+            Rectangle { y: parent.height / 2; height: 1px; background: #6b6558; }
+            Rectangle { x: parent.width / 2; width: 1px; background: #6b6558; }
+            Path {
+                // The hand of the clock and what it has passed.
+                property <angle> turn: mod(parent.count, 1) * 359deg;
+                width: parent.height * 3;
+                height: parent.height * 3;
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                viewbox-x: -100;
+                viewbox-y: -100;
+                viewbox-width: 200;
+                viewbox-height: 200;
+                MoveTo { x: 0; y: 0; }
+                LineTo { x: 0; y: -100; }
+                ArcTo { radius-x: 100; radius-y: 100; sweep: true; large-arc: turn > 180deg; x: 100 * sin(turn); y: -100 * cos(turn); }
+                Close { }
+                fill: #00000022;
+            }
+            for ring in [1, 0.82]: Rectangle {
+                width: parent.size * ring;
+                height: self.width;
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                border-radius: self.width / 2;
+                border-width: 2px;
+                border-color: #3a362e;
+            }
+            Text { text: 3 - floor(parent.count); color: #26231d; font-size: parent.size * 0.55; font-weight: 800; }
+        }
+
+        // The film: evening, night and day by the sea.
+        if root.film: Rectangle {
+            background: @linear-gradient(180deg, #0f1b3d 0%, #34357a 60%, #7a4a86 100%);
+            Rectangle { background: @linear-gradient(180deg, #2f7fd0 0%, #86c5ee 55%, #ffd9a8 100%); opacity: root.day; }
+            for star[i] in [{ x: 0.06, y: 0.2 }, { x: 0.15, y: 0.44 }, { x: 0.22, y: 0.1 }, { x: 0.79, y: 0.14 }, { x: 0.87, y: 0.4 }, { x: 0.95, y: 0.22 }]: Rectangle {
+                x: parent.width * star.x;
+                y: parent.height * star.y;
+                width: 2px;
+                height: 2px;
+                border-radius: 1px;
+                background: white;
+                opacity: (1 - root.day) * (0.65 + 0.35 * sin(root.now / 1.9s * 360deg + i * 70deg));
+            }
+            // Sun and moon on opposite sides of the circle.
+            for body in [1, -1]: Rectangle {
+                width: body > 0 ? 34px : 24px;
+                height: self.width;
+                x: parent.width / 2 - body * cos(root.hour) * parent.width * 0.42 - self.width / 2;
+                y: parent.height * 0.9 - body * sin(root.hour) * parent.height * 0.72 - self.height / 2;
+                border-radius: self.width / 2;
+                background: body > 0 ? #fff1a0 : #e9ecf5;
+                drop-shadow-blur: body > 0 ? 20px : 8px;
+                drop-shadow-color: body > 0 ? #ffe066 : #e9ecf580;
+            }
+            ridge := Path {
+                property <float> w: self.width / 1px;
+                property <float> h: self.height / 1px;
+                width: 100%;
+                height: 100%;
+                viewbox-width: self.w;
+                viewbox-height: self.h;
+                MoveTo { x: 0; y: ridge.h; }
+                LineTo { x: 0; y: ridge.h * 0.66; }
+                LineTo { x: ridge.w * 0.12; y: ridge.h * 0.5; }
+                LineTo { x: ridge.w * 0.2; y: ridge.h * 0.6; }
+                LineTo { x: ridge.w * 0.31; y: ridge.h * 0.42; }
+                LineTo { x: ridge.w * 0.45; y: ridge.h * 0.68; }
+                LineTo { x: ridge.w * 0.62; y: ridge.h * 0.55; }
+                LineTo { x: ridge.w * 0.76; y: ridge.h * 0.4; }
+                LineTo { x: ridge.w * 0.88; y: ridge.h * 0.58; }
+                LineTo { x: ridge.w; y: ridge.h * 0.46; }
+                LineTo { x: ridge.w; y: ridge.h; }
+                Close { }
+                fill: #3d3b72.mix(#6fa3b8, 1 - root.day);
+            }
+            Rectangle {
+                y: parent.height * 0.74;
+                height: parent.height * 0.26;
+                background: #1b2650.mix(#3f94c4, 1 - root.day);
+                for wave[i] in [0.1, 0.34, 0.58, 0.82]: Rectangle {
+                    x: parent.width * wave + 10px * sin(root.now / 4s * 360deg + i * 90deg);
+                    y: parent.height * (0.25 + 0.18 * mod(i, 3));
+                    width: 34px;
+                    height: 2px;
+                    border-radius: 1px;
+                    background: white;
+                    opacity: 0.35;
+                }
+            }
+            // The logo.
+            Path {
+                height: parent.height * 0.62;
+                width: self.height * 1.227;
+                x: (parent.width - self.width) / 2;
+                y: parent.height * 0.1;
+                viewbox-x: -332.5;
+                viewbox-y: -271;
+                viewbox-width: 665;
+                viewbox-height: 542;
+                commands: root.logo;
+                stroke: white;
+                stroke-width: 5px;
+                fill: transparent;
+                stroke-line-cap: round;
+                stroke-line-join: round;
+            }
+        }
+        // The projector is not quite steady.
+        Rectangle { background: black; opacity: 1 - root.flicker; }
+    }
+    // The curtain.
+    for side in [0, 1]: Rectangle {
+        width: parent.width * (0.51 - 0.4 * root.curtain);
+        x: side == 0 ? 0px : parent.width - self.width;
+        height: parent.height * 0.86;
+        background: #8f1a2c;
+        clip: true;
+        for fold in 7: Rectangle {
+            x: parent.width * fold / 7;
+            width: parent.width / 7 + 1px;
+            background: @linear-gradient(90deg, #6d1020 0%, #b3283c 45%, #6d1020 100%);
+        }
+    }
+    Rectangle { height: 16px; y: 0px; background: @linear-gradient(180deg, #a32236 0%, #6d1020 100%); }
+    for piece in 9: Rectangle {
+        x: parent.width * piece / 9;
+        y: 8px;
+        width: parent.width / 9;
+        height: 16px;
+        border-radius: 8px;
+        background: @linear-gradient(180deg, #a32236 0%, #7a1525 100%);
+        Rectangle { y: parent.height - 3px; height: 2px; x: 5px; width: parent.width - 10px; border-radius: 1px; background: #d9a441; }
+    }
+    // The seats in front.
+    for seat in 8: Rectangle {
+        x: parent.width * (seat - 0.3) / 7.4;
+        y: parent.height * 0.84;
+        width: parent.width / 7.4 - 6px;
+        height: parent.height * 0.3;
+        border-radius: 9px;
+        background: @linear-gradient(180deg, #5a1626 0%, #2c0b14 100%);
+        Rectangle { y: 0px; height: 2px; x: 7px; width: parent.width - 14px; border-radius: 1px; background: #c8506a; opacity: 0.25 + 0.4 * root.curtain * root.flicker; }
+    }
+    penguin := Penguin {
+        x: parent.width - 116px;
+        y: max(parent.height * 0.97 - self.height, 26px) - (root.flies < 0.5 ? 12px * sin(root.flies * 360deg) : 0px);
+        // It sways with the music.
+        transform-rotation: 2deg * sin(root.now / 2.1s * 360deg);
+        mouse-x: root.mouse-x - self.x - self.width / 2;
+        mouse-y: root.mouse-y - self.y - 26px;
+        startled: root.flies < 0.9;
+        light: root.curtain * (0.6 + 0.4 * root.day);
+    }
+    if root.flies < 2: Rectangle {
+        for piece in 16: Corn {
+            property <float> side: mod(piece * 0.618, 1) * 2 - 1;
+            property <float> strength: 0.75 + 0.35 * mod(piece * 0.383, 1);
+            x: penguin.x + 14px + self.side * 120px * root.flies;
+            y: penguin.y + 54px - 235px * self.strength * root.flies + 235px * root.flies * root.flies;
+        }
+    }
+    Rectangle {
+        x: penguin.x - self.width + 12px;
+        y: penguin.y - 2px;
+        width: hush.preferred-width + 18px;
+        height: 24px;
+        border-radius: 12px;
+        background: white;
+        opacity: root.flies < 0.3 ? 0 : clamp(4 * (1.9 - root.flies), 0, 1);
+        hush := Text { text: @tr("Shh, the film!"); color: #20242c; font-weight: 700; }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.thrown = animation-tick(); }
+    }
+}
+
+export component AboutWindow inherits Window {
+    in property <string> version;
+    // Without "https://".
+    in property <string> project;
+    in property <string> logo;
+    in property <image> app-icon;
+    // 0 nothing, 1 looking, 2 this is the newest, 3 there is a newer one, 4 loading or checking it, 5 it is in place, 6 it has failed,
+    // 7 the system does not let it run, 8 GitHub did not answer. (src/app/about.rs)
+    in property <int> state;
+    in property <string> newer;
+    // In MB; 0: it cannot be put in place by the program itself.
+    in property <int> size;
+    in property <string> folder;
+    // 0 to 1; less: it is being checked.
+    in property <float> done;
+    in property <string> problem;
+    callback film-begins();
+    callback guide();
+    callback page();
+    callback look();
+    callback update();
+    callback leave();
+    public function begin() { cinema.begin(); }
+
+    title: @tr("About ExoMotion");
+    icon: app-icon;
+    preferred-width: 500px;
+    min-width: 440px;
+    background: Theme.background;
+    forward-focus: keys;
+
+    behind := TouchArea { }
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) { root.leave(); return accept; }
+            reject
+        }
+        VerticalLayout {
+            padding: 14px;
+            spacing: 10px;
+            alignment: start;
+            cinema := Cinema {
+                height: 230px;
+                logo: root.logo;
+                mouse-x: self.hovered ? self.own-mouse-x : behind.mouse-x - self.x;
+                mouse-y: self.hovered ? self.own-mouse-y : behind.mouse-y - self.y;
+                film-begins => { root.film-begins(); }
+            }
+            HorizontalLayout {
+                spacing: 10px;
+                Text { text: "ExoMotion"; color: Theme.foreground; font-size: 20px; font-weight: 700; }
+                Text { horizontal-stretch: 1; text: @tr("Version {}", root.version); color: Theme.foreground.with-alpha(0.7); vertical-alignment: center; }
+            }
+            Text { text: @tr("Plays videos and music, records the screen, cuts and converts."); color: Theme.foreground; wrap: word-wrap; }
+            Text { text: "© 2026 Joe Szalai  ·  GPL-3.0-or-later  ·  Rust, Slint, mpv, FFmpeg"; color: Theme.foreground.with-alpha(0.7); wrap: word-wrap; }
+            HorizontalLayout {
+                alignment: start;
+                Text {
+                    text: root.project;
+                    color: Theme.accent-ink;
+                    TouchArea { mouse-cursor: pointer; clicked => { root.page(); } }
+                }
+            }
+            if root.state != 0: Text {
+                text: root.state == 1 ? @tr("One moment…")
+                    : root.state == 2 ? @tr("This is the newest version.")
+                    : root.state == 3 ? @tr("There is a newer version: {}", root.newer)
+                    : root.state == 4 ? (root.done < 0 ? @tr("It is being checked…") : @tr("It is being loaded: {} %", floor(root.done * 100)))
+                    : root.state == 5 ? @tr("Version {} is in place. It runs when you start ExoMotion the next time.", root.newer)
+                    : root.state == 6 ? @tr("It did not work, and this version stays:")
+                    : root.state == 7 ? @tr("Your system does not let the new version run, so this one stays.")
+                    : @tr("GitHub has not answered:");
+                color: Theme.foreground;
+                font-weight: (root.state == 3 || root.state == 5) ? 600 : 400;
+                wrap: word-wrap;
+            }
+            if root.state == 3: Text {
+                text: root.size > 0 ? @tr("about {} MB", root.size) + ", " + @tr("from {}, into {}", root.project, root.folder)
+                    : @tr("ExoMotion may not change its own file here: the new one is on the download page.");
+                color: Theme.foreground.with-alpha(0.65);
+                font-size: 12px;
+                wrap: word-wrap;
+            }
+            if root.state == 4: ProgressIndicator { indeterminate: root.done < 0; progress: max(0, root.done); }
+            // (A field, so that it can be copied.)
+            if root.state == 6 || root.state == 8: LineEdit { read-only: true; text: root.problem; }
+            HorizontalLayout {
+                spacing: 8px;
+                Button { text: @tr("User guide"); clicked => { root.guide(); } }
+                if root.state != 3 && root.state != 4 && root.state != 5: Button { text: @tr("Look for a newer version"); enabled: root.state != 1; clicked => { root.look(); } }
+                if root.state == 3 || root.state == 6 || root.state == 7: Button { text: @tr("Download page"); clicked => { root.page(); } }
+                if root.state == 3 && root.size > 0: Button { text: @tr("Update now"); primary: true; clicked => { root.update(); } }
+                Rectangle { horizontal-stretch: 1; }
+                Button { text: root.state == 4 && root.done >= 0 ? @tr("Cancel") : @tr("Close"); clicked => { root.leave(); } }
+            }
+        }
+    }
+}

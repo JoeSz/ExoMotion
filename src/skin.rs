@@ -274,6 +274,11 @@ impl Skin {
         self.names.get(language).filter(|name| !name.trim().is_empty()).unwrap_or(&self.name)
     }
 
+    /// All its icons are drawn in the colour of the text.
+    pub fn one_color(&self) -> bool {
+        self.one_color
+    }
+
     /// Some: it is always dark (or always light), whatever the setting says.
     pub fn always_dark(&self) -> Option<bool> {
         match (&self.light, &self.dark) {

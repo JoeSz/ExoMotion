@@ -1,11 +1,15 @@
-The first public release: a video player for Linux and Windows that also records the screen, cuts and converts.
+ExoMotion looks the way you like it: seven new layouts for the controls, an icon bar, and coloured icons.
 
-- plays files, playlists, video sites and live streams, in two modes: with menu and bars, or only the video
-- your own buttons, keys and skins; remembers where you stopped, for every video
-- records the screen, a part of it or a window, with the sound and the microphone; the last minutes can be saved afterwards
-- cuts without packing again; converts whole folders, HDR10+ and Dolby Vision (kinds 8 and 10) included
-- plays on televisions, and is controlled from the phone
-- missing programs (yt-dlp, ffmpeg) are set up after one question
+**New**
+- **Seven layouts** besides the usual one: Line, Capsules, Centre, Island, Side panel, Simple and Floating (the buttons lie freely in the picture). Choose under **Settings → Appearance**
+- **Icon bar** below the menu. The menu bar and the icon bar can be switched off; every button can be switched on and off and put in another order, in every layout and with every skin
+- **Papirus icons** in colour are the usual ones now; the plain ones are still there as the skin "Plain icons"
+- **Help → About**, with a look for a newer version: one click loads it, checks it and puts it in the place of the old one
+- The menus are more compact
+
+**New keys:** F1 opens the guide, F10 shows and hides the menu bar.
+
+If you come from 0.21.0, load this version by hand once more; the update button is new.
 
 **Not tried on real devices yet**: Windows outside of Wine, HDR on an HDR monitor, televisions, the recorder on Wayland. Please [tell us](https://github.com/JoeSz/ExoMotion/issues) what does not work.
 The program for Windows is not signed, so Windows may warn at the first start.

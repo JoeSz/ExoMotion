@@ -65,6 +65,8 @@ fn leaves(what: Act) -> bool {
             | Act::AddAudio
             | Act::AddSubtitle
             | Act::Settings
+            | Act::Guide
+            | Act::About
             | Act::Plugins
             | Act::Recorder
             | Act::Convert
@@ -204,7 +206,7 @@ impl App {
         let position = f64::from(window.get_position());
         View {
             width: if height > 0.0 { width / height * HEIGHT } else { 1920.0 },
-            buttons: toolbar::chosen(&settings.bar),
+            buttons: toolbar::chosen(&settings.bar, toolbar::CONTROLS),
             playing: window.get_playing(),
             muted: state.muted,
             volume: f64::from(window.get_volume()),

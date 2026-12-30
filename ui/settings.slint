@@ -1,4 +1,5 @@
 // The settings: everything counts at once, there is nothing to confirm.
+import { LayoutCard } from "layouts.slint";
 import { Icons, Theme } from "theme.slint";
 import { Button, CheckBox, ComboBox, LineEdit, ListView, ScrollView } from "std-widgets.slint";
 import { IconButton } from "icon_button.slint";
@@ -96,7 +97,7 @@ component SkinCard inherits Rectangle {
             width: 13px;
             height: 13px;
             source: self.own ? root.shown.icons[i] : Icons.sample(i);
-            colorize: self.own && root.shown.colored ? transparent : root.shown.text;
+            colorize: !self.own || root.shown.colored ? transparent : root.shown.text;
         }
         Rectangle { x: 88px; y: 57px; width: 26px; height: 11px; border-radius: 2px; border-width: 1px; border-color: root.shown.border; background: root.shown.button; }
     }
@@ -140,7 +141,7 @@ export component SettingsWindow inherits Window {
     in property <image> app-icon;
     icon: app-icon;
     preferred-width: 800px;
-    preferred-height: 600px;
+    preferred-height: 660px;
     min-width: 620px;
     min-height: 420px;
     background: Theme.background;
@@ -148,6 +149,7 @@ export component SettingsWindow inherits Window {
     in-out property <int> language;
     in-out property <int> appearance;
     in-out property <int> icon-number;
+    in-out property <int> layout;
     in-out property <bool> with-folder;
     in-out property <int> subtitles;
     in-out property <bool> passthrough;
@@ -173,6 +175,11 @@ export component SettingsWindow inherits Window {
     in property <image> remote-picture;
     in property <string> remote-problem;
     in property <[BarRow]> bar-rows;
+    // 0 those that play, 1 the icon bar.
+    in-out property <int> bar-which;
+    callback bar-other;
+    in-out property <bool> show-menu;
+    in-out property <bool> show-icons;
     callback bar-show(int, bool);
     callback bar-move(int, int);
     callback bar-line(int);
@@ -321,7 +328,18 @@ export component SettingsWindow inherits Window {
                             VerticalLayout {
                                 padding: 14px;
                                 spacing: 10px;
-                                Hint { text: @tr("The buttons below the picture. Drag the rows to put them in order. What does not fit into a narrow window is left out there."); }
+                                Hint { text: @tr("Switch the buttons on and off, and drag the rows to put them in order. This counts for every layout and every skin. What does not fit into a narrow window is left out there."); }
+                                HorizontalLayout {
+                                    spacing: 16px;
+                                    ComboBox { min-width: 380px; model: [@tr("The buttons that play (below or in the picture)"), @tr("The icon bar (below the menu)")]; current-index <=> root.bar-which; selected => { root.bar-other(); } }
+                                    Rectangle { horizontal-stretch: 1; }
+                                }
+                                HorizontalLayout {
+                                    alignment: start;
+                                    spacing: 20px;
+                                    CheckBox { text: @tr("Show the menu bar"); checked <=> root.show-menu; toggled => { root.changed-something(); } }
+                                    CheckBox { text: @tr("Show the icon bar"); checked <=> root.show-icons; toggled => { root.changed-something(); } }
+                                }
                                 BarList {
                                     vertical-stretch: 1;
                                     rows: root.bar-rows;
@@ -344,6 +362,23 @@ export component SettingsWindow inherits Window {
                                     spacing: 12px;
                                     ComboBox { enabled: root.skin-always == 0; model: [@tr("As the system"), @tr("Light"), @tr("Dark")]; current-index <=> root.appearance; selected => { root.changed-something(); } }
                                     Hint { horizontal-stretch: 1; vertical-alignment: center; text: root.skin-always == 0 ? "" : root.skin-always == 1 ? @tr("This skin is always light.") : @tr("This skin is always dark."); }
+                                }
+                                HorizontalLayout {
+                                    spacing: 10px;
+                                    Label { text: @tr("Layout: how the slider and the buttons lie"); }
+                                    Rectangle { horizontal-stretch: 1; }
+                                    Button { text: @tr("Choose the buttons…"); clicked => { list.page = 8; } }
+                                }
+                                layouts := Rectangle {
+                                    property <int> beside: max(1, floor(self.width / 80px));
+                                    height: ceil(8 / self.beside) * 73px;
+                                    for number in 8: LayoutCard {
+                                        x: mod(number, layouts.beside) * 80px;
+                                        y: floor(number / layouts.beside) * 73px;
+                                        layout: number;
+                                        chosen: root.layout == number;
+                                        clicked => { root.layout = number; root.changed-something(); }
+                                    }
                                 }
                                 Label { text: @tr("Skin: other colours and icons"); }
                                 ScrollView {

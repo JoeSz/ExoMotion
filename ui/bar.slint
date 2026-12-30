@@ -11,7 +11,7 @@ export enum Act {
     boss, settings,
     next-fit, black-bars, zoom-in, zoom-out, zoom-normal, turn-right, turn-left, mirror, flip, swap-eyes, picture, save-picture, show-picture,
     part, bookmark, private, forget, sound, level, subtitle-look, heard-now, read-now,
-    address, paste-address, save-video, recorder, plugins, stop-plugin, cut, cut-begin, cut-end, convert, cast, find-subtitles, headphones
+    address, paste-address, save-video, recorder, plugins, stop-plugin, cut, cut-begin, cut-end, convert, cast, find-subtitles, headphones, guide, about, menu-bar, icon-bar
 }
 
 export struct BarRow { id: string, shown: bool }
@@ -25,29 +25,86 @@ export global Bar {
             : id == "next-audio" ? @tr("Next sound track") : id == "next-subtitle" ? @tr("Next subtitles") : id == "find-subtitles" ? @tr("Find subtitles on the internet…")
             : id == "picture" ? @tr("Brightness and colours…") : id == "save-picture" ? @tr("Save this picture") : id == "cut" ? @tr("Cut…")
             : id == "convert" ? @tr("Convert videos…") : id == "record" ? @tr("Record the screen…") : id == "cast" ? @tr("Play on another device…")
-            : id == "list" ? @tr("List") : id == "only-video" ? @tr("Only the video") : id == "full" ? @tr("Full screen") : id == "settings" ? @tr("Settings…") : ""
+            : id == "list" ? @tr("List") : id == "only-video" ? @tr("Only the video") : id == "full" ? @tr("Full screen") : id == "settings" ? @tr("Settings…")
+            : id == "open-folder" ? @tr("Open a folder…") : id == "information" ? @tr("File information") : id == "menu-bar" ? @tr("Menu bar") : ""
     }
-    pure function own(picture: image) -> Icon { { image: picture, colored: false } }
     public pure function icon(id: string) -> Icon {
-        id == "open" ? Icons.open : id == "address" ? root.own(@image-url("icons/address.svg")) : id == "back" ? Icons.back : id == "play" ? Icons.play
-            : id == "forward" ? Icons.forward : id == "stop" ? Icons.stop : id == "previous" ? Icons.previous : id == "next" ? Icons.next
-            : id == "slower" ? root.own(@image-url("icons/slower.svg")) : id == "faster" ? root.own(@image-url("icons/faster.svg")) : id == "shuffle" ? Icons.shuffle : id == "repeat" ? Icons.repeat
-            : id == "volume" ? Icons.volume : id == "sound" ? root.own(@image-url("icons/equalizer.svg")) : id == "next-audio" ? Icons.music : id == "next-subtitle" ? Icons.subtitle
-            : id == "find-subtitles" ? Icons.find : id == "picture" ? Icons.look : id == "save-picture" ? Icons.camera : id == "cut" ? Icons.cut
-            : id == "convert" ? root.own(@image-url("icons/convert.svg")) : id == "record" ? Icons.record : id == "cast" ? root.own(@image-url("icons/cast.svg"))
-            : id == "list" ? Icons.list : id == "only-video" ? Icons.only-video : id == "full" ? Icons.full : Icons.settings
+            id == "open" ? Icons.open
+            : id == "address" ? Icons.built-in(@image-url("icons/papirus/address.svg"), @image-url("icons/address.svg"))
+            : id == "back" ? Icons.back
+            : id == "play" ? Icons.play
+            : id == "forward" ? Icons.forward
+            : id == "stop" ? Icons.stop
+            : id == "previous" ? Icons.previous
+            : id == "next" ? Icons.next
+            : id == "slower" ? Icons.built-in(@image-url("icons/papirus/slower.svg"), @image-url("icons/slower.svg"))
+            : id == "faster" ? Icons.built-in(@image-url("icons/papirus/faster.svg"), @image-url("icons/faster.svg"))
+            : id == "shuffle" ? Icons.shuffle
+            : id == "repeat" ? Icons.repeat
+            : id == "volume" ? Icons.volume
+            : id == "sound" ? Icons.built-in(@image-url("icons/papirus/equalizer.svg"), @image-url("icons/equalizer.svg"))
+            : id == "next-audio" ? Icons.music
+            : id == "next-subtitle" ? Icons.subtitle
+            : id == "find-subtitles" ? Icons.find
+            : id == "picture" ? Icons.look
+            : id == "save-picture" ? Icons.camera
+            : id == "cut" ? Icons.cut
+            : id == "convert" ? Icons.built-in(@image-url("icons/papirus/convert.svg"), @image-url("icons/convert.svg"))
+            : id == "record" ? Icons.record
+            : id == "cast" ? Icons.built-in(@image-url("icons/papirus/cast.svg"), @image-url("icons/cast.svg"))
+            : id == "list" ? Icons.list
+            : id == "only-video" ? Icons.only-video
+            : id == "full" ? Icons.full
+            : id == "open-folder" ? Icons.folder
+            : id == "information" ? Icons.built-in(@image-url("icons/papirus/information.svg"), @image-url("icons/information.svg"))
+            : id == "menu-bar" ? Icons.menu
+            : Icons.settings
+    }
+    // Without colours of its own.
+    public pure function plain-icon(id: string) -> Icon {
+            id == "open" ? Icons.open-plain
+            : id == "address" ? { image: @image-url("icons/address.svg"), colored: false }
+            : id == "back" ? Icons.back-plain
+            : id == "play" ? Icons.play-plain
+            : id == "forward" ? Icons.forward-plain
+            : id == "stop" ? Icons.stop-plain
+            : id == "previous" ? Icons.previous-plain
+            : id == "next" ? Icons.next-plain
+            : id == "slower" ? { image: @image-url("icons/slower.svg"), colored: false }
+            : id == "faster" ? { image: @image-url("icons/faster.svg"), colored: false }
+            : id == "shuffle" ? Icons.shuffle-plain
+            : id == "repeat" ? Icons.repeat-plain
+            : id == "volume" ? Icons.volume-plain
+            : id == "sound" ? { image: @image-url("icons/equalizer.svg"), colored: false }
+            : id == "next-audio" ? Icons.music-plain
+            : id == "next-subtitle" ? Icons.subtitle-plain
+            : id == "find-subtitles" ? Icons.find-plain
+            : id == "picture" ? Icons.look-plain
+            : id == "save-picture" ? Icons.camera-plain
+            : id == "cut" ? Icons.cut-plain
+            : id == "convert" ? { image: @image-url("icons/convert.svg"), colored: false }
+            : id == "record" ? Icons.record-plain
+            : id == "cast" ? { image: @image-url("icons/cast.svg"), colored: false }
+            : id == "list" ? Icons.list-plain
+            : id == "only-video" ? Icons.only-video-plain
+            : id == "full" ? Icons.full-plain
+            : id == "open-folder" ? Icons.folder-plain
+            : id == "information" ? { image: @image-url("icons/information.svg"), colored: false }
+            : id == "menu-bar" ? Icons.menu-plain
+            : Icons.settings-plain
     }
     public pure function act(id: string) -> Act {
         id == "open" ? Act.open : id == "address" ? Act.address : id == "back" ? Act.back : id == "play" ? Act.toggle : id == "forward" ? Act.forward : id == "stop" ? Act.stop
             : id == "previous" ? Act.previous-file : id == "next" ? Act.next-file : id == "slower" ? Act.slower : id == "faster" ? Act.faster : id == "shuffle" ? Act.shuffle
             : id == "repeat" ? Act.repeat : id == "volume" ? Act.mute : id == "sound" ? Act.sound : id == "next-audio" ? Act.next-audio : id == "next-subtitle" ? Act.next-subtitle
             : id == "find-subtitles" ? Act.find-subtitles : id == "picture" ? Act.picture : id == "save-picture" ? Act.save-picture : id == "cut" ? Act.cut : id == "convert" ? Act.convert
-            : id == "record" ? Act.recorder : id == "cast" ? Act.cast : id == "list" ? Act.show-list : id == "only-video" ? Act.only-video : id == "full" ? Act.full-screen : Act.settings
+            : id == "record" ? Act.recorder : id == "cast" ? Act.cast : id == "list" ? Act.show-list : id == "only-video" ? Act.only-video : id == "full" ? Act.full-screen
+            : id == "open-folder" ? Act.open-folder : id == "information" ? Act.information : id == "menu-bar" ? Act.menu-bar : Act.settings
     }
     // Only when something is open.
     public pure function needs-file(id: string) -> bool {
         id == "back" || id == "forward" || id == "stop" || id == "slower" || id == "faster" || id == "next-audio" || id == "next-subtitle" || id == "find-subtitles"
-            || id == "save-picture" || id == "cut" || id == "cast"
+            || id == "save-picture" || id == "cut" || id == "cast" || id == "information"
     }
 }
 

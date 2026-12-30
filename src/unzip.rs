@@ -1,6 +1,6 @@
 //! Takes single files out of a .zip.
 use std::io::{Error, Read, Result, Seek, SeekFrom, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 struct Entry {
     name: String,
@@ -53,18 +53,31 @@ fn entries(file: &mut (impl Read + Seek)) -> Result<Vec<Entry>> {
 
 /// Writes the files whose path `wanted` accepts into `folder`, by their name alone: nothing can get out of the folder.
 pub fn unzip(file: &mut (impl Read + Seek), folder: &Path, wanted: impl Fn(&str) -> bool) -> Result<usize> {
-    let mut count = 0;
-    for entry in entries(file)?.into_iter().filter(|entry| wanted(&entry.name)) {
-        let name = entry.name.rsplit(['/', '\\']).next().unwrap_or_default();
-        if name.is_empty() || name == ".." || name.contains(':') {
-            continue;
-        }
+    let place = |path: &str| {
+        let name = path.rsplit(['/', '\\']).next().unwrap_or_default();
+        let good = !name.is_empty() && name != ".." && !name.contains(':');
+        (good && wanted(path)).then(|| name.into())
+    };
+    Ok(unzip_to(file, folder, place)?.len())
+}
+
+/// `place`: where in `folder` a file of the archive belongs; `None`: it is left out. Returns these places.
+pub fn unzip_to(
+    file: &mut (impl Read + Seek),
+    folder: &Path,
+    place: impl Fn(&str) -> Option<PathBuf>,
+) -> Result<Vec<PathBuf>> {
+    let mut found = Vec::new();
+    for entry in entries(file)? {
+        let Some(place) = place(&entry.name) else { continue };
         file.seek(SeekFrom::Start(entry.at))?;
         let mut head = [0; 30];
         file.read_exact(&mut head)?;
         file.seek(SeekFrom::Current((number(&head, 26, 2) + number(&head, 28, 2)) as i64))?;
         let content = file.by_ref().take(entry.size);
-        let mut output = std::fs::File::create(folder.join(name))?;
+        let target = folder.join(&place);
+        target.parent().map_or(Ok(()), std::fs::create_dir_all)?;
+        let mut output = std::fs::File::create(target)?;
         if entry.packed {
             std::io::copy(&mut flate2::read::DeflateDecoder::new(content), &mut output)?;
         } else {
@@ -72,9 +85,9 @@ pub fn unzip(file: &mut (impl Read + Seek), folder: &Path, wanted: impl Fn(&str)
             std::io::copy(&mut content, &mut output)?;
         }
         output.flush()?;
-        count += 1;
+        found.push(place);
     }
-    Ok(count)
+    Ok(found)
 }
 
 #[cfg(test)]

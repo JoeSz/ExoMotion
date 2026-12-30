@@ -1443,9 +1443,6 @@ msgstr "Weniger Rauschen"
 msgid "Buttons"
 msgstr "Knöpfe"
 
-msgid "The buttons below the picture. Drag the rows to put them in order. What does not fit into a narrow window is left out there."
-msgstr "Die Knöpfe unter dem Bild. Ziehen Sie die Zeilen in die gewünschte Reihenfolge. Was in ein schmales Fenster nicht passt, fehlt dort."
-
 msgid "Music equally loud (ReplayGain)"
 msgstr "Musik gleich laut (ReplayGain)"
 
@@ -1595,3 +1592,105 @@ msgstr "yt-dlp ist alt, und die Seiten ändern sich oft: Einstellungen → Statu
 
 msgid "YouTube also needs Deno (or Node): Settings → Status sets it up."
 msgstr "YouTube braucht auch Deno (oder Node): Einstellungen → Status richtet es ein."
+
+msgid "Help"
+msgstr "Hilfe"
+
+msgid "User guide"
+msgstr "Anleitung"
+
+msgid "About ExoMotion"
+msgstr "Über ExoMotion"
+
+msgid "Shh, the film!"
+msgstr "Pst, der Film läuft!"
+
+msgid "Plays videos and music, records the screen, cuts and converts."
+msgstr "Spielt Videos und Musik, nimmt den Bildschirm auf, schneidet und wandelt um."
+
+msgid "This is the newest version."
+msgstr "Das ist die neueste Version."
+
+msgid "There is a newer version: {}"
+msgstr "Es gibt eine neuere Version: {}"
+
+msgid "It is being checked…"
+msgstr "Wird geprüft…"
+
+msgid "It is being loaded: {} %"
+msgstr "Wird geladen: {} %"
+
+msgid "Version {} is in place. It runs when you start ExoMotion the next time."
+msgstr "Version {} ist installiert. Sie läuft, wenn Sie ExoMotion das nächste Mal starten."
+
+msgid "It did not work, and this version stays:"
+msgstr "Das hat nicht geklappt, diese Version bleibt:"
+
+msgid "Your system does not let the new version run, so this one stays."
+msgstr "Ihr System lässt die neue Version nicht starten, deshalb bleibt diese."
+
+msgid "GitHub has not answered:"
+msgstr "GitHub hat nicht geantwortet:"
+
+msgid "ExoMotion may not change its own file here: the new one is on the download page."
+msgstr "ExoMotion darf seine eigene Datei hier nicht ersetzen: Die neue finden Sie auf der Download-Seite."
+
+msgid "Look for a newer version"
+msgstr "Nach neuer Version suchen"
+
+msgid "Download page"
+msgstr "Download-Seite"
+
+msgid "Update now"
+msgstr "Jetzt aktualisieren"
+
+msgid "Capsules"
+msgstr "Kapseln"
+
+msgid "Centre"
+msgstr "Mitte"
+
+msgid "Island"
+msgstr "Insel"
+
+msgid "Side panel"
+msgstr "Seitenleiste"
+
+msgid "Simple"
+msgstr "Einfach"
+
+msgid "Layout: how the slider and the buttons lie"
+msgstr "Anordnung von Leiste und Knöpfen"
+
+msgid "Choose the buttons…"
+msgstr "Knöpfe auswählen…"
+
+msgid "Switch the buttons on and off, and drag the rows to put them in order. This counts for every layout and every skin. What does not fit into a narrow window is left out there."
+msgstr "Hier schalten Sie die Knöpfe ein und aus; zum Ordnen ziehen Sie die Zeilen. Das gilt für jede Anordnung und jeden Skin. Was in ein schmales Fenster nicht passt, fehlt dort."
+
+msgid "Floating"
+msgstr "Schwebend"
+
+msgid "Menu bar"
+msgstr "Menüleiste"
+
+msgid "Icon bar"
+msgstr "Symbolleiste"
+
+msgid "Menu"
+msgstr "Menü"
+
+msgid "Hide the icon bar"
+msgstr "Symbolleiste ausblenden"
+
+msgid "The buttons that play (below or in the picture)"
+msgstr "Die Knöpfe zum Abspielen (unter oder im Bild)"
+
+msgid "The icon bar (below the menu)"
+msgstr "Die Symbolleiste (unter dem Menü)"
+
+msgid "Show the menu bar"
+msgstr "Menüleiste anzeigen"
+
+msgid "Show the icon bar"
+msgstr "Symbolleiste anzeigen"

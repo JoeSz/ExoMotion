@@ -5,6 +5,7 @@ use crate::hdr::OUTPUTS;
 use crate::keys::{shown, Keys, COMMANDS};
 use crate::settings::{Settings, ICONS, LANGUAGES, SUBTITLE_SITE};
 use crate::sound::EVENLY;
+use crate::toolbar::LAYOUTS;
 use crate::{AppIcons, KeyRow, MainWindow, SettingsWindow, Words};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::rc::Rc;
@@ -32,6 +33,15 @@ pub fn use_language_and_colours(window: &MainWindow, settings: &Settings) {
 }
 
 impl App {
+    /// The page "Buttons" with the list of the icon bar.
+    pub fn choose_icons(self: &Rc<App>) {
+        self.show_settings_page(8);
+        if let Some(window) = &*self.options.borrow() {
+            window.set_bar_which(1);
+            self.fill_bar(window);
+        }
+    }
+
     pub fn show_settings_page(self: &Rc<App>, page: i32) {
         self.show_settings();
         if let Some(window) = &*self.options.borrow() {
@@ -64,10 +74,13 @@ impl App {
         window.set_language(language as i32);
         window.set_appearance(settings.appearance);
         window.set_icon_number(settings.icon_number() as i32);
+        window.set_layout(crate::toolbar::layout(&settings.layout) as i32);
         // (Every window has colours of its own.)
         super::skins::dress(window);
         window.set_app_icon(window.global::<AppIcons>().invoke_at(settings.icon_number() as i32));
         window.set_with_folder(settings.with_folder);
+        window.set_show_menu(settings.menu_bar);
+        window.set_show_icons(settings.icon_bar);
         window.set_subtitles(settings.subtitles as i32);
         window.set_passthrough(settings.passthrough);
         window.set_encode(settings.encode);
@@ -194,7 +207,9 @@ impl App {
         };
         new.appearance = window.get_appearance();
         new.icon = ICONS[(window.get_icon_number() as usize).min(ICONS.len() - 1)].into();
+        new.layout = LAYOUTS.get(window.get_layout() as usize).copied().unwrap_or_default().into();
         new.with_folder = window.get_with_folder();
+        (new.menu_bar, new.icon_bar) = (window.get_show_menu(), window.get_show_icons());
         new.subtitles = window.get_subtitles().into();
         new.passthrough = window.get_passthrough();
         new.encode = window.get_encode();
@@ -221,6 +236,9 @@ impl App {
         }
         if new.decoder != before.decoder {
             self.show_look();
+        }
+        if (new.menu_bar, new.icon_bar, &new.layout) != (before.menu_bar, before.icon_bar, &before.layout) {
+            self.fit_bar(&main);
         }
         if new.evenly != before.evenly {
             self.player.set_evenly(new.evenly);

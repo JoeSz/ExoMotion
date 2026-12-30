@@ -1,0 +1,657 @@
+// The other ways to arrange the slider and the buttons (Settings → Appearance → Layout). Which buttons there are, the user says in Settings → Buttons;
+// where they lie is decided in `arrange` in src/toolbar.rs. The numbers: 0 the usual one (ui/controls.slint), 1 line, 2 capsules, 3 centre, 4 island,
+// 5 side panel, 6 simple, 7 floating (as in GNOME Showtime: what plays lies in the middle of the picture). The colours and the icons are always those of the skin, or of the system.
+import { Icon, Icons, Theme } from "theme.slint";
+import { Act, Bar } from "bar.slint";
+import { CutPart } from "cutter.slint";
+import { FlatSlider } from "flat_slider.slint";
+import { IconButton } from "icon_button.slint";
+
+export struct BarGroup { ids: [string] }
+
+// What the buttons have to know.
+export struct BarState {
+    playing: bool, loaded: bool, muted: bool, untouched: bool, can-next: bool, can-previous: bool, list-open: bool, shuffled: bool, repeat: int, cutting: bool
+}
+
+export global Layouts {
+    public pure function name(layout: int) -> string {
+        layout == 0 ? @tr("The usual one") : layout == 1 ? @tr("Line") : layout == 2 ? @tr("Capsules") : layout == 3 ? @tr("Centre")
+            : layout == 4 ? @tr("Island") : layout == 5 ? @tr("Side panel") : layout == 6 ? @tr("Simple") : @tr("Floating")
+    }
+}
+
+// One of the buttons, a line between them, or the volume.
+component Item inherits HorizontalLayout {
+    in property <string> id;
+    in property <BarState> state;
+    in property <brush> ink: Theme.foreground;
+    in property <length> side: 38px;
+    in property <length> picture: 20px;
+    // "Play": 0 as the others, 1 in a ring, 2 on a disc.
+    in property <int> play-look;
+    in property <length> play-side: 46px;
+    in property <brush> disc: transparent;
+    in property <brush> disc-ink: root.ink;
+    in property <brush> way: Theme.accent-background;
+    // Icons without colours of their own; round and with a trace of dark, for the picture; the slider of the volume comes with the mouse.
+    in property <bool> plain;
+    in property <bool> free;
+    in-out property <float> volume;
+    callback act(Act);
+    callback set-volume(float);
+    property <bool> special: root.id == "play" && root.play-look > 0;
+    property <bool> can: root.id == "previous" ? root.state.can-previous : root.id == "next" ? root.state.can-next : root.state.loaded || !Bar.needs-file(root.id);
+    property <bool> quiet: root.plain || root.special;
+    property <string> now-id: root.id == "play" && root.state.playing ? "pause" : root.id == "repeat" && root.state.repeat == 2 ? "repeat-one"
+        : (root.id == "volume" || root.id == "mute") ? (root.state.muted ? "muted" : "volume") : root.id;
+    property <Icon> picture-of: root.quiet
+        ? (root.now-id == "pause" ? Icons.pause-plain : root.now-id == "repeat-one" ? Icons.repeat-one-plain : root.now-id == "muted" ? Icons.muted-plain : root.now-id == "volume" ? Icons.volume-plain : Bar.plain-icon(root.id))
+        : (root.now-id == "pause" ? Icons.pause : root.now-id == "repeat-one" ? Icons.repeat-one : root.now-id == "muted" ? Icons.muted : root.now-id == "volume" ? Icons.volume : Bar.icon(root.id));
+    property <bool> unfolded: !root.free || over-volume.has-hover;
+    property <length> slider-width: root.unfolded ? 84px : 0px;
+    animate slider-width { duration: 160ms; easing: ease-out; }
+    alignment: center;
+
+    if root.id == "-": Rectangle { width: 11px; Rectangle { width: 1px; height: 18px; background: root.ink; opacity: 0.35; } }
+    if root.id != "-": VerticalLayout {
+        alignment: center;
+        IconButton {
+            name: root.id == "play" && root.state.playing ? @tr("Pause") : root.id == "volume" || root.id == "mute" ? @tr("Mute") : Bar.name(root.id);
+            icon: root.picture-of;
+            enabled: root.can;
+            lit: (root.id == "list" && root.state.list-open) || (root.id == "shuffle" && root.state.shuffled) || (root.id == "repeat" && root.state.repeat > 0) || (root.id == "cut" && root.state.cutting);
+            width: root.special ? root.play-side : root.side;
+            height: root.special ? root.play-side : max(32px, root.side - 6px);
+            border-radius: root.special || root.free ? self.height / 2 : 5px;
+            shadow: root.free;
+            border-width: root.special && root.play-look == 1 ? 2px : 0px;
+            border-color: root.ink;
+            ground: root.special && root.play-look == 2 ? root.disc : transparent;
+            ink: root.special ? root.disc-ink : root.ink;
+            picture: root.special ? root.play-side * 0.48 : root.picture;
+            clicked => { root.act(root.id == "mute" ? Act.mute : Bar.act(root.id)); }
+        }
+    }
+    over-volume := TouchArea {
+        visible: root.id == "volume";
+        width: root.id == "volume" ? self.preferred-width : 0px;
+        HorizontalLayout {
+            if root.id == "volume" && root.slider-width > 1px: FlatSlider {
+                name: @tr("Volume");
+                enabled: !root.state.untouched;
+                width: root.slider-width;
+                maximum: 200;
+                ink: root.way;
+                rail: root.ink;
+                value <=> root.volume;
+                changed(to) => { root.set-volume(to); }
+            }
+            if root.id == "volume" && root.unfolded: Text {
+                width: 46px;
+                text: root.state.untouched ? "S/PDIF" : root.state.muted ? "–" : round(root.volume) + " %";
+                // Louder than the file: it may distort.
+                color: root.volume > 100 && !root.state.muted && !root.state.untouched ? #e08020 : root.ink;
+                vertical-alignment: center;
+                horizontal-alignment: right;
+            }
+        }
+    }
+}
+
+component Items inherits HorizontalLayout {
+    in property <[string]> ids;
+    in property <BarState> state;
+    in property <brush> ink: Theme.foreground;
+    in property <length> side: 38px;
+    in property <length> picture: 20px;
+    in property <int> play-look;
+    in property <length> play-side: 46px;
+    in property <brush> disc: transparent;
+    in property <brush> disc-ink: root.ink;
+    in property <brush> way: Theme.accent-background;
+    // Icons without colours of their own; round and with a trace of dark, for the picture; the slider of the volume comes with the mouse.
+    in property <bool> plain;
+    in property <bool> free;
+    in-out property <float> volume;
+    callback act(Act);
+    callback set-volume(float);
+    spacing: 2px;
+    horizontal-stretch: 0;
+    for id in root.ids: Item {
+        id: id;
+        state: root.state;
+        ink: root.ink;
+        side: root.side;
+        picture: root.picture;
+        play-look: root.play-look;
+        play-side: root.play-side;
+        disc: root.disc;
+        disc-ink: root.disc-ink;
+        way: root.way;
+        plain: root.plain;
+        free: root.free;
+        volume <=> root.volume;
+        act(what) => { root.act(what); }
+        set-volume(to) => { root.set-volume(to); }
+    }
+}
+
+// Dark behind white signs over the picture.
+component Shade inherits Rectangle {
+    in property <bool> above;
+    background: root.above ? @linear-gradient(180deg, #000000a0 0%, #00000000 100%) : @linear-gradient(0deg, #000000c0 0%, #00000000 100%);
+}
+
+component Times inherits Text {
+    vertical-alignment: center;
+    color: Theme.foreground;
+}
+
+component Capsule inherits Rectangle {
+    in property <bool> floats;
+    horizontal-stretch: 0;
+    height: 38px;
+    border-radius: 19px;
+    background: root.floats ? Theme.background.with-alpha(0.88) : Theme.foreground.with-alpha(0.12);
+    HorizontalLayout { padding-left: 7px; padding-right: 7px; @children }
+}
+
+export component Arranged inherits Rectangle {
+    in property <int> layout;
+    // It lies over the picture.
+    in property <bool> floats;
+    in property <[BarGroup]> left;
+    in property <[string]> middle;
+    in property <[BarGroup]> right;
+    in property <BarState> state;
+    in property <string> title;
+    in property <string> about;
+    in property <[CutPart]> parts;
+    in property <float> duration;
+    in-out property <float> position;
+    in-out property <float> volume;
+    in property <string> now;
+    in property <string> whole;
+    in property <string> speed;
+    in property <string> saving;
+    out property <bool> dragging: false;
+    // Where the mouse is over the slider: this place of the file (negative: nowhere), and from the left edge.
+    out property <float> hovered: -1;
+    out property <length> hovered-x;
+    // The upper edge of the slider.
+    out property <length> slider-y: root.layout == 5 ? 60px : root.layout == 7 ? 46px : root.layout == 1 ? 0px : 6px;
+    out property <length> wanted-height: root.layout == 1 ? 52px : root.layout == 2 ? 80px : root.layout == 3 ? 90px : root.layout == 4 ? 118px : root.layout == 6 ? 92px : root.layout == 7 ? 108px
+        : 176px + (root.left.length + root.right.length) * 36px;
+    callback act(Act);
+    callback drag(float);
+    callback go-to(float);
+    callback set-volume(float);
+
+    property <string> more: (root.speed == "" ? "" : "   " + root.speed) + (root.saving == "" ? "" : "   " + @tr("Saving: {}", root.saving));
+    property <string> times: root.now + (root.whole == "" ? "" : " / " + root.whole) + root.more;
+    // White over the picture, where there is nothing behind the signs.
+    property <brush> free-ink: root.floats ? white : Theme.foreground;
+
+    if root.layout == 1: VerticalLayout {
+        line-place := FlatSlider {
+            name: @tr("Position");
+            enabled: root.state.loaded && root.duration > 0;
+            maximum: max(1, root.duration);
+            parts: root.parts;
+            value <=> root.position;
+            height: 14px;
+            thick: 5px;
+            to-the-edge: true;
+            changed(to) => { root.dragging = true; root.drag(to); }
+            released(to) => { root.dragging = false; root.go-to(to); }
+            changed told => { root.hovered = self.hovered ? self.hovered-value : -1; root.hovered-x = self.hovered-x; }
+        }
+        HorizontalLayout {
+            padding-left: 8px;
+            padding-right: 8px;
+            padding-bottom: 4px;
+            spacing: 4px;
+            for group in root.left: Items { ids: group.ids; state: root.state; volume <=> root.volume; act(what) => { root.act(what); } set-volume(to) => { root.set-volume(to); } }
+            Times { horizontal-stretch: 1; text: "  " + root.times; overflow: elide; }
+            for group in root.right: Items { ids: group.ids; state: root.state; volume <=> root.volume; act(what) => { root.act(what); } set-volume(to) => { root.set-volume(to); } }
+        }
+    }
+
+    if root.layout == 2: Rectangle {
+        if root.floats: Shade { }
+        VerticalLayout {
+            padding: 12px;
+            padding-top: 6px;
+            padding-bottom: 10px;
+            spacing: 6px;
+            FlatSlider {
+                name: @tr("Position");
+                enabled: root.state.loaded && root.duration > 0;
+                maximum: max(1, root.duration);
+                parts: root.parts;
+                rail: root.free-ink;
+                value <=> root.position;
+                changed(to) => { root.dragging = true; root.drag(to); }
+                released(to) => { root.dragging = false; root.go-to(to); }
+                changed told => { root.hovered = self.hovered ? self.hovered-value : -1; root.hovered-x = self.hovered-x + 12px; }
+            }
+            HorizontalLayout {
+                spacing: 7px;
+                for group in root.left: Capsule { floats: root.floats; Items { ids: group.ids; state: root.state; volume <=> root.volume; act(what) => { root.act(what); } set-volume(to) => { root.set-volume(to); } } }
+                if root.now != "": Capsule { floats: root.floats; Times { text: "  " + root.times + "  "; } }
+                Rectangle { horizontal-stretch: 1; min-width: 0px; }
+                for group in root.right: Capsule { floats: root.floats; Items { ids: group.ids; state: root.state; volume <=> root.volume; act(what) => { root.act(what); } set-volume(to) => { root.set-volume(to); } } }
+            }
+        }
+    }
+    // 3 the centre, 6 simple: what plays is in the middle whatever lies beside it.
+    if root.layout == 3 || root.layout == 6: box := Rectangle {
+        property <bool> simple: root.layout == 6;
+        property <brush> ink: box.simple ? root.free-ink : Theme.foreground;
+        if root.layout == 6 && root.floats: Shade { }
+        VerticalLayout {
+            padding-left: 16px;
+            padding-right: 16px;
+            padding-top: 6px;
+            padding-bottom: 8px;
+            spacing: 2px;
+            HorizontalLayout {
+                spacing: 10px;
+                if box.simple: Times { text: root.now; color: box.ink; }
+                FlatSlider {
+                    name: @tr("Position");
+                    enabled: root.state.loaded && root.duration > 0;
+                    maximum: max(1, root.duration);
+                    parts: root.parts;
+                    thick: box.simple ? 8px : 4px;
+                    knob: box.simple ? 18px : 13px;
+                    ink: box.simple ? box.ink : Theme.accent-background;
+                    rail: box.ink;
+                    value <=> root.position;
+                    changed(to) => { root.dragging = true; root.drag(to); }
+                    released(to) => { root.dragging = false; root.go-to(to); }
+                    changed told => { root.hovered = self.hovered ? self.hovered-value : -1; root.hovered-x = self.absolute-position.x - root.absolute-position.x + self.hovered-x; }
+                }
+                if box.simple: Times { text: root.whole + root.more; color: box.ink; }
+            }
+            Rectangle {
+                vertical-stretch: 1;
+                // (Three parts beside each other would push the middle aside: each finds its own place.)
+                HorizontalLayout {
+                    x: box.simple ? centre.x - self.width - 14px : 0px;
+                    width: self.preferred-width;
+                    for group in root.left: Items { ids: group.ids; ink: box.ink; plain: box.simple; way: box.simple ? box.ink : Theme.accent-background; state: root.state; volume <=> root.volume; act(what) => { root.act(what); } set-volume(to) => { root.set-volume(to); } }
+                }
+                centre := HorizontalLayout {
+                    x: (parent.width - self.width) / 2;
+                    width: self.preferred-width;
+                    spacing: 10px;
+                    if !box.simple: Times { width: 84px; text: root.now; horizontal-alignment: TextHorizontalAlignment.right; }
+                    Items {
+                        ids: root.middle;
+                        ink: box.ink;
+                        side: box.simple ? 50px : 38px;
+                        picture: box.simple ? 28px : 20px;
+                        play-look: box.simple ? 0 : 1;
+                        plain: box.simple;
+                        spacing: box.simple ? 8px : 4px;
+                        state: root.state;
+                        volume <=> root.volume;
+                        act(what) => { root.act(what); }
+                        set-volume(to) => { root.set-volume(to); }
+                    }
+                    if !box.simple: Times { width: 84px; text: root.whole + root.more; overflow: elide; }
+                }
+                HorizontalLayout {
+                    x: box.simple ? centre.x + centre.width + 14px : parent.width - self.width;
+                    width: self.preferred-width;
+                    for group in root.right: Items { ids: group.ids; ink: box.ink; plain: box.simple; way: box.simple ? box.ink : Theme.accent-background; state: root.state; volume <=> root.volume; act(what) => { root.act(what); } set-volume(to) => { root.set-volume(to); } }
+                }
+            }
+        }
+    }
+
+    if root.layout == 4: Rectangle {
+        Shade { }
+        VerticalLayout {
+            padding-left: 18px;
+            padding-right: 18px;
+            padding-top: 6px;
+            padding-bottom: 14px;
+            spacing: 10px;
+            HorizontalLayout {
+                spacing: 10px;
+                Times { text: root.now; color: white; }
+                FlatSlider {
+                    name: @tr("Position");
+                    enabled: root.state.loaded && root.duration > 0;
+                    maximum: max(1, root.duration);
+                    parts: root.parts;
+                    rail: white;
+                    value <=> root.position;
+                    changed(to) => { root.dragging = true; root.drag(to); }
+                    released(to) => { root.dragging = false; root.go-to(to); }
+                    changed told => { root.hovered = self.hovered ? self.hovered-value : -1; root.hovered-x = self.absolute-position.x - root.absolute-position.x + self.hovered-x; }
+                }
+                Times { text: root.whole + root.more; color: white; }
+            }
+            HorizontalLayout {
+                alignment: center;
+                Rectangle {
+                    Rectangle { y: (parent.height - self.height) / 2; height: 40px; border-radius: 20px; background: Theme.background; }
+                    HorizontalLayout {
+                        padding-left: 12px;
+                        padding-right: 12px;
+                        Items {
+                            ids: root.middle;
+                            play-look: 2;
+                            play-side: 62px;
+                            disc: Theme.background;
+                            state: root.state;
+                            volume <=> root.volume;
+                            act(what) => { root.act(what); }
+                            set-volume(to) => { root.set-volume(to); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if root.layout == 7: Rectangle {
+        VerticalLayout {
+            padding-left: 22px;
+            padding-right: 22px;
+            padding-top: 6px;
+            padding-bottom: 8px;
+            spacing: 2px;
+            HorizontalLayout {
+                height: 38px;
+                spacing: 12px;
+                Text { horizontal-stretch: 1; min-width: 0px; text: root.title; color: white; font-size: 16px; font-weight: 700; vertical-alignment: center; overflow: elide; }
+                for group in root.right: Items { ids: group.ids; ink: white; way: white; plain: true; free: true; state: root.state; volume <=> root.volume; act(what) => { root.act(what); } set-volume(to) => { root.set-volume(to); } }
+            }
+            FlatSlider {
+                height: 22px;
+                name: @tr("Position");
+                enabled: root.state.loaded && root.duration > 0;
+                maximum: max(1, root.duration);
+                parts: root.parts;
+                knob: 16px;
+                ink: white;
+                rail: white;
+                value <=> root.position;
+                changed(to) => { root.dragging = true; root.drag(to); }
+                released(to) => { root.dragging = false; root.go-to(to); }
+                changed told => { root.hovered = self.hovered ? self.hovered-value : -1; root.hovered-x = self.hovered-x + 22px; }
+            }
+            HorizontalLayout {
+                Times { text: root.now; color: white; }
+                Rectangle { horizontal-stretch: 1; }
+                Times { text: root.whole + root.more; color: white; }
+            }
+        }
+    }
+
+    if root.layout == 5: VerticalLayout {
+        padding: 14px;
+        spacing: 4px;
+        Text { height: 20px; text: root.title; color: Theme.foreground; font-weight: 600; overflow: elide; }
+        Text { height: 16px; text: root.about; color: Theme.foreground.with-alpha(0.65); font-size: 12px; overflow: elide; }
+        FlatSlider {
+            height: 20px;
+            name: @tr("Position");
+            enabled: root.state.loaded && root.duration > 0;
+            maximum: max(1, root.duration);
+            parts: root.parts;
+            value <=> root.position;
+            changed(to) => { root.dragging = true; root.drag(to); }
+            released(to) => { root.dragging = false; root.go-to(to); }
+            changed told => { root.hovered = self.hovered ? self.hovered-value : -1; root.hovered-x = self.hovered-x + 14px; }
+        }
+        HorizontalLayout {
+            height: 16px;
+            Times { text: root.now; font-size: 12px; }
+            Times { horizontal-stretch: 1; text: root.more; font-size: 12px; horizontal-alignment: center; overflow: elide; }
+            Times { text: root.whole; font-size: 12px; }
+        }
+        HorizontalLayout {
+            height: 54px;
+            alignment: center;
+            Items {
+                ids: root.middle;
+                spacing: 8px;
+                play-look: 2;
+                play-side: 52px;
+                disc: Theme.accent-background;
+                disc-ink: Theme.selection-foreground;
+                state: root.state;
+                volume <=> root.volume;
+                act(what) => { root.act(what); }
+                set-volume(to) => { root.set-volume(to); }
+            }
+        }
+        for group in root.left: HorizontalLayout { height: 32px; alignment: center; Items { ids: group.ids; state: root.state; volume <=> root.volume; act(what) => { root.act(what); } set-volume(to) => { root.set-volume(to); } } }
+        for group in root.right: HorizontalLayout { height: 32px; alignment: center; Items { ids: group.ids; state: root.state; volume <=> root.volume; act(what) => { root.act(what); } set-volume(to) => { root.set-volume(to); } } }
+        Rectangle { vertical-stretch: 1; }
+    }
+}
+
+// Floating: what plays, in the middle of the picture.
+export component MiddleStrip inherits Rectangle {
+    in property <[string]> ids;
+    in property <BarState> state;
+    in-out property <float> volume;
+    out property <bool> hovered: over.has-hover;
+    callback act(Act);
+    callback moved;
+    width: row.preferred-width + 24px;
+    height: 84px;
+    over := TouchArea { moved => { root.moved(); } changed mouse-x => { root.moved(); } }
+    row := HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        Items {
+            ids: root.ids;
+            spacing: 14px;
+            ink: white;
+            plain: true;
+            free: true;
+            side: 48px;
+            picture: 24px;
+            play-look: 2;
+            play-side: 78px;
+            state: root.state;
+            volume <=> root.volume;
+            act(what) => { root.act(what); }
+        }
+    }
+}
+
+// The island has a second one above: the name of the film, and the tools.
+export component TopStrip inherits Rectangle {
+    in property <[BarGroup]> groups;
+    in property <BarState> state;
+    in property <string> title;
+    in-out property <float> volume;
+    out property <bool> hovered: over.has-hover;
+    callback act(Act);
+    callback set-volume(float);
+    height: 60px;
+    Shade { above: true; }
+    HorizontalLayout {
+        padding: 10px;
+        padding-left: 18px;
+        padding-right: 18px;
+        spacing: 14px;
+        Text { horizontal-stretch: 1; min-width: 0px; text: root.title; color: white; font-size: 15px; font-weight: 600; vertical-alignment: center; overflow: elide; }
+        Rectangle {
+            visible: root.groups.length > 0;
+            border-radius: 20px;
+            background: Theme.background;
+            over := TouchArea { }
+            HorizontalLayout {
+                padding-left: 9px;
+                padding-right: 9px;
+                for group in root.groups: Items { ids: group.ids; state: root.state; volume <=> root.volume; act(what) => { root.act(what); } set-volume(to) => { root.set-volume(to); } }
+            }
+        }
+    }
+}
+
+// In the middle of the picture while it stands still.
+export component BigPlay inherits Rectangle {
+    in property <int> layout;
+    callback clicked;
+    callback moved;
+    property <Icon> icon: Icons.play-plain;
+    property <brush> ink: root.layout == 1 ? Theme.foreground : root.layout == 5 ? Theme.selection-foreground : white;
+    width: 92px;
+    height: 92px;
+    border-radius: 46px;
+    background: root.layout == 1 ? Theme.background.with-alpha(0.8) : root.layout == 2 ? #ffffff70 : root.layout == 5 ? Theme.accent-background : #00000048;
+    border-width: root.layout == 3 ? 3px : 0px;
+    border-color: white;
+    accessible-role: button;
+    accessible-label: @tr("Play");
+    accessible-action-default => { root.clicked(); }
+    TouchArea {
+        clicked => { root.clicked(); }
+        moved => { root.moved(); }
+        changed mouse-x => { root.moved(); }
+    }
+    Image {
+        width: root.layout == 6 ? 64px : 46px;
+        height: self.width;
+        source: root.icon.image;
+        colorize: root.icon.colored ? transparent : root.ink;
+    }
+}
+
+component Dots inherits Rectangle {
+    in property <int> count: 3;
+    in property <int> big: -1;
+    in property <brush> ink: Theme.foreground;
+    width: root.count * 6px;
+    height: 7px;
+    for i in root.count: Rectangle { x: i * 6px + 3px - self.width / 2; width: i == root.big ? 7px : 3px; height: self.width; border-radius: self.width / 2; background: root.ink; }
+}
+
+component Way inherits Rectangle {
+    height: 2px;
+    background: Theme.foreground.with-alpha(0.3);
+    Rectangle { x: 0; width: parent.width * 0.42; background: Theme.accent-background; }
+}
+
+// A layout in the settings: a small drawing, and its name below it.
+export component LayoutCard inherits Rectangle {
+    in property <int> layout;
+    in property <bool> chosen;
+    callback clicked;
+    property <brush> ink: Theme.foreground;
+    width: 78px;
+    height: 72px;
+    border-radius: 6px;
+    border-width: root.chosen ? 2px : touch.has-hover ? 1px : 0px;
+    border-color: Theme.accent-background;
+    accessible-role: radio-button;
+    accessible-label: Layouts.name(root.layout);
+    accessible-checked: root.chosen;
+    accessible-action-default => { root.clicked(); }
+
+    Rectangle {
+        x: 3px;
+        y: 4px;
+        width: 72px;
+        height: 45px;
+        clip: true;
+        border-radius: 3px;
+        border-width: 1px;
+        border-color: Theme.border;
+        background: Theme.background;
+        Rectangle {
+            x: 1px;
+            y: 1px;
+            width: root.layout == 5 ? 46px : 70px;
+            height: (root.layout == 4 || root.layout == 5 || root.layout == 7) ? 43px : 30px;
+            background: @linear-gradient(180deg, #7db7e8 0%, #cfe3ee 55%, #6d9a5b 56%, #4d7a43 100%);
+        }
+        if root.layout == 0: Rectangle { Way { x: 4px; y: 34px; width: 64px; } Dots { x: 3px; y: 37px; count: 4; } Dots { x: 51px; y: 37px; } }
+        if root.layout == 1: Rectangle { Way { x: 1px; y: 31px; width: 70px; } Dots { x: 3px; y: 36px; count: 4; } Dots { x: 51px; y: 36px; } }
+        if root.layout == 2: Rectangle {
+            Way { x: 4px; y: 33px; width: 64px; }
+            for piece in [{ at: 3px, wide: 21px }, { at: 27px, wide: 13px }, { at: 48px, wide: 21px }]: Rectangle { x: piece.at; y: 36px; width: piece.wide; height: 7px; border-radius: 3.5px; background: root.ink; opacity: 0.45; }
+        }
+        if root.layout == 3: Rectangle { Way { x: 4px; y: 33px; width: 64px; } Dots { x: 3px; y: 37px; count: 2; } Dots { x: 27px; y: 37px; big: 1; } Dots { x: 57px; y: 37px; count: 2; } }
+        if root.layout == 4: Rectangle {
+            Rectangle { x: 48px; y: 4px; width: 20px; height: 7px; border-radius: 3.5px; background: white; }
+            Rectangle { x: 5px; y: 29px; width: 62px; height: 2px; background: white; }
+            Rectangle { x: 19px; y: 35px; width: 34px; height: 6px; border-radius: 3px; background: white; }
+            Rectangle { x: 31px; y: 33px; width: 10px; height: 10px; border-radius: 5px; background: white; }
+        }
+        if root.layout == 5: Rectangle { Way { x: 50px; y: 6px; width: 18px; } Dots { x: 50px; y: 11px; big: 1; } for line in 3: Rectangle { x: 50px; y: 23px + line * 6px; width: 18px; height: 2px; background: root.ink; opacity: 0.4; } }
+        if root.layout == 7: Rectangle {
+            Dots { x: 24px; y: 17px; count: 4; big: 2; ink: white; }
+            Rectangle { x: 6px; y: 33px; width: 20px; height: 2px; background: white; }
+            Rectangle { x: 6px; y: 38px; width: 60px; height: 2px; background: white; opacity: 0.6; }
+        }
+        if root.layout == 6: Rectangle { Way { x: 6px; y: 33px; width: 60px; height: 3px; } Dots { x: 24px; y: 37px; count: 4; } }
+    }
+    Text { x: 1px; y: 51px; width: parent.width - 2px; text: Layouts.name(root.layout); color: Theme.foreground; font-size: 12px; horizontal-alignment: center; overflow: elide; }
+    touch := TouchArea { clicked => { root.clicked(); } }
+}
+
+// Floating: full screen at the left, the menu at the right (when there is no menu bar), as in Showtime.
+export component CornerStrip inherits Rectangle {
+    in property <[BarGroup]> groups;
+    in property <BarState> state;
+    in property <bool> with-menu;
+    in-out property <float> volume;
+    out property <bool> hovered: left-area.has-hover || right-area.has-hover;
+    callback act(Act);
+    callback menu(length);
+    height: 56px;
+    left-area := TouchArea {
+        x: 12px;
+        width: left-row.preferred-width;
+        visible: root.groups.length > 0;
+        left-row := HorizontalLayout {
+            for group in root.groups: Items { ids: group.ids; ink: white; plain: true; free: true; side: 42px; state: root.state; volume <=> root.volume; act(what) => { root.act(what); } }
+        }
+    }
+    right-area := TouchArea {
+        x: parent.width - self.width - 12px;
+        width: 42px;
+        visible: root.with-menu;
+        IconButton { width: 42px; height: 36px; border-radius: 18px; shadow: true; ink: white; name: @tr("Menu"); icon: Icons.menu-plain; clicked => { root.menu(right-area.x + 42px); } }
+    }
+}
+
+// The icon bar below the menu: chosen and put in order in Settings → Buttons, and switched off there or in the menu "View".
+export component IconBar inherits Rectangle {
+    in property <[BarGroup]> left;
+    in property <[BarGroup]> right;
+    in property <BarState> state;
+    in-out property <float> volume;
+    callback act(Act);
+    callback set-volume(float);
+    callback choose;
+    height: 38px;
+    background: Theme.background;
+    Rectangle { y: parent.height - 1px; height: 1px; background: Theme.border; }
+    ContextMenuArea {
+        Menu {
+            MenuItem { title: @tr("Choose the buttons…"); activated => { root.choose(); } }
+            MenuItem { title: @tr("Hide the icon bar"); activated => { root.act(Act.icon-bar); } }
+        }
+        TouchArea { }
+        HorizontalLayout {
+            padding-left: 6px;
+            padding-right: 6px;
+            for group in root.left: Items { ids: group.ids; state: root.state; volume <=> root.volume; act(what) => { root.act(what); } set-volume(to) => { root.set-volume(to); } }
+            Rectangle { horizontal-stretch: 1; min-width: 0px; }
+            for group in root.right: Items { ids: group.ids; state: root.state; volume <=> root.volume; act(what) => { root.act(what); } set-volume(to) => { root.set-volume(to); } }
+        }
+    }
+}

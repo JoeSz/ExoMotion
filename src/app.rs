@@ -1,4 +1,5 @@
 //! Connects the window with the player.
+mod about;
 mod bar;
 mod cast;
 mod cutter;
@@ -87,6 +88,9 @@ struct App {
     remote: remote::Remote,
     /// The buttons that are shown now.
     bar: RefCell<Vec<String>>,
+    /// The same for the other layouts.
+    places: RefCell<crate::toolbar::Places>,
+    icon_places: RefCell<crate::toolbar::Places>,
     tray: RefCell<Option<crate::Tray>>,
     hdr: hdr::Hdr,
     /// So many files were opened when the last message of the desktop was thought about.
@@ -187,6 +191,9 @@ impl App {
                 }
             }
             Act::Settings => self.show_settings(),
+            Act::Guide => self.show_guide(),
+            Act::MenuBar | Act::IconBar => self.toggle_bar(&window, what == Act::MenuBar),
+            Act::About => self.show_about(),
             Act::Boss => {
                 self.set_playing(false);
                 player.pause();
@@ -367,6 +374,10 @@ impl App {
             window.set_position(state.position as f32);
         }
         let position = if dragging { f64::from(window.get_position()) } else { state.position };
+        let known = state.file.is_some();
+        window.set_time_now(if known { clock(position).into() } else { SharedString::new() });
+        let whole = known && state.duration > 0.0;
+        window.set_time_whole(if whole { clock(state.duration).into() } else { SharedString::new() });
         window.set_times(match (state.file.is_some(), state.duration > 0.0) {
             (false, _) => SharedString::new(),
             (true, false) => clock(position).into(),
@@ -459,7 +470,8 @@ impl App {
             );
         }
         let (ended, failed) = (state.ended && !old.ended, state.failures != old.failures);
-        if window.get_info_open() {
+        // (The side panel tells what kind of video it is.)
+        if window.get_info_open() || window.get_layout() == 5 {
             window.set_info(info(&state));
         }
         *old = state;
@@ -563,6 +575,8 @@ pub fn run(
         cast: cast::Cast::default(),
         remote: remote::Remote::default(),
         bar: RefCell::default(),
+        places: RefCell::default(),
+        icon_places: RefCell::default(),
         tray: RefCell::default(),
         hdr: hdr::Hdr::default(),
         told_loads: Cell::new(0),
@@ -812,6 +826,8 @@ pub fn run(
     window.set_headphones(app.settings.borrow().headphones);
     app.player.set_evenly(app.settings.borrow().evenly);
     app.fit_bar(&window);
+    let on = app.clone();
+    window.on_choose_icons(move || on.choose_icons());
     app.fit_tray();
     // Once the window has its size.
     let on = app.clone();
@@ -834,6 +850,7 @@ pub fn run(
     app.end_cast();
     app.end_remote();
     setup::end();
+    about::end();
     drop(app.tray.take());
     app.end_subtitle_search();
     #[cfg(any(windows, target_os = "linux"))]

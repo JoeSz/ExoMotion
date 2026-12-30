@@ -1,0 +1,84 @@
+// A slim slider for the layouts of ui/layouts.slint, in the colours of the skin; a click jumps to its place. (The usual layout has the one of the system.)
+import { Theme } from "theme.slint";
+import { CutPart } from "cutter.slint";
+
+export component FlatSlider inherits Rectangle {
+    in property <string> name;
+    in property <bool> enabled: true;
+    in property <float> maximum: 100;
+    in-out property <float> value;
+    in property <length> thick: 4px;
+    in property <length> knob: 13px;
+    // Its way begins and ends at the edges, not half a knob before them.
+    in property <bool> to-the-edge;
+    in property <brush> ink: Theme.accent-background;
+    // The colour of the rest of the way; it is only seen faintly.
+    in property <brush> rail: Theme.foreground;
+    // Parts that shall be cut out.
+    in property <[CutPart]> parts;
+    out property <bool> hovered: area.has-hover && root.enabled;
+    out property <float> hovered-value: root.maximum * clamp((area.mouse-x - root.margin) / max(1px, root.way), 0, 1);
+    out property <length> hovered-x: area.mouse-x;
+    // One property that changes whenever something of the hovering does.
+    out property <float> told: root.hovered ? root.hovered-value : -1;
+    callback changed(float);
+    callback released(float);
+    property <length> margin: root.to-the-edge ? 0px : root.knob / 2;
+    property <length> way: root.width - 2 * root.margin;
+    property <float> share: root.maximum > 0 ? clamp(root.value / root.maximum, 0, 1) : 0;
+    min-width: 40px;
+    min-height: max(root.knob, 14px);
+    preferred-height: max(root.knob, 14px) + 4px;
+    vertical-stretch: 0;
+    horizontal-stretch: 1;
+    accessible-role: slider;
+    accessible-label: root.name;
+    accessible-enabled: root.enabled;
+    accessible-value: round(root.value);
+    accessible-value-minimum: 0;
+    accessible-value-maximum: root.maximum;
+    accessible-value-step: root.maximum / 100;
+    accessible-action-increment => { root.jump(root.value + root.maximum / 100); }
+    accessible-action-decrement => { root.jump(root.value - root.maximum / 100); }
+
+    function jump(to: float) {
+        root.value = clamp(to, 0, root.maximum);
+        root.changed(root.value);
+        root.released(root.value);
+    }
+
+    Rectangle { x: root.margin; width: root.way; height: root.thick; border-radius: root.to-the-edge ? 0px : self.height / 2; background: root.rail; opacity: 0.3; }
+    for part in root.parts: Rectangle {
+        x: root.margin + root.way * (part.from / max(1, root.maximum));
+        width: max(2px, root.way * ((part.to - part.from) / max(1, root.maximum)));
+        height: min(root.height, root.thick + 8px);
+        border-radius: 3px;
+        background: Theme.accent-background.with-alpha(0.4);
+    }
+    Rectangle { x: root.margin; width: root.way * root.share; height: root.thick; border-radius: root.to-the-edge ? 0px : self.height / 2; background: root.ink; opacity: root.enabled ? 1 : 0.4; }
+    Rectangle {
+        x: root.margin + root.way * root.share - self.width / 2;
+        width: root.knob;
+        height: root.knob;
+        border-radius: root.knob / 2;
+        background: root.ink;
+        opacity: root.enabled ? 1 : 0;
+    }
+    area := TouchArea {
+        enabled: root.enabled;
+        pointer-event(event) => {
+            if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
+                root.value = root.hovered-value;
+                root.changed(root.value);
+            } else if (event.button == PointerEventButton.left && event.kind == PointerEventKind.up) {
+                root.released(root.value);
+            }
+        }
+        moved => {
+            if (self.pressed) {
+                root.value = root.hovered-value;
+                root.changed(root.value);
+            }
+        }
+    }
+}

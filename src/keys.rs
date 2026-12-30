@@ -28,7 +28,7 @@ const fn jump(id: &'static str, usual: &'static [&'static str], seconds: f64) ->
 }
 
 /// In the order of the settings window.
-pub const COMMANDS: [Command; 81] = [
+pub const COMMANDS: [Command; 85] = [
     act("toggle", &["Space"], Act::Toggle),
     act("stop", &["S"], Act::Stop),
     act("next-file", &["N"], Act::NextFile),
@@ -109,6 +109,10 @@ pub const COMMANDS: [Command; 81] = [
     act("private", &[], Act::Private),
     act("forget", &[], Act::Forget),
     act("settings", &["Ctrl+P"], Act::Settings),
+    act("menu-bar", &["F10", "Ctrl+M"], Act::MenuBar),
+    act("icon-bar", &[], Act::IconBar),
+    act("guide", &["F1"], Act::Guide),
+    act("about", &[], Act::About),
     act("quit", &["Ctrl+Q"], Act::Quit),
 ];
 

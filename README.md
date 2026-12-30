@@ -8,7 +8,7 @@ A video player for Linux and Windows that also records the screen, cuts and conv
 installed: unpack it and start it.
 
 - **Two modes.** With menu and bars, or only the video, where the controls come with the mouse.
-- **Your buttons, your keys, your look.** You choose the buttons below the picture and their order, every key can be changed, and there are 16 skins.
+- **Your buttons, your keys, your look.** Eight layouts for the controls, 17 skins, a menu bar and an icon bar that can be switched off. You choose the buttons and their order, and every key can be changed.
 - **It remembers.** Where you stopped, the sound track, the subtitles, the picture settings and bookmarks of every video, also under another name. Only on your computer.
 - **It gets what it needs.** When another program is missing (yt-dlp for video sites, ffmpeg for recording), it asks once and then sets it up by itself.
 - **Free and open.** GPL-3.0, no advertisements, no account, nothing is collected. It uses the network only for what you ask it to do.
@@ -85,4 +85,4 @@ Write your own [plugins](docs/plugins.md) and [skins](docs/skins.md).
 
 ## Licence
 
-GPL-3.0-or-later, see [LICENSE](LICENSE). The skins have licences of their own, each one in its folder.
+GPL-3.0-or-later, see [LICENSE](LICENSE). The coloured icons are from [Papirus](https://github.com/PapirusDevelopmentTeam/papirus-icon-theme) (GPL-3.0) or drawn after them. The skins have licences of their own, each one in its folder.
