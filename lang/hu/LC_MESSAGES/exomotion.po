@@ -333,26 +333,11 @@ msgstr "Főnökgomb: megállít és elrejt"
 msgid "Settings"
 msgstr "Beállítások"
 
-msgid "General"
-msgstr "Általános"
-
 msgid "Keys"
 msgstr "Billentyűk"
 
-msgid "Language"
-msgstr "Nyelv"
-
 msgid "As the system"
 msgstr "Mint a rendszer"
-
-msgid "Appearance"
-msgstr "Megjelenés"
-
-msgid "Light"
-msgstr "Világos"
-
-msgid "Dark"
-msgstr "Sötét"
 
 msgid "Icon of the program"
 msgstr "A program ikonja"
@@ -372,23 +357,11 @@ msgstr "Soha"
 msgid "Volume and speed are then set at the amplifier. Choose its output in the menu Audio."
 msgstr "Ilyenkor a hangerőt és a sebességet az erősítőn állítod. A kimenetét a Hang menüben válaszd ki."
 
-msgid "Change"
-msgstr "Módosítás"
-
-msgid "Press the new key…"
-msgstr "Nyomd meg az új billentyűt…"
-
-msgid "No key"
-msgstr "Nincs billentyű"
-
 msgid "All keys as usual"
 msgstr "Minden billentyű alaphelyzetbe"
 
 msgid "Close"
 msgstr "Bezárás"
-
-msgid "Take this key away"
-msgstr "A billentyű törlése"
 
 msgid "Hide or show the subtitles"
 msgstr "A felirat elrejtése vagy mutatása"
@@ -404,9 +377,6 @@ msgstr "Az mpv-t nem sikerült letölteni: {}"
 
 msgid "Load mpv (55 MB)"
 msgstr "Az mpv letöltése (55 MB)"
-
-msgid "System"
-msgstr "Rendszer"
 
 msgid "One window: another file opens in it"
 msgstr "Egy ablak: a másik fájl is ebben nyílik meg"
@@ -825,9 +795,6 @@ msgstr "A mentés leállítva."
 msgid "The video could not be saved: {}"
 msgstr "A videót nem sikerült elmenteni: {}"
 
-msgid "Status"
-msgstr "Állapot"
-
 msgid "old"
 msgstr "elavult"
 
@@ -936,20 +903,17 @@ msgstr "Ez a sáv néma marad: {}"
 msgid "Program"
 msgstr "Program"
 
-msgid "Extensions"
-msgstr "Kiegészítők"
-
 msgid "Plugins"
-msgstr "Pluginok"
+msgstr "Bővítmények"
 
 msgid "Manage plugins…"
-msgstr "Pluginok kezelése…"
+msgstr "Bővítmények kezelése…"
 
 msgid "Those of this project are on, others only when you switch them on. A plugin can do everything that you can do on this computer: take only those that you trust."
-msgstr "A sajátjaink be vannak kapcsolva, a többi csak akkor, ha te bekapcsolod. Egy plugin mindent megtehet, amit te ezen a gépen: csak olyat használj, amiben megbízol."
+msgstr "A sajátjaink be vannak kapcsolva, a többi csak akkor, ha te bekapcsolod. Egy bővítmény mindent megtehet, amit te ezen a gépen: csak olyat használj, amiben megbízol."
 
 msgid "There is no plugin yet."
-msgstr "Még nincs plugin."
+msgstr "Még nincs bővítmény."
 
 msgid "It cannot be used: {}"
 msgstr "Nem használható: {}"
@@ -959,9 +923,6 @@ msgstr "Az ExoMotionön belül fut: ha összeomlik, az ExoMotion is leáll."
 
 msgid "A program of its own: if it crashes, ExoMotion goes on."
 msgstr "Külön program: ha összeomlik, az ExoMotion megy tovább."
-
-msgid "Folder for more plugins: {}"
-msgstr "További pluginok mappája: {}"
 
 msgid "Open folder"
 msgstr "Mappa megnyitása"
@@ -973,7 +934,7 @@ msgid "Version {}"
 msgstr "{} változat"
 
 msgid "In the menu File → Plugins: {}"
-msgstr "A Fájl → Pluginok menüben: {}"
+msgstr "A Fájl → Bővítmények menüben: {}"
 
 msgid "Stop: {}"
 msgstr "Leállítás: {}"
@@ -1266,9 +1227,6 @@ msgstr "A hálózatomon lévő telefonok vezérelhetik az ExoMotiont"
 msgid "Code"
 msgstr "Kód"
 
-msgid "Use it"
-msgstr "Ez legyen"
-
 msgid "New code"
 msgstr "Új kód"
 
@@ -1319,24 +1277,6 @@ msgstr "Oldal a telefon böngészőjének, app nélkül"
 
 msgid "Without"
 msgstr "Skin nélkül"
-
-msgid "{} needs a newer version of the program."
-msgstr "{}: ehhez a program újabb változata kell."
-
-msgid "{} cannot be used: {}"
-msgstr "{} nem használható: {}"
-
-msgid "This skin is always light."
-msgstr "Ez a skin mindig világos."
-
-msgid "This skin is always dark."
-msgstr "Ez a skin mindig sötét."
-
-msgid "Skin: other colours and icons"
-msgstr "Skin: más színek és ikonok"
-
-msgid "A skin is a folder or a zip file with a skin.toml and, if it has any, icons. It belongs into this folder: {}"
-msgstr "A skin egy mappa vagy egy zip fájl, benne egy skin.toml és ha vannak, az ikonok. Ide kerül: {}"
 
 msgid "Subtitles from the internet"
 msgstr "Felirat az internetről"
@@ -1412,18 +1352,6 @@ msgstr "Szabad hely: ami utána jön, a jobb oldalon van"
 
 msgid "Line"
 msgstr "Vonal"
-
-msgid "Up"
-msgstr "Fel"
-
-msgid "Down"
-msgstr "Le"
-
-msgid "Line below"
-msgstr "Vonal alá"
-
-msgid "Remove the line"
-msgstr "Vonal törlése"
 
 msgid "Show the window"
 msgstr "Ablak megjelenítése"
@@ -1718,3 +1646,21 @@ msgstr "Csíkozás eltüntetése: mindig"
 
 msgid "Deinterlacing: off"
 msgstr "Csíkozás eltüntetése: kikapcsolva"
+
+msgid "Around the video"
+msgstr "A videó körül"
+
+msgid "Folder for more plugins"
+msgstr "További bővítmények mappája"
+
+msgid "Forget"
+msgstr "Elfelejtés"
+
+msgid "Ways"
+msgstr "Módok"
+
+msgid "Press “Change” and then the new key. Esc: it stays as it is."
+msgstr "Nyomd meg a „Módosítás” gombot, aztán az új billentyűt. Esc: marad, ami volt."
+
+msgid "Where you were, bookmarks, tracks and the look of every video."
+msgstr "Hol tartottál, a könyvjelzők, a sávok és minden videó képbeállításai."

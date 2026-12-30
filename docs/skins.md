@@ -45,7 +45,7 @@ one-color = true          # all icons of the skin are drawn in the colour of the
 ```
 
 - **Everything but `api` and `name` can be left out.** A colour or an icon that is missing stays as it is without a skin.
-- With `[light]` and `[dark]` the program follows its setting "Colours". With only one of them it always has that one.
+- With `[light]` and `[dark]` the program follows its setting "Light or dark". With only one of them it always has that one.
 - With neither of them the skin only changes icons.
 - Colours are written `#rrggbb`. The text on `accent` is black or white, whichever can be read better.
 - In full screen it stays black around the video, whatever `canvas` says.
@@ -107,6 +107,10 @@ The icons of ExoMotion:
 | `transform-crop` | cut | `image-crop` |
 | `show-menubar` | the menu bar | `application-menu`, `show-menu`, `open-menu` |
 | `folder` | open a folder | `folder-video`, `folder-videos` |
+
+The settings window shows line icons in the colour of the text with every skin. A skin that wants others there brings them under these names: `page-general`, `page-look`, `page-toolbar`, `page-keys`, `page-playback`, `page-video`, `page-system`, `page-status`, `page-plugins`, `page-record`, `page-cut`, `page-cast`, `page-remote`, `page-subtitles`, `page-other`.
+
+The colours can also be changed by the user in the settings. That is kept in the settings of the program (`[own-colors."FOLDER".dark]`), never in the files of the skin.
 
 Whatever a skin does not bring comes from the icons of ExoMotion itself: the coloured ones of Papirus, or, with `one-color = true` and in the layouts "Simple" and "Floating", plain ones in the colour of the text. The logo of the program is not replaced.
 

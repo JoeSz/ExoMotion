@@ -1,19 +1,14 @@
-ExoMotion looks the way you like it: seven new layouts for the controls, an icon bar, and coloured icons.
+The settings have a new window, and ExoMotion says what is wrong when it cannot start.
 
 **New**
-- **Seven layouts** besides the usual one: Line, Capsules, Centre, Island, Side panel, Simple and Floating (the buttons lie freely in the picture). Choose under **Settings → Appearance**
-- **Icon bar** below the menu. The menu bar and the icon bar can be switched off; every button can be switched on and off and put in another order, in every layout and with every skin
-- **Papirus icons** in colour are the usual ones now; the plain ones are still there as the skin "Plain icons"
-- **Help → About**, with a look for a newer version: one click loads it, checks it and puts it in the place of the old one
-- The menus are more compact
-- **Go on where you were:** the space bar no longer answers the question by mistake, and after "From the beginning" there is a way back to the old place
-- **Combs** of old television recordings can always be removed, also where the file does not tell of them (D)
+- **Settings** in the window that all Exo programs share: one line for each thing with a short explanation, a field that looks for settings, commands and plugins, and buttons that are put in order by dragging
+- **Colours of your own:** every colour of a skin can be changed at any time, for light and dark; the skin itself stays as it is. The icons can be those of another skin
+- **Linux:** when Qt is missing or too old, a window says so, tells what helps on your system, and can install what is missing
 
-**Other keys:** they are now those of VLC wherever both programs can do the same. Changed: A size of the picture (part to repeat: X), D combs (bookmark: Ctrl+B), Ctrl+R convert (turn: Alt+R), boss key Ctrl+Shift+B. New: T shows the time, Shift+R saves a stream, Ctrl+Y saves the list, F1 opens the guide, F10 shows and hides the menu bar. What you have changed yourself stays.
-
-If you come from 0.21.0, load this version by hand once more; the update button is new.
+**Mended**
+- What was switched in the menu (Dolby Digital and DTS as they are, other 5.1 sound into Dolby Digital, the rest of the folder) went back to the old value with the next change in the settings
 
 **Not tried on real devices yet**: Windows outside of Wine, HDR on an HDR monitor, televisions, the recorder on Wayland. Please [tell us](https://github.com/JoeSz/ExoMotion/issues) what does not work.
 The program for Windows is not signed, so Windows may warn at the first start.
 
-Guide: [English](https://github.com/JoeSz/ExoMotion/blob/main/docs/guide/en.md) · [Magyar](https://github.com/JoeSz/ExoMotion/blob/main/docs/guide/hu.md)
+Guide: [English](https://github.com/JoeSz/ExoMotion/blob/main/docs/guide/en.md) · [Magyar](https://github.com/JoeSz/ExoMotion/blob/main/docs/guide/hu.md) · [Deutsch](https://github.com/JoeSz/ExoMotion/blob/main/docs/guide/de.md)

@@ -122,7 +122,7 @@ Für die Seiten von Videoportalen braucht es das Programm yt-dlp, für YouTube a
 **Video → Helligkeit und Farben** (Strg+E) öffnet das Feld. Es gilt nur für dieses Video, außer Sie drücken **Als Standard verwenden**; **Zurücksetzen** nimmt alles zurück.
 
 - **Helligkeit**, **Kontrast**, **Sättigung**, **Gamma**, **Farbton** und **Schärfe**.
-- **Weniger Rauschen** hilft bei alten oder dunklen Aufnahmen. Das erledigt die Grafikkarte.
+- **Entrauschen** hilft bei alten oder dunklen Aufnahmen. Das erledigt die Grafikkarte.
 - **Farbabstufungen glätten** hilft, wenn ein Himmel Stufen hat.
 - **Video → Größe** (A): das ganze Bild, das Fenster füllen, so breit oder so hoch wie das Fenster, oder die Originalgröße. **Video → Zoom** und **Strg** mit dem Mausrad vergrößern es, Ziehen verschiebt es.
 - **Video → Schwarze Balken abschneiden** (C) sucht sie und schneidet sie ab. Von selbst geschieht das nie.
@@ -255,13 +255,17 @@ Tippen Sie die Adresse, den Port und den Code, die dort stehen, in die App ein. 
 
 ## Eigene Knöpfe und eigenes Aussehen
 
-![Die Seite „Erscheinungsbild“ der Einstellungen](../pictures/appearance-de.webp)
+![Die Seite „Darstellung“ der Einstellungen](../pictures/appearance-de.webp)
 
-**Einstellungen → Erscheinungsbild**
+**Einstellungen → Darstellung**
 
-- **Farben**: hell, dunkel oder wie das System.
+- **Hell oder dunkel**, oder wie das System.
 - **Anordnung**: wie die Zeitleiste und die Knöpfe liegen. Neben der üblichen gibt es sieben: Linie, Kapseln, Mitte, Insel, Seitenleiste, Einfach und Schwebend, bei der die Knöpfe frei im Bild liegen.
 - **Skin**: 17 mit anderen Farben und Symbolen. Jeder Skin passt zu jeder Anordnung. Weitere legen Sie in den Ordner der Skins ([wie man einen erstellt](../skins.de.md)).
+- **Symbole**: Üblich sind die des Skins; stattdessen lassen sich die eines anderen Skins oder die von ExoMotion wählen.
+- **Farben**: Jede Farbe des Skins lässt sich ändern, jederzeit: Klicken Sie auf ihr Feld und wählen Sie, oder tippen Sie sie ein. Der Skin selbst bleibt, wie er ist, und **Alle zurück** macht alles rückgängig. Jeder Skin sowie hell und dunkel haben ihre eigenen.
+
+![Eine Farbe eines Skins ändern](../pictures/colours-de.webp)
 
 ![Die sieben Anordnungen](../pictures/layouts.webp)
 
@@ -272,25 +276,25 @@ Tippen Sie die Adresse, den Port und den Code, die dort stehen, in die App ein. 
 ![Die Seite „Knöpfe“ der Einstellungen](../pictures/buttons-de.webp)
 
 - Wählen Sie zuerst, welche: die Knöpfe zum Abspielen oder die Symbolleiste.
-- Schalten Sie sie ein und aus, und ziehen Sie die Zeilen, um sie zu ordnen. **Linie darunter** setzt eine Linie zwischen zwei Gruppen.
+- Schalten Sie sie ein und aus, und ziehen Sie die Zeilen, um sie zu ordnen. **Linie hinzufügen** setzt eine Linie zwischen zwei Gruppen.
 - Das gilt für jede Anordnung und jeden Skin. Was in ein schmales Fenster nicht passt, fehlt dort.
 
 ## Die Einstellungen, Seite für Seite
 
-Alles gilt sofort, Sie müssen nichts bestätigen.
+Das Feld oben links sucht eine Einstellung, einen Befehl oder eine Erweiterung. Alles gilt sofort, Sie müssen nichts bestätigen; **Esc** schließt das Fenster.
 
 | Seite | Was dort ist |
 |---|---|
-| **Allgemein** | Sprache, Symbol des Programms |
-| **Erscheinungsbild** | Farben, Anordnung, Skin: [siehe oben](#eigene-knöpfe-und-eigenes-aussehen) |
+| **Allgemein** | ein Fenster, Symbol neben der Uhr, Meldungen |
+| **Darstellung** | hell oder dunkel, Sprache, Symbol des Programms, Anordnung, Skin und seine Farben: [siehe oben](#eigene-knöpfe-und-eigenes-aussehen) |
 | **Knöpfe** | die Knöpfe und ihre Reihenfolge, Menüleiste, Symbolleiste: [siehe oben](#eigene-knöpfe-und-eigenes-aussehen) |
 | **Wiedergabe** | die übrigen Dateien des Ordners, Fortsetzen, Untertitel, die von selbst beginnen, Musik gleich laut, Verstärker |
 | **Video** | wer es entpackt, das Fenster mit dem Prozessor zeichnen, HDR |
-| **System** | ein Fenster, Symbol neben der Uhr, Meldungen, Menü der Arbeitsfläche und „Öffnen mit“ |
-| **Tasten** | jeder Befehl mit seinen Tasten: Klicken Sie auf den Stift und drücken Sie dann die neue Taste |
+| **System** | Menü der Arbeitsfläche und „Öffnen mit“ |
+| **Tasten** | jeder Befehl mit seinen Tasten: Klicken Sie auf **Ändern** und drücken Sie dann die neue Taste |
 | **Status** | die Programme, die ExoMotion verwendet, ob sie fehlen oder veraltet sind, und ein Knopf, der sie einrichtet |
-| **Plugins** | schaltet jedes Plugin ein und aus, Ordner für weitere |
-| eine Seite für jedes Plugin | was es kann, und seine eigenen Einstellungen |
+| **Erweiterungen** | schaltet jede Erweiterung ein und aus, Ordner für weitere |
+| eine Seite für jede Erweiterung | was sie kann, und ihre eigenen Einstellungen |
 
 ![Die Seite „Wiedergabe“](../pictures/playback-de.webp)
 
@@ -302,14 +306,14 @@ Alles gilt sofort, Sie müssen nichts bestätigen.
 
 ![Die Seite „Status“](../pictures/status-de.webp)
 
-### Plugins
+### Erweiterungen
 
-![Die Seite „Plugins“](../pictures/plugins-de.webp)
+![Die Seite „Erweiterungen“](../pictures/plugins-de.webp)
 
-Die Aufnahme, das Schneiden und Umwandeln, das Abspielen auf anderen Geräten, die Fernbedienung und die Untertitel aus dem Internet sind Plugins dieses Projekts. Sie sind von Anfang an eingeschaltet und lassen sich ausschalten. Jedes ist ein eigenes Programm: Stürzt
-es ab, läuft das Video weiter.
+Die Aufnahme, das Schneiden und Umwandeln, das Abspielen auf anderen Geräten, die Fernbedienung und die Untertitel aus dem Internet sind Erweiterungen dieses Projekts. Sie sind von Anfang an eingeschaltet und lassen sich ausschalten. Jede ist ein eigenes Programm: Stürzt
+sie ab, läuft das Video weiter.
 
-Plugins von anderen sind aus, bis Sie sie einschalten. Ein Plugin kann alles tun, was Sie an diesem Computer tun können: Verwenden Sie nur solche, denen Sie vertrauen. Wie man eines schreibt: [für Entwickler](../developer/de.md#ein-erstes-plugin).
+Erweiterungen von anderen sind aus, bis Sie sie einschalten. Eine Erweiterung kann alles tun, was Sie an diesem Computer tun können: Verwenden Sie nur solche, denen Sie vertrauen. Wie man eine schreibt: [für Entwickler](../developer/de.md#eine-erste-erweiterung).
 
 ## Befehlszeile
 
@@ -321,7 +325,7 @@ exomotion https://example.org/video    eine Adresse
 exomotion --version                    nennt die Version
 ```
 
-Ist ExoMotion schon offen, öffnen sich die Dateien in diesem Fenster. **Einstellungen → System → Ein Fenster** schaltet das aus.
+Ist ExoMotion schon offen, öffnen sich die Dateien in diesem Fenster. **Einstellungen → Allgemein → Ein Fenster** schaltet das aus.
 
 ## Fragen und Antworten
 
@@ -339,7 +343,7 @@ Nur für das, worum Sie es bitten: eine Adresse öffnen, Untertitel suchen (ein 
 
 | | Windows | Linux |
 |---|---|---|
-| Einstellungen, was zu den Videos gemerkt wird, Skins, Plugins | `%APPDATA%\exomotion` | `~/.config/exomotion` |
+| Einstellungen, was zu den Videos gemerkt wird, Skins, Erweiterungen | `%APPDATA%\exomotion` | `~/.config/exomotion` |
 | Geladene Programme (yt-dlp, Deno, ffmpeg) | `%LOCALAPPDATA%\exomotion\tools` | `~/.local/share/exomotion/tools` |
 
 Aufnahmen und gespeicherte Videos liegen bei Ihren Videos im Ordner „ExoMotion“.
@@ -347,6 +351,10 @@ Aufnahmen und gespeicherte Videos liegen bei Ihren Videos im Ordner „ExoMotion
 ### Das kleine Paket oder das AppImage?
 
 Das AppImage enthält alles und läuft, ohne dass Sie etwas installieren. Das kleine Paket verwendet Qt und mpv Ihres Systems: Es sieht aus wie Ihre anderen Programme, und mpv wird zusammen mit dem System aktualisiert.
+
+### Unter Linux sagt ein Fenster, dass es nicht starten kann
+
+Es nennt, was fehlt, und kann es für Sie installieren. Sagt es, dass das Qt des Systems zu alt ist: Bei Arch und seinen Verwandten hilft ein Update; unter Fedora, Debian und Ubuntu verwenden Sie das AppImage, es bringt sein eigenes Qt mit.
 
 ### Windows warnt beim ersten Start
 

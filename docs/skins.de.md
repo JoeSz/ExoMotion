@@ -5,8 +5,8 @@ Sprachen: [English](skins.md) · [Magyar](skins.hu.md) · Deutsch
 Ein Skin ändert die Farben und die Symbole des Programms. Er ist ein Ordner mit einer Datei `skin.toml` und, wenn Sie möchten, einem Ordner `icons`. Es steckt kein
 Programm darin, nur Farben und Bilder. ExoImageViewer, ExoImageBrowser und ExoMotion lesen dasselbe Format, ein Skin funktioniert also in allen dreien.
 
-Das Programm sucht solche Ordner in `skins` neben seiner Einstellungsdatei (**Einstellungen → Erscheinungsbild → Ordner öffnen**) und in `skins` neben dem Programm. Gibt es
-in beiden einen Ordner mit demselben Namen, gilt der neben der Einstellungsdatei. Gewählt wird der Skin unter **Einstellungen → Erscheinungsbild**.
+Das Programm sucht solche Ordner in `skins` neben seiner Einstellungsdatei (**Einstellungen → Darstellung → Ordner öffnen**) und in `skins` neben dem Programm. Gibt es
+in beiden einen Ordner mit demselben Namen, gilt der neben der Einstellungsdatei. Gewählt wird der Skin unter **Einstellungen → Darstellung**.
 
 ```
 skins/
@@ -45,7 +45,7 @@ one-color = true          # alle Symbole des Skins werden in der Textfarbe gezei
 ```
 
 - **Alles außer `api` und `name` kann fehlen.** Eine fehlende Farbe oder ein fehlendes Symbol bleibt wie ohne Skin.
-- Mit `[light]` und `[dark]` folgt das Programm seiner Einstellung „Farben“. Gibt es nur eines davon, gilt immer dieses.
+- Mit `[light]` und `[dark]` folgt das Programm seiner Einstellung „Hell oder dunkel“. Gibt es nur eines davon, gilt immer dieses.
 - Fehlen beide, ändert der Skin nur Symbole.
 - Farben schreibt man `#rrggbb`. Der Text auf `accent` ist schwarz oder weiß, je nachdem, was besser lesbar ist.
 - Im Vollbild bleibt es um das Video herum schwarz, egal was `canvas` sagt.
@@ -108,11 +108,15 @@ Die Symbole von ExoMotion:
 | `show-menubar` | die Menüleiste | `application-menu`, `show-menu`, `open-menu` |
 | `folder` | einen Ordner öffnen | `folder-video`, `folder-videos` |
 
+Das Fenster der Einstellungen zeigt bei jedem Skin Liniensymbole in der Farbe des Textes. Möchte ein Skin dort andere, bringt er sie unter diesen Namen mit: `page-general`, `page-look`, `page-toolbar`, `page-keys`, `page-playback`, `page-video`, `page-system`, `page-status`, `page-plugins`, `page-record`, `page-cut`, `page-cast`, `page-remote`, `page-subtitles`, `page-other`.
+
+Die Farben kann auch der Benutzer in den Einstellungen ändern. Das steht in den Einstellungen des Programms (`[own-colors."ORDNER".dark]`), nie in den Dateien des Skins.
+
 Was ein Skin nicht mitbringt, kommt von den Symbolen von ExoMotion selbst: die farbigen von Papirus oder, mit `one-color = true` und in den Anordnungen „Einfach“ und „Schwebend“, schlichte in der Textfarbe. Das Logo des Programms wird nicht ersetzt.
 
 ## Ausprobieren
 
-1. **Einstellungen → Erscheinungsbild → Ordner öffnen**, und legen Sie dort einen Ordner mit eigenem Namen an. (Eine Aktualisierung ersetzt die mitgelieferten Skins,
+1. **Einstellungen → Darstellung → Ordner öffnen**, und legen Sie dort einen Ordner mit eigenem Namen an. (Eine Aktualisierung ersetzt die mitgelieferten Skins,
    ändern Sie also eine Kopie davon.)
 2. **Erneut suchen** liest die Liste und den gewählten Skin neu, auch nachdem Sie eine Datei geändert haben.
 3. Stimmt etwas in `skin.toml` nicht, steht der Grund unter der Liste.

@@ -1,10 +1,12 @@
-//! The chosen skin on all windows, and its page in the settings. What a skin is: src/skin.rs (the same file as in ExoImageViewer), docs/skins.md.
+//! The chosen skin on all windows, and its small picture in the settings. What a skin is: exocommon (the same for all Exo programs), docs/skins.md.
 use super::App;
 use crate::picture;
 use crate::settings::Settings;
-use crate::skin::{Colors, Problem, Rgb, Skin};
-use crate::{Icons, MainWindow, SettingsWindow, SkinColors, SkinRow, Theme};
-use slint::{Color, ComponentHandle, Global, Image, ModelRc, SharedString, VecModel};
+use crate::skin::{Colors, Rgb, Skin};
+use crate::{Icons, MainWindow, SettingsTexts, SkinColors, Theme};
+use exocommon::settings::Maker;
+use exocommon::{CardSize, Looks, Plain, Sample};
+use slint::{Color, ComponentHandle, Global, Image, ModelRc, VecModel};
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -44,6 +46,61 @@ const ICONS: [&str; 31] = [
     "folder",
 ];
 
+/// The pages of the settings that only ExoMotion has, and their icons; a skin that has these names changes them. (The others: ui/icons of exocommon.)
+const PAGES: [(&str, &str); 10] = [
+    ("page-toolbar", include_str!("../../ui/icons/pages/page-toolbar.svg")),
+    ("page-keys", include_str!("../../ui/icons/pages/page-keys.svg")),
+    ("page-playback", include_str!("../../ui/icons/pages/page-playback.svg")),
+    ("page-video", include_str!("../../ui/icons/pages/page-video.svg")),
+    ("page-record", include_str!("../../ui/icons/pages/page-record.svg")),
+    ("page-cut", include_str!("../../ui/icons/pages/page-cut.svg")),
+    ("page-cast", include_str!("../../ui/icons/pages/page-cast.svg")),
+    ("page-remote", include_str!("../../ui/icons/pages/page-remote.svg")),
+    ("page-subtitles", include_str!("../../ui/icons/pages/page-subtitles.svg")),
+    ("page-other", include_str!("../../ui/icons/pages/page-other.svg")),
+];
+
+/// `(name of the button, name of its icon in a skin, coloured, in the colour of the text)`: as in ui/bar.slint, for the list in the settings.
+macro_rules! button_icons {
+    ($($id:literal, $skin:literal, $file:literal;)*) => {
+        const BUTTONS: &[(&str, &str, &str, &str)] = &[$((
+            $id, $skin, include_str!(concat!("../../ui/icons/papirus/", $file, ".svg")), include_str!(concat!("../../ui/icons/", $file, ".svg")),
+        )),*];
+    };
+}
+button_icons! {
+    "open", "document-open", "open";
+    "address", "", "address";
+    "open-folder", "folder", "folder";
+    "back", "media-seek-backward", "back";
+    "play", "media-playback-start", "play";
+    "forward", "media-seek-forward", "forward";
+    "stop", "media-playback-stop", "stop";
+    "previous", "media-skip-backward", "previous";
+    "next", "media-skip-forward", "next";
+    "slower", "", "slower";
+    "faster", "", "faster";
+    "shuffle", "media-playlist-shuffle", "shuffle";
+    "repeat", "media-playlist-repeat", "repeat";
+    "volume", "audio-volume-high", "volume";
+    "sound", "", "equalizer";
+    "next-audio", "audio-x-generic", "music";
+    "next-subtitle", "draw-text", "subtitle";
+    "find-subtitles", "edit-find", "find";
+    "picture", "color-picker", "look";
+    "save-picture", "screenshot-all-monitors", "camera";
+    "cut", "transform-crop", "cut";
+    "convert", "", "convert";
+    "record", "media-record", "record";
+    "cast", "", "cast";
+    "list", "view-media-playlist", "list";
+    "information", "", "information";
+    "only-video", "only-picture", "only-video";
+    "full", "view-fullscreen", "full";
+    "settings", "settings", "settings";
+    "menu-bar", "show-menubar", "menu";
+}
+
 /// What the icon sets of Linux call them, where that is another name; the first one that is there is taken.
 const ALSO: [(&str, &[&str]); 17] = [
     ("audio-volume-high", &["audio-volume-medium", "audio-volume"]),
@@ -65,14 +122,25 @@ const ALSO: [(&str, &[&str]); 17] = [
     ("folder", &["folder-video", "folder-videos"]),
 ];
 
-/// The icons in the small pictures of the list (`sample` in ui/theme.slint).
-const SAMPLES: [&str; 4] = ["document-open", "media-playback-start", "audio-volume-high", "view-fullscreen"];
+/// The icons in the small pictures of the skins, and ours for a skin that has none.
+const SAMPLES: [(&str, &str); 4] = [
+    ("document-open", include_str!("../../ui/icons/papirus/open.svg")),
+    ("media-playback-start", include_str!("../../ui/icons/papirus/play.svg")),
+    ("audio-volume-high", include_str!("../../ui/icons/papirus/volume.svg")),
+    ("view-fullscreen", include_str!("../../ui/icons/papirus/full.svg")),
+];
 
 /// What the windows look like now; a window that is made later gets the same.
 #[derive(Clone, Default)]
 struct Dress {
     /// 0 as the system, 1 light, 2 dark.
     scheme: i32,
+    /// The look that is seen now is the dark one.
+    dark: bool,
+    /// There is no skin (or it is gone).
+    without: bool,
+    /// With those of the user; None: as the system has it.
+    now: Colors,
     colors: SkinColors,
     icons: ModelRc<Image>,
     /// The icons have colours of their own.
@@ -83,8 +151,10 @@ struct Dress {
 
 thread_local! {
     static DRESS: RefCell<Dress> = RefCell::default();
-    /// The names of the skins in the list, "" = without.
-    static LIST: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+    /// The system is dark, as far as it was seen.
+    static SYSTEM: Cell<bool> = const { Cell::new(false) };
+    /// Its colours, light and dark: about the usual ones, until they were seen.
+    static OF_SYSTEM: RefCell<[Colors; 2]> = RefCell::new(USUAL.map(usual));
     /// The colours are being changed: Qt then says that the system has changed.
     static BUSY: Cell<bool> = const { Cell::new(false) };
     /// What has to be done when the system goes from light to dark, or back.
@@ -111,15 +181,27 @@ pub fn put_on(window: &MainWindow, settings: &Settings) {
     window.global::<Theme>().invoke_apply(if cfg!(target_os = "linux") { 0 } else { scheme });
     let dark = picture::set_colours(scheme).unwrap_or_else(|| window.global::<Theme>().get_is_dark());
     let colors = skin.as_ref().map(|skin| skin.colors(dark)).unwrap_or_default();
+    if scheme == 0 {
+        SYSTEM.set(dark);
+    }
+    let colors =
+        settings.own_colors.get(&settings.skin).map_or(colors.clone(), |own| colors.with(own.of(dark)));
     let roles: Vec<[u32; 2]> =
         colors.qt_roles().into_iter().map(|(role, color)| [role, color.to_u32()]).collect();
     picture::add_colours(&roles, colors.disabled().map(Rgb::to_u32));
-    let (icons, colored) = match &skin {
+    // (The user can take the icons of another skin, and one that is gone counts as that of the skin.)
+    let other = match settings.icons_of.as_str() {
+        "" | Looks::OWN => None,
+        id => crate::skin::open(&folders(), id),
+    };
+    let drawn = if settings.icons_of == Looks::OWN { None } else { other.as_ref().or(skin.as_ref()) };
+    let (icons, colored) = match drawn {
         Some(skin) => (icons(skin, &ICONS, ink(&colors, dark)), has_colors(skin, &ICONS)),
         None => (ModelRc::default(), false),
     };
-    let one_colour = skin.as_ref().is_some_and(Skin::one_color);
-    DRESS.set(Dress { scheme, colors: for_slint(&colors), icons, colored, one_colour });
+    let (one_colour, without) = (drawn.is_some_and(Skin::is_one_color), skin.is_none());
+    let shown = for_slint(&colors);
+    DRESS.set(Dress { scheme, dark, without, now: colors, colors: shown, icons, colored, one_colour });
     dress(window);
     BUSY.set(false);
 }
@@ -161,7 +243,7 @@ extern "C" fn system_changed() {
 impl App {
     /// All windows that are there, apart from the main one.
     pub fn dress_all(&self) {
-        self.options.borrow().iter().for_each(dress);
+        self.options.borrow().iter().for_each(|options| dress(&options.window));
         self.cutter.window.borrow().iter().for_each(dress);
         self.subtitle_search.window.borrow().iter().for_each(dress);
         self.dress_text_window();
@@ -171,7 +253,7 @@ impl App {
     }
 
     /// The settings have changed, or the files of the skin.
-    fn dress_anew(&self) {
+    pub fn dress_anew(&self) {
         let Some(main) = self.window.upgrade() else { return };
         put_on(&main, &self.settings.borrow());
         self.dress_all();
@@ -186,9 +268,14 @@ impl App {
         let app = self.clone();
         CHANGED.set(Some(Box::new(move || {
             // (Without a skin the colours of the system come by themselves.)
-            if !app.settings.borrow().skin.is_empty() {
+            let settings = app.settings.borrow();
+            let own =
+                !(settings.skin.is_empty() && settings.own_colors.is_empty() && settings.icons_of.is_empty());
+            drop(settings);
+            if own {
                 app.dress_anew();
             }
+            app.show_options();
         })));
         picture::on_system_change(system_changed);
         window.on_system_colours_changed(|| {
@@ -198,87 +285,149 @@ impl App {
             }
         });
     }
+}
 
-    pub fn connect_skins(self: &Rc<App>, window: &SettingsWindow) {
-        window.on_open_skin_folder(|| {
-            let Some(folder) = own_folder() else { return };
-            let _ = std::fs::create_dir_all(&folder);
-            super::plugins::open_folder(&folder);
-        });
-        let (app, weak) = (self.clone(), window.as_weak());
-        window.on_skin_chosen(move |number| {
-            let id = LIST.with_borrow(|list| list.get(number.max(0) as usize).cloned());
-            let (Some(window), Some(id)) = (weak.upgrade(), id) else { return };
-            app.settings.borrow_mut().skin = id;
-            app.settings.borrow().save();
-            app.dress_anew();
-            app.mark_chosen(&window);
-        });
-        let (app, weak) = (self.clone(), window.as_weak());
-        window.on_look_for_skins(move || {
-            if let Some(window) = weak.upgrade() {
-                // (The files of the shown one may be others now, too.)
-                app.dress_anew();
-                app.fill_skins(&window);
+/// Opens the folder where the user puts skins.
+pub fn open_own_folder() {
+    let Some(folder) = own_folder() else { return };
+    let _ = std::fs::create_dir_all(&folder);
+    super::plugins::open_folder(&folder);
+}
+
+pub fn system_is_dark() -> bool {
+    SYSTEM.get()
+}
+
+/// What the windows are painted with now.
+pub fn now() -> Colors {
+    DRESS.with_borrow(|dress| dress.now.clone())
+}
+
+/// The skins for the page in the settings.
+pub fn looks(main: &MainWindow, settings: &Settings, texts: &SettingsTexts) -> Looks {
+    let mut looks = Looks::new(&folders(), vec![Plain::new("", &texts.without, None)]);
+    looks.folder = own_folder();
+    let ours = ["open-folder", "find-subtitles", "open", "settings"];
+    looks.own_icons = ours.map(|id| button_icon(None, id).0).into();
+    looks.picture = Some((CardSize { width: 120, height: 72, around: true }, card));
+    fit(&mut looks, main, settings, texts);
+    looks
+}
+
+/// As it is in the settings now, in the language of now.
+pub fn fit(looks: &mut Looks, main: &MainWindow, settings: &Settings, texts: &SettingsTexts) {
+    looks.scheme = settings.appearance.clamp(0, 2) as usize;
+    looks.skin.clone_from(&settings.skin);
+    looks.icons.clone_from(&settings.icons_of);
+    looks.own.clone_from(&settings.own_colors);
+    looks.canvas = Some(texts.canvas.to_string());
+    looks.plain = vec![Plain::new("", &texts.without, Some(colours_of_system(main, settings)))];
+}
+
+/// What was chosen on that page.
+pub fn keep(looks: &Looks, settings: &mut Settings) {
+    settings.appearance = looks.scheme as i32;
+    settings.skin.clone_from(&looks.skin);
+    settings.icons_of.clone_from(&looks.icons);
+    settings.own_colors.clone_from(&looks.own);
+}
+
+/// Without a skin the colours are those of the system, and each of them can be changed, too. Those of the user are not the system's: there the last one stays.
+fn colours_of_system(main: &MainWindow, settings: &Settings) -> [Colors; 2] {
+    let (dark, without) = DRESS.with_borrow(|dress| (dress.dark, dress.without));
+    if without {
+        let theme = main.global::<Theme>();
+        let seen = |color: Color| Some(Rgb([color.red(), color.green(), color.blue()]));
+        let now = Colors {
+            window: seen(theme.get_background().color()),
+            text: seen(theme.get_foreground().color()),
+            // (It does not tell this one.)
+            field: None,
+            button: seen(theme.get_control_background().color()),
+            accent: seen(theme.get_accent_background().color()),
+            border: seen(theme.get_border().color()),
+            canvas: seen(theme.get_canvas()),
+        };
+        let own = settings.own_colors.get(&settings.skin).map(|own| own.of(dark).all()).unwrap_or_default();
+        OF_SYSTEM.with_borrow_mut(|both| {
+            for (place, seen) in now.all().into_iter().enumerate().filter(|(place, _)| own[*place].is_none())
+            {
+                if let (Some(to), Some(_)) = (both[usize::from(dark)].place(place), seen) {
+                    *to = seen;
+                }
             }
         });
     }
+    OF_SYSTEM.with_borrow(Clone::clone)
+}
 
-    pub fn fill_skins(&self, window: &SettingsWindow) {
-        let Some(main) = self.window.upgrade() else { return };
-        let dark = is_dark(main.global::<Theme>().get_background().color());
-        let language = super::options::language(&main);
-        let mut rows =
-            vec![row(window.invoke_without_skin(), &Colors::default(), dark, ModelRc::default(), false)];
-        let (mut ids, mut problems) = (vec![String::new()], Vec::<SharedString>::new());
-        for found in crate::skin::find(&folders()) {
-            match found.skin {
-                Ok(skin) => {
-                    let dark = skin.always_dark().unwrap_or(dark);
-                    let colors = skin.colors(dark);
-                    let samples = icons(&skin, &SAMPLES, ink(&colors, dark));
-                    rows.push(row(
-                        skin.name(&language).into(),
-                        &colors,
-                        dark,
-                        samples,
-                        has_colors(&skin, &SAMPLES),
-                    ));
-                    ids.push(found.id);
-                }
-                Err(problem) => {
-                    let (too_new, why) = match problem {
-                        Problem::TooNew => (true, String::new()),
-                        Problem::Wrong(why) => (false, why),
-                    };
-                    problems.push(window.invoke_skin_problem(found.id.into(), too_new, why.into()));
-                }
-            }
-        }
-        window.set_skins(ModelRc::new(VecModel::from(rows)));
-        window.set_skin_problems(ModelRc::new(VecModel::from(problems)));
-        LIST.set(ids);
-        window.set_skin_folder(own_folder().unwrap_or_default().display().to_string().into());
-        self.mark_chosen(window);
+/// The program in the colours of a skin, small: the video, the list, the slider, four icons and a button.
+fn card(sample: &Sample) -> String {
+    let usual = USUAL[usize::from(sample.dark)].map(Rgb::from_u32);
+    let all = sample.colors.all();
+    let [window, text, field, button, accent, border, canvas]: [String; 7] =
+        std::array::from_fn(|at| all[at].unwrap_or(usual[at]).text());
+    let icons: String = SAMPLES
+        .iter()
+        .enumerate()
+        .map(|(at, (name, ours))| sample.icon(&names_of(name), ours, 6 + at as i32 * 18, 56, 13))
+        .collect();
+    format!(
+        r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 72"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7db7e8"/><stop offset=".55" stop-color="#cfe3ee"/><stop offset=".56" stop-color="#6d9a5b"/><stop offset="1" stop-color="#4d7a43"/></linearGradient></defs><rect x=".5" y=".5" width="119" height="71" rx="3" fill="{window}" stroke="{border}"/><rect x="1" y="1" width="76" height="46" fill="{canvas}"/><rect x="1" y="1" width="76" height="32" fill="url(#s)"/><rect x="77" y="1" width="42" height="46" fill="{field}"/><rect x="77" y="5" width="42" height="9" fill="{accent}"/><rect x="81" y="20" width="32" height="2" fill="{text}"/><rect x="81" y="28" width="22" height="2" fill="{text}"/><rect x="6" y="50" width="108" height="3" rx="1.5" fill="{border}"/><rect x="6" y="50" width="44" height="3" rx="1.5" fill="{accent}"/>{icons}<rect x="88.5" y="57.5" width="25" height="10" rx="2" fill="{button}" stroke="{border}"/></svg>"##
+    )
+}
+
+/// The SVG of an icon of the skin whose icons are used (`Looks::icons_from`).
+fn of_skin(skin: Option<&Skin>, name: &'static str) -> Option<String> {
+    let (colors, dark) = DRESS.with_borrow(|dress| (dress.now.clone(), dress.dark));
+    String::from_utf8(skin?.icon(&names_of(name), ink(&colors, dark))?).ok()
+}
+
+/// The icon of one of `PAGES`.
+pub fn page_icon(skin: Option<&Skin>, name: &str) -> String {
+    let (name, ours) = PAGES.iter().find(|(own, _)| *own == name).unwrap_or(&PAGES[PAGES.len() - 1]);
+    of_skin(skin, name).unwrap_or_else(|| (*ours).into())
+}
+
+/// A page that all Exo programs have, with the icon of the skin, if it brings one of this name.
+pub fn with_icon<'a>(page: Maker<'a>, skin: Option<&Skin>, name: &'static str) -> Maker<'a> {
+    match of_skin(skin, name) {
+        Some(icon) => page.icon(&icon),
+        None => page,
     }
+}
 
-    fn mark_chosen(&self, window: &SettingsWindow) {
-        let id = self.settings.borrow().skin.clone();
-        // (One that is no longer there: as without.)
-        let place = LIST.with_borrow(|list| list.iter().position(|other| *other == id)).unwrap_or(0);
-        window.set_skin_index(place as i32);
-        let always = crate::skin::open(&folders(), &id).and_then(|skin| skin.always_dark());
-        window.set_skin_always(always.map_or(0, |dark| 1 + i32::from(dark)));
+/// The icon of the page of a plugin.
+pub fn plugin_icon(skin: Option<&Skin>, plugin: &str) -> String {
+    let name = match plugin {
+        "recorder" => "page-record",
+        "cutter" => "page-cut",
+        "cast" => "page-cast",
+        "remote" => "page-remote",
+        "subtitles" => "page-subtitles",
+        _ => "page-other",
+    };
+    page_icon(skin, name)
+}
+
+/// The icon of a button of the bars, and whether it has colours of its own: as `Bar.icon` in ui/bar.slint. (The free space has none.)
+pub fn button_icon(skin: Option<&Skin>, id: &str) -> (String, bool) {
+    let Some((_, name, coloured, plain)) = BUTTONS.iter().find(|(own, ..)| *own == id) else {
+        return (String::new(), false);
+    };
+    if let Some(icon) = of_skin(skin, name).filter(|_| !name.is_empty()) {
+        return (icon, DRESS.with_borrow(|dress| dress.colored));
+    }
+    if skin.is_some_and(Skin::is_one_color) {
+        ((*plain).into(), false)
+    } else {
+        ((*coloured).into(), true)
     }
 }
 
 fn color(rgb: Rgb) -> Color {
     let [r, g, b] = rgb.0;
     Color::from_rgb_u8(r, g, b)
-}
-
-fn is_dark(color: Color) -> bool {
-    u32::from(color.red()) + u32::from(color.green()) + u32::from(color.blue()) < 384
 }
 
 fn for_slint(colors: &Colors) -> SkinColors {
@@ -332,26 +481,15 @@ fn has_colors(skin: &Skin, names: &[&'static str]) -> bool {
     names.iter().any(|name| icon(name, 0).is_some_and(|black| Some(black) == icon(name, 255)))
 }
 
-fn row(name: SharedString, colors: &Colors, dark: bool, icons: ModelRc<Image>, colored: bool) -> SkinRow {
-    let usual = USUAL[usize::from(dark)].map(Rgb::from_u32);
-    let or = |given: Option<Rgb>, place: usize| color(given.unwrap_or(usual[place]));
-    SkinRow {
-        name,
-        window: or(colors.window, 0),
-        text: or(colors.text, 1),
-        field: or(colors.field, 2),
-        button: or(colors.button, 3),
-        accent: or(colors.accent, 4),
-        border: or(colors.border, 5),
-        canvas: or(colors.canvas, 6),
-        icons,
-        colored,
-    }
+fn usual(all: [u32; 7]) -> Colors {
+    let [window, text, field, button, accent, border, canvas] = all.map(|one| Some(Rgb::from_u32(one)));
+    Colors { window, text, field, button, accent, border, canvas }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::toolbar;
     use std::path::Path;
 
     /// The number of an icon in ui/theme.slint is its place in the list here, and the description for those who make skins has all of them.
@@ -367,7 +505,7 @@ mod tests {
             assert!(line.is_some_and(|line| names.iter().all(|name| line.contains(name))), "{name}");
         }
         assert_eq!(ui.matches("root.pick(").count(), ICONS.len());
-        assert!(SAMPLES.iter().all(|name| ICONS.contains(name)));
+        assert!(SAMPLES.iter().all(|(name, _)| ICONS.contains(name)));
         assert!(ALSO.iter().all(|(own, _)| ICONS.contains(own)));
         // One file is one icon.
         let mut all: Vec<&str> = ICONS.iter().flat_map(|name| names_of(name)).collect();
@@ -377,10 +515,40 @@ mod tests {
         assert_eq!(all.len(), count);
     }
 
+    /// The icons in the list of the buttons are those that ui/bar.slint shows.
+    #[test]
+    fn every_button_has_its_icon() {
+        let ui = include_str!("../../ui/theme.slint");
+        for id in toolbar::ALL.into_iter().filter(|id| *id != toolbar::GAP) {
+            let (icon, coloured) = button_icon(None, id);
+            assert!(coloured && Image::load_from_svg_data(icon.as_bytes()).is_ok(), "{id}");
+        }
+        for (id, name, ..) in BUTTONS.iter().filter(|(_, name, ..)| !name.is_empty()) {
+            assert!(toolbar::ALL.contains(id) && ICONS.contains(name), "{id}");
+            assert!(ui.contains(&format!("// {name}\n")), "{name}");
+        }
+        assert_eq!(button_icon(None, toolbar::GAP), (String::new(), false));
+        assert!(
+            plugin_icon(None, "recorder").contains("<svg") && page_icon(None, "nothing").contains("<svg")
+        );
+    }
+
+    #[test]
+    fn the_small_picture_of_a_skin() {
+        for dark in [false, true] {
+            let colors = Colors { accent: Rgb::typed("#c58be6"), ..usual(USUAL[usize::from(dark)]) };
+            let picture = card(&Sample { skin: None, colors, dark });
+            assert!(picture.contains("#c58be6"));
+            assert!(
+                Image::load_from_svg_data(picture.as_bytes()).is_ok_and(|image| image.size().width == 120)
+            );
+        }
+    }
+
     /// The skins that come with the program: all can be read, and so can everything that is written in their colours.
     #[test]
     fn our_own_skins_are_right() {
-        let found = crate::skin::find(&[Path::new(env!("CARGO_MANIFEST_DIR")).join("skins")]);
+        let found = crate::skin::find(&[Path::new(env!("CARGO_MANIFEST_DIR")).join("../exocommon/skins")]);
         assert_eq!(found.len(), 17);
         for found in found {
             let skin = found.skin.unwrap_or_else(|problem| panic!("{}: {problem:?}", found.id));
@@ -391,7 +559,7 @@ mod tests {
                 found.id
             );
             // All icons or none, and all of them can be drawn; the licence of pictures by others is with them.
-            let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("skins").join(&found.id);
+            let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../exocommon/skins").join(&found.id);
             if folder.join("icons").is_dir() {
                 assert!(folder.join("LICENSE.txt").is_file(), "{}", found.id);
                 for name in ICONS {

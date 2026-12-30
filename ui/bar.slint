@@ -1,6 +1,5 @@
-// The buttons below the picture (src/toolbar.rs): their names, icons and actions, and the list of them in the settings.
+// The buttons below the picture (src/toolbar.rs): their names, icons and actions.
 import { Icon, Icons, Theme } from "theme.slint";
-import { Button, CheckBox, ScrollView } from "std-widgets.slint";
 
 export enum Act {
     toggle, stop, open, back, forward, louder, quieter, mute, faster, slower, normal-speed, only-video, full-screen, leave, quit,
@@ -14,8 +13,6 @@ export enum Act {
     address, paste-address, save-video, recorder, plugins, stop-plugin, cut, cut-begin, cut-end, convert, cast, find-subtitles, headphones, guide, about, menu-bar, icon-bar,
     show-time, old-place
 }
-
-export struct BarRow { id: string, shown: bool }
 
 export global Bar {
     public pure function name(id: string) -> string {
@@ -106,87 +103,5 @@ export global Bar {
     public pure function needs-file(id: string) -> bool {
         id == "back" || id == "forward" || id == "stop" || id == "slower" || id == "faster" || id == "next-audio" || id == "next-subtitle" || id == "find-subtitles"
             || id == "save-picture" || id == "cut" || id == "cast" || id == "information"
-    }
-}
-
-// All buttons, in their order: they are dragged, or moved with the arrows. (As in ExoImageViewer.)
-export component BarList inherits HorizontalLayout {
-    in property <[BarRow]> rows;
-    callback show(int, bool);
-    callback move(int, int);
-    callback line(int);
-    callback remove(int);
-    callback usual;
-    property <int> current;
-    property <int> dragged: -1;
-    property <length> line-height: 32px;
-    spacing: 8px;
-
-    Rectangle {
-        horizontal-stretch: 1;
-        border-width: 1px;
-        border-color: Theme.border;
-        border-radius: 3px;
-        list := ScrollView {
-            x: 1px;
-            y: 1px;
-            width: parent.width - 2px;
-            height: parent.height - 2px;
-            content-width: self.visible-width;
-            content-height: root.rows.length * root.line-height;
-            for row[number] in root.rows: Rectangle {
-                x: 0;
-                y: number * root.line-height;
-                width: list.visible-width;
-                height: root.line-height;
-                background: number == root.current ? Theme.accent-background.with-alpha(0.25) : area.has-hover ? Theme.foreground.with-alpha(0.08) : transparent;
-                accessible-role: list-item;
-                accessible-label: row.id == "-" ? @tr("Line") : Bar.name(row.id);
-                area := TouchArea {
-                    mouse-cursor: root.dragged >= 0 ? grabbing : grab;
-                    pointer-event(event) => {
-                        if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) { root.current = number; root.dragged = number; }
-                        if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) { root.dragged = -1; }
-                    }
-                    moved => {
-                        // (The row under the mouse stays the same thing for the mouse: only what lies in it changes.)
-                        if (root.dragged >= 0) { root.drag-to(clamp(floor((number * root.line-height + self.mouse-y) / root.line-height), 0, root.rows.length - 1)); }
-                    }
-                }
-                for bar in 3: Rectangle { x: 8px; y: 10px + bar * 5px; width: 14px; height: 2px; border-radius: 1px; background: Theme.foreground.with-alpha(0.4); }
-                if row.id == "-": Rectangle { x: 34px; width: parent.width - 50px; height: 1px; background: Theme.foreground.with-alpha(0.5); }
-                if row.id != "-": HorizontalLayout {
-                    padding-left: 32px;
-                    padding-right: 8px;
-                    spacing: 8px;
-                    CheckBox { width: 26px; accessible-label: Bar.name(row.id); checked: row.shown; toggled => { root.current = number; root.show(number, self.checked); } }
-                    VerticalLayout {
-                        width: 20px;
-                        alignment: center;
-                        if row.id != "gap": Image {
-                            height: 20px;
-                            source: Bar.icon(row.id).image;
-                            colorize: Bar.icon(row.id).colored ? transparent : Theme.foreground;
-                            opacity: row.shown ? 1 : 0.5;
-                        }
-                    }
-                    Text { horizontal-stretch: 1; text: Bar.name(row.id); color: Theme.foreground; opacity: row.shown ? 1 : 0.7; vertical-alignment: center; overflow: elide; }
-                }
-            }
-        }
-    }
-    function drag-to(to: int) {
-        if (to != root.dragged) { root.move(root.dragged, to); root.dragged = to; root.current = to; }
-    }
-    VerticalLayout {
-        alignment: start;
-        spacing: 6px;
-        Button { text: @tr("Up"); enabled: root.current > 0; clicked => { root.move(root.current, root.current - 1); root.current -= 1; } }
-        Button { text: @tr("Down"); enabled: root.current + 1 < root.rows.length; clicked => { root.move(root.current, root.current + 1); root.current += 1; } }
-        Rectangle { height: 6px; }
-        Button { text: @tr("Line below"); clicked => { root.line(root.current); root.current += 1; } }
-        Button { text: @tr("Remove the line"); enabled: root.current < root.rows.length && root.rows[root.current].id == "-"; clicked => { root.remove(root.current); root.current = max(0, root.current - 1); } }
-        Rectangle { height: 6px; }
-        Button { text: @tr("As usual"); clicked => { root.usual(); root.current = 0; } }
     }
 }

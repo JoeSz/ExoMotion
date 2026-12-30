@@ -1,12 +1,6 @@
-// Plugins (src/app/plugins.rs): their rows in the settings, and the window for a text that one gives.
+// Plugins (src/app/plugins.rs): the window for a text that one gives.
 import { Theme } from "theme.slint";
 import { Button, TextEdit } from "std-widgets.slint";
-
-// `library`: it runs inside this program. `problem`: why it cannot be used. `own`: it came with the program. `offers`: the names
-// of its actions.
-export struct PluginRow {
-    id: string, name: string, about: string, version: string, library: bool, problem: string, on: bool, own: bool, offers: string
-}
 
 export component TextWindow inherits Window {
     in property <string> name;

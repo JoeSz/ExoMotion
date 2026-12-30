@@ -31,10 +31,11 @@ flowchart LR
 |---|---|
 | `ui/` | the windows; `main.slint` is the main one, `words.slint` has the texts that are used from Rust, `layouts.slint` the seven layouts, `theme.slint` colours and icons |
 | `src/app.rs`, `src/app/` | what happens when something is clicked: one file for each window or subject |
-| `src/` | the work itself, one file for each subject: `player.rs` the orders for mpv, `memory.rs` what is remembered, `keys.rs`, `skin.rs`, `web.rs`, `update.rs` … The first lines of every file say what it is for. |
+| `src/` | the work itself, one file for each subject: `player.rs` the orders for mpv, `memory.rs` what is remembered, `keys.rs`, `web.rs`, `update.rs` … The first lines of every file say what it is for. |
 | `src/picture/` | how the picture of mpv gets into the window: `qt.rs` on Linux, `gl.rs` on Windows |
+| `src/main.rs`, `src/starter.rs` | only the small file that is clicked. On Linux it loads the program itself (a library, `plugins/exomotion.app` in the archive) when it runs, so that it can still say something when Qt is missing or too old |
 | `plugins/` | the plugins that come with the program, and two examples |
-| `skins/` | the skins that come with it |
+| `../exocommon` | the settings window and the skins, the same for all Exo programs: [a repository of its own](https://github.com/JoeSz/exocommon). What can be set is listed in `src/app/options.rs` |
 | `lang/` | the translations |
 | `docs/` | the user guide, these pages, how to write plugins and skins |
 | `packaging/` | the scripts that make the archives and the AppImage |
@@ -66,6 +67,7 @@ Arch Linux:
 ```bash
 sudo pacman -S --needed rustup base-devel clang pkgconf qt6-base qt6-svg qt6-wayland mpv ffmpeg
 rustup default stable
+git clone https://github.com/JoeSz/exocommon.git        # the settings window, beside ExoMotion
 git clone https://github.com/JoeSz/ExoMotion.git
 cd ExoMotion
 QMAKE=/usr/bin/qmake6 cargo build --workspace
@@ -82,7 +84,7 @@ for p in recorder cutter cast remote subtitles; do
   mkdir -p target/debug/plugins/$p
   cp target/debug/$p plugins/$p/plugin.toml target/debug/plugins/$p/
 done
-cp -r skins target/debug/
+cp -r ../exocommon/skins target/debug/
 ```
 
 The finished archives are made by `packaging/archives.sh FOLDER` after `cargo build --release --workspace`, the AppImage by `packaging/appimage.sh`.
@@ -93,7 +95,7 @@ Finding subtitles needs a key of your own for [OpenSubtitles.com](https://www.op
 
 ```bash
 cargo test --workspace                                      # all tests
-cargo test --bin exomotion keys                             # only those with this word in their name
+cargo test --lib keys                                         # only those with this word in their name
 cargo clippy --workspace --all-targets -- -D warnings       # must say nothing
 cargo fmt --all
 ```

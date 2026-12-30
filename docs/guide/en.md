@@ -259,9 +259,13 @@ Type the address, the port and the code that are shown there into the app. Only 
 
 **Settings → Appearance**
 
-- **Colours**: light, dark, or as the system.
+- **Light or dark**, or as the system.
 - **Layout**: how the slider and the buttons lie. Besides the usual one there are seven: Line, Capsules, Centre, Island, Side panel, Simple and Floating, where the buttons lie freely in the picture.
 - **Skin**: 17 with other colours and icons. Every skin goes with every layout. More of them can be put into the folder of the skins ([how to make one](../skins.md)).
+- **Icons**: usually those of the skin; those of another skin, or of ExoMotion itself, can be taken instead.
+- **Colours**: every colour of the skin can be changed, at any time: press its field and choose, or type it. The skin itself stays as it is, and **All back** undoes it. Each skin, and light and dark, have their own.
+
+![Changing one colour of a skin](../pictures/colours-en.webp)
 
 ![The seven layouts](../pictures/layouts.webp)
 
@@ -272,22 +276,22 @@ Type the address, the port and the code that are shown there into the app. Only 
 ![The page "Buttons" of the settings](../pictures/buttons-en.webp)
 
 - Choose first which ones: the buttons that play, or the icon bar.
-- Switch them on and off, and drag the rows to put them in order. **Line below** puts a line between two groups.
+- Switch them on and off, and drag the rows to put them in order. **Add a line** puts a line between two groups.
 - This counts for every layout and every skin. What does not fit into a narrow window is left out there.
 
 ## The settings, page by page
 
-Everything counts at once, there is nothing to confirm.
+The field at the top left looks for a setting, a command or a plugin. Everything counts at once, there is nothing to confirm; **Esc** closes the window.
 
 | Page | What is there |
 |---|---|
-| **General** | language, icon of the program |
-| **Appearance** | colours, layout, skin: [above](#your-own-buttons-and-look) |
+| **General** | one window, icon beside the clock, messages |
+| **Appearance** | light or dark, language, icon of the program, layout, skin, its colours: [above](#your-own-buttons-and-look) |
 | **Buttons** | the buttons and their order, menu bar, icon bar: [above](#your-own-buttons-and-look) |
 | **Playback** | the rest of the folder, going on, subtitles that begin by themselves, music equally loud, amplifier |
 | **Video** | who unpacks it, drawing the window with the processor, HDR |
-| **System** | one window, icon beside the clock, messages, menu of the desktop and "Open with" |
-| **Keys** | every command with its keys: press the pencil and then the new key |
+| **System** | menu of the desktop and "Open with" |
+| **Keys** | every command with its keys: press **Change** and then the new key |
 | **Status** | the programs that ExoMotion uses, whether they are missing or old, and a button that sets them up |
 | **Plugins** | switches each plugin on and off, folder for more |
 | a page for each plugin | what it can do, and its own settings |
@@ -321,7 +325,7 @@ exomotion https://example.org/video    an address
 exomotion --version                    tells the version
 ```
 
-If ExoMotion is already open, the files open in that window. **Settings → System → One window** switches that off.
+If ExoMotion is already open, the files open in that window. **Settings → General → One window** switches that off.
 
 ## Questions and answers
 
@@ -347,6 +351,10 @@ Recordings and saved videos are among your videos in the folder "ExoMotion".
 ### The small package or the AppImage?
 
 The AppImage has everything in it and runs without installing anything. The small one uses the Qt and mpv of your system: it looks like your other programs, and mpv is updated together with the system.
+
+### On Linux a window says that it cannot start
+
+It says what is missing, and can install it for you. If it says that the Qt of the system is too old: an update helps on Arch and its relatives; on Fedora, Debian and Ubuntu take the AppImage, which brings its own Qt.
 
 ### Windows warns at the first start
 

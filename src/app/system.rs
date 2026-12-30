@@ -4,9 +4,8 @@ use crate::integrate::{self, IntegrationState};
 use crate::media_keys::{Order, Playing};
 use crate::picture;
 use crate::player::State;
-use crate::{MainWindow, SettingsWindow, Words};
+use crate::{MainWindow, Words};
 use slint::ComponentHandle;
-use std::rc::Rc;
 
 impl App {
     /// What the media keys, the desktop or a second start ask for.
@@ -76,29 +75,6 @@ impl App {
             volume: state.volume / 100.0,
             can_next: window.get_can_next(),
             can_previous: window.get_can_previous(),
-        });
-    }
-
-    /// The part of the settings window about the menu entry.
-    pub fn show_integration(&self, window: &SettingsWindow) {
-        let state = integrate::state(&integrate::program_file());
-        window.set_can_integrate(integrate::available());
-        window.set_integrated(state == IntegrationState::Installed);
-        window.set_integrated_elsewhere(match state {
-            IntegrationState::OtherLocation(place) => place.to_string_lossy().into_owned().into(),
-            _ => "".into(),
-        });
-    }
-
-    pub fn connect_integration(self: &Rc<App>, window: &SettingsWindow) {
-        let (app, weak) = (self.clone(), window.as_weak());
-        window.on_integrate(move |on| {
-            let Some(window) = weak.upgrade() else { return };
-            let icon = app.settings.borrow().icon_number();
-            let done =
-                if on { integrate::install(&integrate::program_file(), icon) } else { integrate::remove() };
-            window.set_integration_error(done.err().map(|err| err.to_string()).unwrap_or_default().into());
-            app.show_integration(&window);
         });
     }
 

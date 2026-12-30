@@ -259,9 +259,13 @@ A **Beállítások → Távvezérlés** ki van kapcsolva, amíg be nem kapcsolod
 
 **Beállítások → Megjelenés**
 
-- **Színek**: világos, sötét, vagy ahogy a rendszer.
+- **Világos vagy sötét**, vagy ahogy a rendszer.
 - **Elrendezés**: hogyan áll az idősáv és a gombok. A szokásoson kívül hét van: Vonal, Kapszulák, Középpont, Sziget, Oldalsáv, Egyszerű és Lebegő; az utóbbinál a gombok szabadon vannak a képen.
 - **Skin**: 17 van, más színekkel és ikonokkal. Bármelyik skin mehet bármelyik elrendezéssel. A skinek mappájába továbbiakat is tehetsz ([így készül egy](../skins.hu.md)).
+- **Ikonok**: alapból a skin ikonjai; helyettük egy másik skiné vagy az ExoMotion sajátja is választható.
+- **Színek**: a skin minden színét átírhatod, bármikor: kattints a mezőjére és válassz, vagy írd be. Maga a skin nem változik, a **Mind vissza** mindent visszaállít. Minden skinnek, és a világosnak meg a sötétnek is saját színei vannak.
+
+![Egy skin egyik színének átírása](../pictures/colours-hu.webp)
 
 ![A hét elrendezés](../pictures/layouts.webp)
 
@@ -272,25 +276,25 @@ A **Beállítások → Távvezérlés** ki van kapcsolva, amíg be nem kapcsolod
 ![A beállítások „Gombok” oldala](../pictures/buttons-hu.webp)
 
 - Először azt válaszd ki, melyikről van szó: a lejátszás gombjairól vagy az ikonsorról.
-- Kapcsold be és ki a gombokat, a sorokat pedig húzással rakd sorba. A **Vonal alá** vonalat tesz két csoport közé.
+- Kapcsold be és ki a gombokat, a sorokat pedig húzással rakd sorba. A **Vonal hozzáadása** vonalat tesz két csoport közé.
 - Ez minden elrendezésre és minden skinre érvényes. Ami egy keskeny ablakba nem fér be, az ott kimarad.
 
 ## A beállítások, oldalanként
 
-Minden azonnal érvényes, semmit nem kell jóváhagyni.
+A bal felső mező beállítást, parancsot vagy bővítményt keres. Minden azonnal érvényes, semmit nem kell jóváhagyni; az **Esc** bezárja az ablakot.
 
 | Oldal | Mi van ott |
 |---|---|
-| **Általános** | nyelv, a program ikonja |
-| **Megjelenés** | színek, elrendezés, skin: [fent](#saját-gombsor-és-kinézet) |
+| **Általános** | egy ablak, ikon az óra mellett, értesítések |
+| **Megjelenés** | világos vagy sötét, nyelv, a program ikonja, elrendezés, skin és a színei: [fent](#saját-gombsor-és-kinézet) |
 | **Gombok** | a gombok és a sorrendjük, menüsor, ikonsor: [fent](#saját-gombsor-és-kinézet) |
 | **Lejátszás** | a mappa többi fájlja, folytatás, magától induló felirat, zenék azonos hangerővel, erősítő |
 | **Videó** | mi csomagolja ki, az ablak rajzolása a processzorral, HDR |
-| **Rendszer** | egy ablak, ikon az óra mellett, értesítések, az asztal menüje és a „Megnyitás ezzel” |
-| **Billentyűk** | minden parancs a billentyűivel: nyomd meg a ceruzát, aztán az új billentyűt |
+| **Rendszer** | az asztal menüje és a „Megnyitás ezzel” |
+| **Billentyűk** | minden parancs a billentyűivel: nyomd meg a **Módosítás** gombot, aztán az új billentyűt |
 | **Állapot** | az ExoMotion által használt programok, hiányzik-e vagy elavult-e valamelyik, és egy gomb, ami telepíti őket |
-| **Pluginok** | mindegyik plugint be- és kikapcsolja; mappa a továbbiaknak |
-| egy oldal minden pluginnak | mit tud, és a saját beállításai |
+| **Bővítmények** | mindegyik bővítményt be- és kikapcsolja; mappa a továbbiaknak |
+| egy oldal minden bővítménynek | mit tud, és a saját beállításai |
 
 ![A „Lejátszás” oldal](../pictures/playback-hu.webp)
 
@@ -302,14 +306,14 @@ Minden azonnal érvényes, semmit nem kell jóváhagyni.
 
 ![Az „Állapot” oldal](../pictures/status-hu.webp)
 
-### Pluginok
+### Bővítmények
 
-![A „Pluginok” oldal](../pictures/plugins-hu.webp)
+![A „Bővítmények” oldal](../pictures/plugins-hu.webp)
 
-A felvevő, a vágás és átalakítás, a lejátszás másik eszközön, a távvezérlés és az internetes felirat ennek a projektnek a pluginjai. Kezdettől be vannak kapcsolva, és ki is kapcsolhatod őket. Mindegyik külön program: ha
+A felvevő, a vágás és átalakítás, a lejátszás másik eszközön, a távvezérlés és az internetes felirat ennek a projektnek a bővítményei. Kezdettől be vannak kapcsolva, és ki is kapcsolhatod őket. Mindegyik külön program: ha
 összeomlik, a videó megy tovább.
 
-Mások pluginjai ki vannak kapcsolva, amíg be nem kapcsolod őket. Egy plugin mindent megtehet, amit te ezen a gépen: csak olyat használj, amiben megbízol. Hogyan készül egy: [fejlesztőknek](../developer/hu.md#az-első-plugin).
+Mások bővítményei ki vannak kapcsolva, amíg be nem kapcsolod őket. Egy bővítmény mindent megtehet, amit te ezen a gépen: csak olyat használj, amiben megbízol. Hogyan készül egy: [fejlesztőknek](../developer/hu.md#az-első-bővítmény).
 
 ## Parancssor
 
@@ -321,7 +325,7 @@ exomotion https://example.org/video    egy cím
 exomotion --version                    kiírja a verziót
 ```
 
-Ha az ExoMotion már nyitva van, a fájlok abban az ablakban nyílnak meg. Ezt a **Beállítások → Rendszer → Egy ablak** kapcsolja ki.
+Ha az ExoMotion már nyitva van, a fájlok abban az ablakban nyílnak meg. Ezt a **Beállítások → Általános → Egy ablak** kapcsolja ki.
 
 ## Kérdések és válaszok
 
@@ -339,7 +343,7 @@ Csak ahhoz, amit kérsz: egy cím megnyitásához, feliratkereséshez (a film uj
 
 | | Windows | Linux |
 |---|---|---|
-| A beállítások, amit a videókról megjegyez, skinek, pluginok | `%APPDATA%\exomotion` | `~/.config/exomotion` |
+| A beállítások, amit a videókról megjegyez, skinek, bővítmények | `%APPDATA%\exomotion` | `~/.config/exomotion` |
 | A letöltött programok (yt-dlp, Deno, ffmpeg) | `%LOCALAPPDATA%\exomotion\tools` | `~/.local/share/exomotion/tools` |
 
 A felvételek és a mentett videók a videóid között, az „ExoMotion” mappában vannak.
@@ -347,6 +351,10 @@ A felvételek és a mentett videók a videóid között, az „ExoMotion” mapp
 ### A kis csomag vagy az AppImage?
 
 Az AppImage-ben minden benne van, és telepítés nélkül fut. A kicsi a rendszered Qt-ját és mpv-jét használja: úgy néz ki, mint a többi programod, és az mpv a rendszerrel együtt frissül.
+
+### Linuxon egy ablak azt írja, hogy nem tud elindulni
+
+Kiírja, mi hiányzik, és telepíteni is tudja. Ha azt írja, hogy a rendszer Qt-ja túl régi: Archon és rokonain segít a frissítés; Fedorán, Debianon és Ubuntun használd az AppImage-et, abban a saját Qt-ja is benne van.
 
 ### A Windows az első indításkor figyelmeztet
 

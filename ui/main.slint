@@ -1,7 +1,7 @@
 // The window. Where nothing is drawn, the picture of mpv is seen (src/picture).
 import { Icons, SkinColors, Theme } from "theme.slint";
 import { Button, LineEdit } from "std-widgets.slint";
-import { Act, Bar, BarRow } from "bar.slint";
+import { Act, Bar } from "bar.slint";
 import { Controls } from "controls.slint";
 import { Arranged, BarGroup, BigPlay, CornerStrip, IconBar, MiddleStrip, TopStrip } from "layouts.slint";
 import { Tray } from "tray.slint";
@@ -13,11 +13,10 @@ import { LookValues, PicturePanel } from "picture.slint";
 import { Keys, Words } from "words.slint";
 import { RecorderWindow } from "recorder.slint";
 import { ConvertRow, ConvertValues, ConvertWindow, CutBar, CutPart } from "cutter.slint";
-import { PageEntry } from "page_list.slint";
-import { PluginRow, TextWindow } from "plugins.slint";
+import { TextWindow } from "plugins.slint";
 import { FoundSubtitle, SubtitleWindow } from "subtitle_search.slint";
-import { AppIcons, KeyRow, RemotePorts, RemoteWays, SettingsWindow, SkinRow, ToolRow } from "settings.slint";
-export { AboutWindow, Act, AppIcons, BarGroup, Bar, BarRow, Icons, ConvertRow, ConvertValues, ConvertWindow, CutPart, Entry, FoundSubtitle, KeyRow, Keys, LookValues, PageEntry, PluginRow, RecorderWindow, RemotePorts, RemoteWays, SettingsWindow, SetupRow, SetupWindow, SkinColors, SkinRow, SoundValues, SubtitleValues, SubtitleWindow, TextWindow, Theme, ToolRow, Tray, Words }
+import { AppIcons, Exo, SettingsTexts, SettingsWindow, SettingsWords } from "settings.slint";
+export { AboutWindow, Act, AppIcons, BarGroup, Bar, Icons, ConvertRow, ConvertValues, ConvertWindow, CutPart, Entry, Exo, FoundSubtitle, Keys, LookValues, RecorderWindow, SettingsTexts, SettingsWindow, SettingsWords, SetupRow, SetupWindow, SkinColors, SoundValues, SubtitleValues, SubtitleWindow, TextWindow, Theme, Tray, Words }
 
 export struct Info {
     file: string, container: string, video: string, colours: string, decoder: string, sound: string, untouched: bool, lost: string

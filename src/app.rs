@@ -32,8 +32,8 @@ use crate::settings::{self, Settings};
 use crate::sound::{Bands, Sound};
 use crate::subtitles::InTime;
 use crate::tracks::Kind;
-use crate::{Act, Entry, MainWindow, SettingsWindow, Words};
-use options::PLUGINS_PAGE;
+use crate::{Act, Entry, MainWindow, Words};
+use options::Options;
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
@@ -53,7 +53,7 @@ struct App {
     seen: RefCell<Option<State>>,
     keys: RefCell<Keys>,
     /// The settings window, once it was opened.
-    options: RefCell<Option<SettingsWindow>>,
+    options: RefCell<Option<Options>>,
     /// `None`: this desktop has none.
     media_keys: RefCell<Option<MediaKeys>>,
     orders: Receiver<Order>,
@@ -146,7 +146,7 @@ impl App {
             Act::Recorder => self.show_recorder(),
             #[cfg(not(any(windows, target_os = "linux")))]
             Act::Recorder => {}
-            Act::Plugins => self.show_settings_page(PLUGINS_PAGE),
+            Act::Plugins => self.show_settings_page("plugins"),
             Act::StopPlugin => {
                 self.stop_plugin();
                 self.stop_cutter();
@@ -173,6 +173,7 @@ impl App {
                 let on = !window.get_with_folder();
                 window.set_with_folder(on);
                 self.settings.borrow_mut().with_folder = on;
+                self.tell_options();
             }
             Act::Back => self.jump(-10.0),
             Act::Forward => self.jump(10.0),
@@ -257,12 +258,14 @@ impl App {
                 let on = !window.get_passthrough();
                 window.set_passthrough(on);
                 self.settings.borrow_mut().passthrough = on;
+                self.tell_options();
                 player.set_passthrough(on);
             }
             Act::Encode => {
                 let on = !window.get_encode();
                 window.set_encode(on);
                 self.settings.borrow_mut().encode = on;
+                self.tell_options();
                 player.set_encode(on);
             }
             Act::FrameForward => player.step(true),
@@ -857,6 +860,7 @@ pub fn run(
         }
     });
     let ended = slint::run_event_loop();
+    app.finish_options();
     app.end_watching();
     app.stop_saving();
     app.end_cutter();

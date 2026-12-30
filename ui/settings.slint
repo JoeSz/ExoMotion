@@ -1,15 +1,9 @@
-// The settings: everything counts at once, there is nothing to confirm.
-import { LayoutCard } from "layouts.slint";
-import { Icons, Theme } from "theme.slint";
-import { Button, CheckBox, ComboBox, LineEdit, ListView, ScrollView } from "std-widgets.slint";
-import { IconButton } from "icon_button.slint";
-import { Page, PageEntry, PageList } from "page_list.slint";
-import { PluginRow } from "plugins.slint";
-import { BarList, BarRow } from "bar.slint";
+// The settings: the window is that of all Exo programs (exocommon), what can be set is listed in src/app/options.rs. Here are only the texts, and what is drawn by
+// ExoMotion itself. Everything counts at once, there is nothing to confirm.
+import { Exo, Head, SettingsFrame } from "@exo/settings.slint";
+import { LayoutCard, Layouts } from "layouts.slint";
 
-// health: 0 good, 1 old, 2 missing. what: 0 plays, 1 unpacks, 2 looks into web pages, 3 runs their scripts. words: what to type.
-export struct ToolRow { name: string, what: int, version: string, health: int, by-itself: bool, words: string }
-export struct KeyRow { id: string, name: string, keys: string }
+export { Exo }
 
 // The icons of the program, in the order of `ICONS` in src/settings.rs.
 export global AppIcons {
@@ -26,708 +20,99 @@ export global AppIcons {
     pure public function at(number: int) -> image { return all[number]; }
 }
 
-component Label inherits Text {
-    color: Theme.foreground;
-    vertical-alignment: center;
-    wrap: word-wrap;
+export struct SettingsTexts {
+    as-system: string, app-icon: string,
+    layout: string, choose-buttons: string, canvas: string, without: string,
+    one-window: string, next-start: string, tray: string, notify: string, not-in-front: string,
+    buttons: string, show-menu: string, show-icons: string, buttons-what: string, buttons-play: string, buttons-icons: string, as-usual: string,
+    keys: string, keys-note: string, keys-usual: string,
+    playback: string, with-folder: string, go-on: string, go-on-ask: string, go-on-there: string, go-on-never: string, forget-all: string, forget-what: string, forget: string,
+    subtitles: string, subtitles-beside: string, subtitles-marked: string, never: string, evenly: string, evenly-no: string, evenly-songs: string, evenly-albums: string,
+    amplifier: string, amplifier-what: string, passthrough: string, encode: string,
+    video: string, decoder: string, decoder-what: string, decoder-now: string, automatic: string, processor: string, draw: string, draw-what: string,
+    hdr: string, hdr-what: string, hdr-automatic: string, hdr-always: string, hdr-never: string,
+    menu: string, menu-there: string, menu-elsewhere: string, menu-not: string, menu-put: string, menu-take: string,
+    status-ffmpeg: string, status-ytdlp: string, status-deno: string, old: string, missing: string, set-up: string, update: string, looking: string, updating: string, look-again: string,
+    plugins-note: string, no-plugin: string, settings: string, plugins-folder: string, open-folder: string, plugin-problem: string, plugin-library: string, plugin-program: string,
+    switched-on: string, version: string, offers: string,
+    record: string, record-what: string, convert: string, convert-what: string, open: string, cast-what: string, subtitles-what: string,
+    site: string, site-what: string,
+    phones: string, code: string, no-code: string, code-what: string, new-code: string, ways: string, apps-for: string, address: string, only-ads: string, mpc-what: string,
+    page: string, page-what: string, kde: string
 }
 
-component Hint inherits Text {
-    color: Theme.foreground.with-alpha(0.65);
-    font-size: 12px;
-    wrap: word-wrap;
-}
-
-// A skin in the list: its name, its colours (without gaps) and some of its icons.
-export struct SkinRow {
-    name: string, window: color, text: color, field: color, button: color, accent: color, border: color, canvas: color, icons: [image], colored: bool
-}
-
-// A small picture of the program in the colours of the skin, with the name below it.
-component SkinCard inherits Rectangle {
-    in property <SkinRow> shown;
-    in property <bool> chosen;
-    callback clicked;
-    width: 124px;
-    height: 104px;
-    border-radius: 6px;
-    border-width: root.chosen ? 2px : touch.has-hover ? 1px : 0px;
-    border-color: Theme.accent-background;
-    accessible-role: radio-button;
-    accessible-label: root.shown.name;
-    accessible-checked: root.chosen;
-    accessible-action-default => { root.clicked(); }
-    Rectangle {
-        x: 2px;
-        y: 4px;
-        width: 120px;
-        height: 72px;
-        clip: true;
-        border-radius: 3px;
-        border-width: 1px;
-        border-color: root.shown.border;
-        background: root.shown.window;
-        Rectangle {
-            x: 1px;
-            y: 1px;
-            width: 76px;
-            height: 46px;
-            background: root.shown.canvas;
-            Rectangle {
-                width: 100%;
-                height: 32px;
-                background: @linear-gradient(180deg, #7db7e8 0%, #cfe3ee 55%, #6d9a5b 56%, #4d7a43 100%);
-            }
-        }
-        Rectangle {
-            x: 77px;
-            y: 1px;
-            width: 42px;
-            height: 46px;
-            background: root.shown.field;
-            Rectangle { x: 0; y: 4px; height: 9px; background: root.shown.accent; }
-            for line in 2: Rectangle { x: 4px; y: 19px + line * 8px; width: line == 0 ? 32px : 22px; height: 2px; background: root.shown.text; }
-        }
-        Rectangle { x: 6px; y: 50px; width: 108px; height: 3px; border-radius: 1.5px; background: root.shown.border; }
-        Rectangle { x: 6px; y: 50px; width: 44px; height: 3px; border-radius: 1.5px; background: root.shown.accent; }
-        for i in 4: Image {
-            property <bool> own: root.shown.icons[i].width > 0;
-            x: 6px + i * 18px;
-            y: 56px;
-            width: 13px;
-            height: 13px;
-            source: self.own ? root.shown.icons[i] : Icons.sample(i);
-            colorize: !self.own || root.shown.colored ? transparent : root.shown.text;
-        }
-        Rectangle { x: 88px; y: 57px; width: 26px; height: 11px; border-radius: 2px; border-width: 1px; border-color: root.shown.border; background: root.shown.button; }
-    }
-    Text {
-        x: 4px;
-        y: 80px;
-        width: parent.width - 8px;
-        text: root.shown.name;
-        color: Theme.foreground;
-        horizontal-alignment: center;
-        overflow: elide;
-    }
-    touch := TouchArea { clicked => { root.clicked(); } }
-}
-
-// The ways of the remote control: which are wanted, and where they are (0: not open).
-export struct RemoteWays { page: bool, kodi: bool, vlc: bool, mpd: bool, mpc: bool }
-export struct RemotePorts { kodi: int, vlc: int, mpd: int, mpc: int }
-
-component RemoteWay inherits VerticalLayout {
-    in property <string> name;
-    in property <string> apps;
-    in property <string> host;
-    in property <int> port;
-    in property <bool> on;
-    callback toggled(bool);
-    spacing: 2px;
-    CheckBox { text: root.name; checked: root.on; toggled => { root.toggled(self.checked); } }
-    HorizontalLayout {
-        padding-left: 26px;
-        VerticalLayout {
-            spacing: 2px;
-            Hint { text: root.apps; }
-            if root.port > 0: Label { text: @tr("Address: {0}, port: {1}", root.host, root.port); }
-        }
-    }
+// (A text with a place for something has the same place in it here: "{}" is filled in by src/app/options.rs.)
+export global SettingsWords {
+    out property <SettingsTexts> texts: {
+        as-system: @tr("As the system"), app-icon: @tr("Icon of the program"),
+        layout: @tr("Layout: how the slider and the buttons lie"), choose-buttons: @tr("Choose the buttons…"), canvas: @tr("Around the video"), without: @tr("Without"),
+        one-window: @tr("One window: another file opens in it"), next-start: @tr("Counts from the next start on."), tray: @tr("Icon beside the clock"),
+        notify: @tr("Message when a new song begins, or something is ready"), not-in-front: @tr("Only when the window is not in front."),
+        buttons: @tr("Buttons"), show-menu: @tr("Show the menu bar"), show-icons: @tr("Show the icon bar"),
+        buttons-what: @tr("Switch the buttons on and off, and drag the rows to put them in order. This counts for every layout and every skin. What does not fit into a narrow window is left out there."),
+        buttons-play: @tr("The buttons that play (below or in the picture)"), buttons-icons: @tr("The icon bar (below the menu)"), as-usual: @tr("As usual"),
+        keys: @tr("Keys"), keys-note: @tr("Press “Change” and then the new key. Esc: it stays as it is."), keys-usual: @tr("All keys as usual"),
+        playback: @tr("Playback"), with-folder: @tr("Take the rest of the folder into the list"), go-on: @tr("A video that was left in the middle"), go-on-ask: @tr("Ask whether to go on there"),
+        go-on-there: @tr("Go on there"), go-on-never: @tr("Begin at the beginning"), forget-all: @tr("Forget all videos"),
+        forget-what: @tr("Where you were, bookmarks, tracks and the look of every video."), forget: @tr("Forget"),
+        subtitles: @tr("Subtitles that begin by themselves"), subtitles-beside: @tr("From a file beside the video"), subtitles-marked: @tr("Also those marked in the video"), never: @tr("Never"),
+        evenly: @tr("Music equally loud (ReplayGain)"), evenly-no: @tr("As it is in the file"), evenly-songs: @tr("Every song"), evenly-albums: @tr("Every album"),
+        amplifier: @tr("Amplifier (optical cable, HDMI)"), amplifier-what: @tr("Volume and speed are then set at the amplifier. Choose its output in the menu Audio."),
+        passthrough: @tr("Hand over Dolby Digital and DTS as they are"), encode: @tr("Turn other 5.1 sound into Dolby Digital"),
+        video: @tr("Video"), decoder: @tr("Who unpacks the video"), decoder-what: @tr("Only what this computer has is offered. If the picture freezes or is broken, take the processor."),
+        decoder-now: @tr("Now: {}. If the picture freezes or is broken, take the processor.", "{}"), automatic: @tr("Automatic"), processor: @tr("Processor, without the graphics card"),
+        draw: @tr("Draw the window with the processor, too"), draw-what: @tr("Slow; only for graphics cards that make trouble. Counts from the next start on."),
+        hdr: @tr("HDR films in full screen on an HDR monitor"), hdr-what: @tr("On other monitors, and in a window, the colours are always fitted to the monitor. Under Linux it needs Wayland."),
+        hdr-automatic: @tr("As real HDR, when it is switched on there"), hdr-always: @tr("Always as real HDR"), hdr-never: @tr("In usual colours"),
+        menu: @tr("Menu of the desktop and “Open with”"), menu-there: @tr("ExoMotion is there, with the icon you chose."), menu-elsewhere: @tr("The entry there is for another copy: {}", "{}"),
+        menu-not: @tr("ExoMotion is not there yet. Only entries for you are made, nothing is installed."), menu-put: @tr("Put it there"), menu-take: @tr("Take it away"),
+        status-ffmpeg: @tr("Unpacks videos and sound; it is part of mpv."), status-ytdlp: @tr("Finds the video on the pages of video sites."), status-deno: @tr("Runs the scripts of YouTube for yt-dlp."),
+        old: @tr("old"), missing: @tr("missing"), set-up: @tr("Set it up"), update: @tr("Update"), looking: @tr("Looking for the programs…"), updating: @tr("Updating…"), look-again: @tr("Look again"),
+        plugins-note: @tr("Those of this project are on, others only when you switch them on. A plugin can do everything that you can do on this computer: take only those that you trust."),
+        no-plugin: @tr("There is no plugin yet."), settings: @tr("Settings"), plugins-folder: @tr("Folder for more plugins"), open-folder: @tr("Open folder"),
+        plugin-problem: @tr("It cannot be used: {}", "{}"), plugin-library: @tr("Runs inside ExoMotion: if it crashes, ExoMotion ends, too."),
+        plugin-program: @tr("A program of its own: if it crashes, ExoMotion goes on."), switched-on: @tr("Switched on"), version: @tr("Version {}", "{}"),
+        offers: @tr("In the menu File → Plugins: {}", "{}"),
+        record: @tr("Record the screen…"), record-what: @tr("{} starts and stops it from everywhere.", "Ctrl+Shift+F9"), convert: @tr("Convert videos…"),
+        convert-what: @tr("Cutting is in the menu File, when a video is open."), open: @tr("Open"), cast-what: @tr("In the menu Playback, when a video is open."),
+        subtitles-what: @tr("In the menu Subtitles, when a video is open."),
+        site: @tr("Another website, for the browser"), site-what: @tr("{0} becomes the name of the film. Empty: no button for it in the window that looks for subtitles.", "{}"),
+        phones: @tr("Phones in my network may control ExoMotion"), code: @tr("Code"), no-code: @tr("Without a code everybody in your network can control ExoMotion."),
+        code-what: @tr("The app asks for it as the password; the user name does not matter."), new-code: @tr("New code"), ways: @tr("Ways"), apps-for: @tr("Apps for {}", "{}"),
+        address: @tr("Address: {0}, port: {1}", "{0}", "{1}"), only-ads: @tr("iPhone: only with advertisements."),
+        mpc-what: @tr("These apps know no password: everybody in your network can then control ExoMotion."),
+        page: @tr("A page for the browser of the phone, without an app"), page-what: @tr("Read this with the camera of the phone, or open {} in its browser.", "{}"),
+        kde: @tr("KDE Connect needs nothing of this: its media control finds ExoMotion by itself."),
+    };
+    pure public function layout-name(number: int) -> string { return Layouts.name(number); }
 }
 
 export component SettingsWindow inherits Window {
     title: @tr("Settings") + " – ExoMotion";
     in property <image> app-icon;
     icon: app-icon;
-    preferred-width: 830px;
-    preferred-height: 660px;
-    min-width: 620px;
+    preferred-width: 1040px;
+    preferred-height: 740px;
+    min-width: 720px;
     min-height: 420px;
-    background: Theme.background;
 
-    in-out property <int> language;
-    in-out property <int> appearance;
-    in-out property <int> icon-number;
-    in-out property <int> layout;
-    in-out property <bool> with-folder;
-    in-out property <int> subtitles;
-    in-out property <bool> passthrough;
-    in-out property <bool> encode;
-    in-out property <bool> one-window;
-    in-out property <int> go-on;
-    callback forget-all;
-    // 0 general, 1 playback, 2 system, 3 keys, 5 plugins, 6 status; from 100 on the rows of `plugins`.
-    in-out property <int> page;
-    in property <[PluginRow]> plugins;
-    // Those that are switched on, for the list.
-    in property <[PageEntry]> plugin-pages;
-    in property <string> plugin-folder;
-    callback switch-plugin(string, bool);
-    callback look-for-plugins;
-    callback open-plugin-folder;
-    callback open-recorder;
-    callback open-converter;
-    // The remote control: whether it is on, its code, where its page is, and the same for the camera of the phone.
-    in property <bool> remote-on;
-    in property <string> remote-code;
-    in property <string> remote-address;
-    in property <image> remote-picture;
-    in property <string> remote-problem;
-    in property <[BarRow]> bar-rows;
-    // 0 those that play, 1 the icon bar.
-    in-out property <int> bar-which;
-    callback bar-other;
-    in-out property <bool> show-menu;
-    in-out property <bool> show-icons;
-    callback bar-show(int, bool);
-    callback bar-move(int, int);
-    callback bar-line(int);
-    callback bar-remove(int);
-    callback bar-usual;
-    in-out property <bool> tray;
-    in-out property <bool> notify;
-    in-out property <int> evenly;
-    // Who unpacks the video: the names of what is there, and which one it is.
-    in property <[string]> decoder-names;
-    in-out property <int> decoder;
-    in property <string> decoder-now;
-    in-out property <bool> draw-by-processor;
-    in property <bool> can-draw-by-processor;
-    in-out property <int> hdr-output;
-    public pure function decoder-automatic() -> string { @tr("Automatic") }
-    public pure function decoder-processor() -> string { @tr("Processor, without the graphics card") }
-    in-out property <string> subtitle-site;
-    callback usual-site;
-    // The skins; the first row is "without".
-    in property <[SkinRow]> skins;
-    in property <int> skin-index;
-    // The skin has only colours for: 1 light, 2 dark.
-    in property <int> skin-always;
-    in property <[string]> skin-problems;
-    in property <string> skin-folder;
-    callback skin-chosen(int);
-    callback open-skin-folder;
-    callback look-for-skins;
-    public pure function without-skin() -> string { @tr("Without") }
-    public pure function skin-problem(name: string, too-new: bool, why: string) -> string {
-        too-new ? @tr("{} needs a newer version of the program.", name) : @tr("{} cannot be used: {}", name, why)
-    }
-    in property <RemoteWays> remote-ways;
-    in property <RemotePorts> remote-ports;
-    in property <string> remote-host;
-    in property <bool> remote-can-page;
-    callback remote-ways-changed(RemoteWays);
-    callback remote-changed(bool, string);
-    callback remote-new-code;
-    property <PluginRow> shown-plugin: root.plugins[max(0, root.page - 100)];
-    pure function about-plugin(plugin: PluginRow) -> string {
-        return plugin.problem != "" ? @tr("It cannot be used: {}", plugin.problem)
-            : plugin.library ? @tr("Runs inside ExoMotion: if it crashes, ExoMotion ends, too.")
-            : @tr("A program of its own: if it crashes, ExoMotion goes on.");
-    }
-    in property <[ToolRow]> tools;
-    in property <bool> looking-for-tools;
-    in property <bool> updating;
-    in property <string> update-told;
-    callback look-for-tools;
-    callback update-tool(string);
-    callback set-up-tool(string);
-    in property <bool> can-integrate;
-    in property <bool> integrated;
-    // The menu entry is for a program at this place.
-    in property <string> integrated-elsewhere;
-    in property <string> integration-error;
-    in property <[KeyRow]> keys;
-    // The command that waits for its new key.
-    in-out property <string> waiting;
-    callback changed-something;
-    // False: this is no key for a command.
-    callback new-key(string, string, bool, bool, bool) -> bool;
-    callback remove-key(string);
-    callback reset-keys;
-    callback done;
-    callback integrate(bool);
+    in property <int> layout;
+    callback layout-chosen(int);
 
-    forward-focus: catcher;
-    catcher := FocusScope {
-        key-pressed(event) => {
-            if (root.waiting != "") {
-                if (event.text == Key.Escape) {
-                    root.waiting = "";
-                } else if (root.new-key(root.waiting, event.text, event.modifiers.control, event.modifiers.shift, event.modifiers.alt)) {
-                    root.waiting = "";
+    SettingsFrame {
+        // How the slider and the buttons lie: small drawings, above the skins.
+        if Exo.own == "layouts": VerticalLayout {
+            Head { name: SettingsWords.texts.layout; }
+            cards := Rectangle {
+                property <int> beside: max(1, floor((self.width + 2px) / 80px));
+                height: ceil(8 / self.beside) * 73px + 8px;
+                for number in 8: LayoutCard {
+                    x: mod(number, cards.beside) * 80px;
+                    y: 6px + floor(number / cards.beside) * 73px;
+                    layout: number;
+                    chosen: root.layout == number;
+                    clicked => { root.layout-chosen(number); }
                 }
-                return accept;
-            }
-            if (event.text == Key.Escape) { root.done(); return accept; }
-            reject
-        }
-
-        VerticalLayout {
-            padding: 10px;
-            spacing: 8px;
-
-            HorizontalLayout {
-                spacing: 10px;
-                list := PageList {
-                    entries: [
-                        { title: @tr("Program"), page: -1 }, { title: @tr("General"), page: 0 }, { title: @tr("Appearance"), page: 7 }, { title: @tr("Buttons"), page: 8 }, { title: @tr("Playback"), page: 1 }, { title: @tr("Video"), page: 9 },
-                        { title: @tr("System"), page: 2 }, { title: @tr("Keys"), page: 3 },
-                        { title: @tr("Extensions"), page: -1 }, { title: @tr("Status"), page: 6 }, { title: @tr("Plugins"), page: 5 },
-                    ];
-                    more: root.plugin-pages;
-                    page <=> root.page;
-                }
-                VerticalLayout {
-                    horizontal-stretch: 1;
-                    HorizontalLayout {
-                        height: 34px;
-                        padding-left: 14px;
-                        Text {
-                        text: root.page == 0 ? @tr("General") : root.page == 1 ? @tr("Playback") : root.page == 2 ? @tr("System") : root.page == 3 ? @tr("Keys")
-                            : root.page == 7 ? @tr("Appearance") : root.page == 8 ? @tr("Buttons") : root.page == 9 ? @tr("Video") : root.page == 5 ? @tr("Plugins") : root.page == 6 ? @tr("Status") : root.shown-plugin.name;
-                        color: Theme.foreground;
-                        font-size: 19px;
-                        font-weight: 600;
-                        vertical-alignment: center;
-                        }
-                    }
-                    Rectangle {
-                        vertical-stretch: 1;
-                        Page {
-                            number: 0;
-                            shown: list.page;
-                            VerticalLayout {
-                                padding: 14px;
-                                spacing: 10px;
-                                alignment: start;
-                                Label { text: @tr("Language"); }
-                                ComboBox { model: [@tr("As the system"), "Magyar", "Deutsch", "English"]; current-index <=> root.language; selected => { root.changed-something(); } }
-                                Label { text: @tr("Icon of the program"); }
-                                for line in 2: HorizontalLayout {
-                                    alignment: start;
-                                    spacing: 8px;
-                                    for column in 4: Rectangle {
-                                        property <int> number: line * 4 + column;
-                                        width: 84px;
-                                        height: 84px;
-                                        border-radius: 10px;
-                                        border-width: root.icon-number == self.number ? 3px : 1px;
-                                        border-color: root.icon-number == self.number ? Theme.accent-background : Theme.foreground.with-alpha(0.15);
-                                        background: icon-area.has-hover ? Theme.foreground.with-alpha(0.08) : transparent;
-                                        Image { width: 64px; height: 64px; source: AppIcons.at(parent.number); }
-                                        icon-area := TouchArea { clicked => { root.icon-number = parent.number; root.changed-something(); } }
-                                    }
-                                }
-                            }
-                        }
-                        Page {
-                            number: 8;
-                            shown: list.page;
-                            VerticalLayout {
-                                padding: 14px;
-                                spacing: 10px;
-                                Hint { text: @tr("Switch the buttons on and off, and drag the rows to put them in order. This counts for every layout and every skin. What does not fit into a narrow window is left out there."); }
-                                HorizontalLayout {
-                                    spacing: 16px;
-                                    ComboBox { min-width: 380px; model: [@tr("The buttons that play (below or in the picture)"), @tr("The icon bar (below the menu)")]; current-index <=> root.bar-which; selected => { root.bar-other(); } }
-                                    Rectangle { horizontal-stretch: 1; }
-                                }
-                                HorizontalLayout {
-                                    alignment: start;
-                                    spacing: 20px;
-                                    CheckBox { text: @tr("Show the menu bar"); checked <=> root.show-menu; toggled => { root.changed-something(); } }
-                                    CheckBox { text: @tr("Show the icon bar"); checked <=> root.show-icons; toggled => { root.changed-something(); } }
-                                }
-                                BarList {
-                                    vertical-stretch: 1;
-                                    rows: root.bar-rows;
-                                    show(at, on) => { root.bar-show(at, on); }
-                                    move(at, to) => { root.bar-move(at, to); }
-                                    line(at) => { root.bar-line(at); }
-                                    remove(at) => { root.bar-remove(at); }
-                                    usual => { root.bar-usual(); }
-                                }
-                            }
-                        }
-                        Page {
-                            number: 7;
-                            shown: list.page;
-                            VerticalLayout {
-                                padding: 14px;
-                                spacing: 10px;
-                                Label { text: @tr("Colours"); }
-                                HorizontalLayout {
-                                    spacing: 12px;
-                                    ComboBox { enabled: root.skin-always == 0; model: [@tr("As the system"), @tr("Light"), @tr("Dark")]; current-index <=> root.appearance; selected => { root.changed-something(); } }
-                                    Hint { horizontal-stretch: 1; vertical-alignment: center; text: root.skin-always == 0 ? "" : root.skin-always == 1 ? @tr("This skin is always light.") : @tr("This skin is always dark."); }
-                                }
-                                HorizontalLayout {
-                                    spacing: 10px;
-                                    Label { text: @tr("Layout: how the slider and the buttons lie"); }
-                                    Rectangle { horizontal-stretch: 1; }
-                                    Button { text: @tr("Choose the buttons…"); clicked => { list.page = 8; } }
-                                }
-                                layouts := Rectangle {
-                                    property <int> beside: max(1, floor(self.width / 80px));
-                                    height: ceil(8 / self.beside) * 73px;
-                                    for number in 8: LayoutCard {
-                                        x: mod(number, layouts.beside) * 80px;
-                                        y: floor(number / layouts.beside) * 73px;
-                                        layout: number;
-                                        chosen: root.layout == number;
-                                        clicked => { root.layout = number; root.changed-something(); }
-                                    }
-                                }
-                                Label { text: @tr("Skin: other colours and icons"); }
-                                skins := ScrollView {
-                                    // As many beside each other as there is room for: the names of the pages are longer in some languages.
-                                    property <int> beside: max(1, floor((self.width - 16px) / 127px));
-                                    vertical-stretch: 1;
-                                    min-height: 120px;
-                                    content-width: cards.width;
-                                    content-height: cards.height;
-                                    cards := Rectangle {
-                                        x: 0;
-                                        y: 0;
-                                        width: skins.beside * 127px;
-                                        height: ceil(root.skins.length / skins.beside) * 112px;
-                                        for skin[number] in root.skins: SkinCard {
-                                            x: mod(number, skins.beside) * 127px;
-                                            y: floor(number / skins.beside) * 112px;
-                                            shown: skin;
-                                            chosen: number == root.skin-index;
-                                            clicked => { root.skin-chosen(number); }
-                                        }
-                                    }
-                                }
-                                for wrong in root.skin-problems: Hint { text: wrong; color: #d04040; }
-                                Hint { text: @tr("A skin is a folder or a zip file with a skin.toml and, if it has any, icons. It belongs into this folder: {}", root.skin-folder); }
-                                HorizontalLayout {
-                                    alignment: start;
-                                    spacing: 8px;
-                                    Button { text: @tr("Open folder"); clicked => { root.open-skin-folder(); } }
-                                    Button { text: @tr("Look again"); clicked => { root.look-for-skins(); } }
-                                }
-                            }
-                        }
-                        Page {
-                            number: 1;
-                            shown: list.page;
-                            VerticalLayout {
-                                padding: 14px;
-                                spacing: 10px;
-                                alignment: start;
-                                CheckBox { text: @tr("Take the rest of the folder into the list"); checked <=> root.with-folder; toggled => { root.changed-something(); } }
-                                Label { text: @tr("A video that was left in the middle"); }
-                                HorizontalLayout {
-                                    spacing: 8px;
-                                    ComboBox {
-                                        horizontal-stretch: 1;
-                                        model: [@tr("Ask whether to go on there"), @tr("Go on there"), @tr("Begin at the beginning")];
-                                        current-index <=> root.go-on;
-                                        selected => { root.changed-something(); }
-                                    }
-                                    Button { text: @tr("Forget all videos"); clicked => { root.forget-all(); } }
-                                }
-                                Label { text: @tr("Subtitles that begin by themselves"); }
-                                ComboBox {
-                                    model: [@tr("From a file beside the video"), @tr("Also those marked in the video"), @tr("Never")];
-                                    current-index <=> root.subtitles;
-                                    selected => { root.changed-something(); }
-                                }
-                                Label { text: @tr("Music equally loud (ReplayGain)"); }
-                                ComboBox {
-                                    model: [@tr("As it is in the file"), @tr("Every song"), @tr("Every album")];
-                                    current-index <=> root.evenly;
-                                    selected => { root.changed-something(); }
-                                }
-                                Rectangle { height: 6px; }
-                                Label { text: @tr("Amplifier (optical cable, HDMI)"); }
-                                CheckBox { text: @tr("Hand over Dolby Digital and DTS as they are"); checked <=> root.passthrough; toggled => { root.changed-something(); } }
-                                CheckBox { text: @tr("Turn other 5.1 sound into Dolby Digital"); checked <=> root.encode; toggled => { root.changed-something(); } }
-                                Hint { text: @tr("Volume and speed are then set at the amplifier. Choose its output in the menu Audio."); }
-                            }
-                        }
-                        Page {
-                            number: 9;
-                            shown: list.page;
-                            VerticalLayout {
-                                padding: 14px;
-                                spacing: 10px;
-                                alignment: start;
-                                Label { text: @tr("Who unpacks the video"); }
-                                ComboBox { model: root.decoder-names; current-index <=> root.decoder; selected => { root.changed-something(); } }
-                                Hint { text: root.decoder-now == "" ? @tr("Only what this computer has is offered. If the picture freezes or is broken, take the processor.")
-                                    : @tr("Now: {}. If the picture freezes or is broken, take the processor.", root.decoder-now); }
-                                if root.can-draw-by-processor: CheckBox { text: @tr("Draw the window with the processor, too"); checked <=> root.draw-by-processor; toggled => { root.changed-something(); } }
-                                if root.can-draw-by-processor: Hint { text: @tr("Slow; only for graphics cards that make trouble. Counts from the next start on."); }
-                                Rectangle { height: 6px; }
-                                Label { text: @tr("HDR films in full screen on an HDR monitor"); }
-                                ComboBox {
-                                    model: [@tr("As real HDR, when it is switched on there"), @tr("Always as real HDR"), @tr("In usual colours")];
-                                    current-index <=> root.hdr-output;
-                                    selected => { root.changed-something(); }
-                                }
-                                Hint { text: @tr("On other monitors, and in a window, the colours are always fitted to the monitor. Under Linux it needs Wayland."); }
-                            }
-                        }
-                        Page {
-                            number: 2;
-                            shown: list.page;
-                            VerticalLayout {
-                                padding: 14px;
-                                spacing: 10px;
-                                alignment: start;
-                                CheckBox { text: @tr("One window: another file opens in it"); checked <=> root.one-window; toggled => { root.changed-something(); } }
-                                Hint { text: @tr("Counts from the next start on."); }
-                                CheckBox { text: @tr("Icon beside the clock"); checked <=> root.tray; toggled => { root.changed-something(); } }
-                                CheckBox { text: @tr("Message when a new song begins, or something is ready"); checked <=> root.notify; toggled => { root.changed-something(); } }
-                                Hint { text: @tr("Only when the window is not in front."); }
-                                Rectangle { height: 6px; }
-                                if root.can-integrate: Label { text: @tr("Menu of the desktop and “Open with”"); }
-                                if root.can-integrate: Hint {
-                                    text: root.integrated ? @tr("ExoMotion is there, with the icon you chose.")
-                                        : root.integrated-elsewhere != "" ? @tr("The entry there is for another copy: {}", root.integrated-elsewhere)
-                                        : @tr("ExoMotion is not there yet. Only entries for you are made, nothing is installed.");
-                                }
-                                if root.can-integrate: HorizontalLayout {
-                                    alignment: start;
-                                    spacing: 8px;
-                                    if !root.integrated: Button { text: @tr("Put it there"); clicked => { root.integrate(true); } }
-                                    if root.integrated || root.integrated-elsewhere != "": Button { text: @tr("Take it away"); clicked => { root.integrate(false); } }
-                                }
-                                if root.integration-error != "": Label { text: root.integration-error; color: #d04040; }
-                            }
-                        }
-                        Page {
-                            number: 6;
-                            shown: list.page;
-                            VerticalLayout {
-                                padding: 14px;
-                                spacing: 10px;
-                                alignment: start;
-                                for tool in root.tools: VerticalLayout {
-                                    spacing: 3px;
-                                    HorizontalLayout {
-                                        spacing: 10px;
-                                        Text { width: 90px; text: tool.name; color: Theme.foreground; font-weight: 600; vertical-alignment: center; }
-                                        Text { width: 160px; text: tool.version; color: Theme.foreground; vertical-alignment: center; overflow: elide; }
-                                        Text {
-                                            horizontal-stretch: 1;
-                                            text: tool.health == 0 ? "✓" : tool.health == 1 ? @tr("old") : @tr("missing");
-                                            color: tool.health == 0 ? Theme.foreground : #d04040;
-                                            vertical-alignment: center;
-                                        }
-                                        if tool.what >= 2 && tool.health != 0 && !tool.by-itself: Button { text: @tr("Set it up"); enabled: !root.updating; clicked => { root.set-up-tool(tool.name); } }
-                                        if tool.by-itself: Button { text: @tr("Update"); enabled: !root.updating; clicked => { root.update-tool(tool.name); } }
-                                    }
-                                    Hint {
-                                        text: tool.what == 0 ? "" : tool.what == 1 ? @tr("Unpacks videos and sound; it is part of mpv.")
-                                            : tool.what == 2 ? @tr("Finds the video on the pages of video sites.")
-                                            : @tr("Runs the scripts of YouTube for yt-dlp.");
-                                        visible: tool.what != 0;
-                                        height: tool.what == 0 ? 0px : self.preferred-height;
-                                    }
-                                    // (A field, so that it can be copied.)
-                                    if tool.words != "" && tool.health != 0: LineEdit { read-only: true; text: tool.words; }
-                                }
-                                if root.looking-for-tools: Hint { text: @tr("Looking for the programs…"); }
-                                if root.updating: Hint { text: @tr("Updating…"); }
-                                if root.update-told != "": Hint { text: root.update-told; }
-                                HorizontalLayout {
-                                    alignment: start;
-                                    Button { text: @tr("Look again"); enabled: !root.looking-for-tools; clicked => { root.look-for-tools(); } }
-                                }
-                            }
-                        }
-                        Page {
-                            number: 3;
-                            shown: list.page;
-                            VerticalLayout {
-                                padding: 8px;
-                                spacing: 6px;
-                                ListView {
-                                    vertical-stretch: 1;
-                                    for row in root.keys: Rectangle {
-                                        height: 32px;
-                                        background: root.waiting == row.id ? Theme.accent-background.with-alpha(0.25) : line-area.has-hover ? Theme.foreground.with-alpha(0.06) : transparent;
-                                        line-area := TouchArea { double-clicked => { root.waiting = row.id; catcher.focus(); } }
-                                        HorizontalLayout {
-                                            padding-left: 8px;
-                                            padding-right: 12px;
-                                            spacing: 8px;
-                                            Text { horizontal-stretch: 1; text: row.name; color: Theme.foreground; vertical-alignment: center; overflow: elide; }
-                                            Text {
-                                                width: 190px;
-                                                text: root.waiting == row.id ? @tr("Press the new key…") : row.keys == "" ? @tr("No key") : row.keys;
-                                                color: row.keys == "" || root.waiting == row.id ? Theme.foreground.with-alpha(0.6) : Theme.foreground;
-                                                font-weight: 600;
-                                                vertical-alignment: center;
-                                                overflow: elide;
-                                            }
-                                            IconButton { name: @tr("Change"); icon: Icons.pencil; clicked => { root.waiting = row.id; catcher.focus(); } }
-                                            IconButton { name: @tr("Take this key away"); enabled: row.keys != ""; icon: Icons.cross; clicked => { root.remove-key(row.id); } }
-                                        }
-                                    }
-                                }
-                                HorizontalLayout {
-                                    alignment: start;
-                                    Button { text: @tr("All keys as usual"); clicked => { root.waiting = ""; root.reset-keys(); } }
-                                }
-                            }
-                        }
-
-                        Page {
-                            number: 5;
-                            shown: list.page;
-                            VerticalLayout {
-                                padding: 14px;
-                                spacing: 10px;
-                                Hint { text: @tr("Those of this project are on, others only when you switch them on. A plugin can do everything that you can do on this computer: take only those that you trust."); }
-                                ScrollView {
-                                    vertical-stretch: 1;
-                                    VerticalLayout {
-                                        alignment: start;
-                                        spacing: 10px;
-                                        padding-right: 10px;
-                                        if root.plugins.length == 0: Label { text: @tr("There is no plugin yet."); }
-                                        for plugin[number] in root.plugins: HorizontalLayout {
-                                            spacing: 10px;
-                                            VerticalLayout {
-                                                horizontal-stretch: 1;
-                                                spacing: 2px;
-                                                CheckBox {
-                                                    text: plugin.name + (plugin.version == "" ? "" : " " + plugin.version);
-                                                    enabled: plugin.problem == "" || plugin.on;
-                                                    checked: plugin.on;
-                                                    toggled => { root.switch-plugin(plugin.id, self.checked); }
-                                                }
-                                                Hint { text: plugin.about; visible: self.text != ""; height: self.text == "" ? 0px : self.preferred-height; }
-                                                Hint { text: root.about-plugin(plugin); color: plugin.problem != "" ? #d04040 : Theme.foreground.with-alpha(0.65); }
-                                            }
-                                            VerticalLayout {
-                                                alignment: center;
-                                                Button { text: @tr("Settings"); enabled: plugin.on && plugin.problem == ""; clicked => { root.page = 100 + number; } }
-                                            }
-                                        }
-                                    }
-                                }
-                                Hint { text: @tr("Folder for more plugins: {}", root.plugin-folder); }
-                                HorizontalLayout {
-                                    alignment: start;
-                                    spacing: 8px;
-                                    Button { text: @tr("Open folder"); clicked => { root.open-plugin-folder(); } }
-                                    Button { text: @tr("Look again"); clicked => { root.look-for-plugins(); } }
-                                }
-                            }
-                        }
-
-                        // The page of a plugin.
-                        Page {
-                            number: 1;
-                            shown: list.page >= 100 ? 1 : 0;
-                            VerticalLayout {
-                                padding: 14px;
-                                // (The one of the remote control is long.)
-                                ScrollView {
-                                    vertical-stretch: 1;
-                                    VerticalLayout {
-                                        alignment: start;
-                                        spacing: 10px;
-                                        padding-right: 10px;
-                                        // (Made anew with every plugin, so that the switch shows this one.)
-                                        for plugin in root.page >= 100 ? [root.shown-plugin] : []: VerticalLayout {
-                                            spacing: 10px;
-                                            HorizontalLayout {
-                                                alignment: start;
-                                                spacing: 12px;
-                                                CheckBox { text: @tr("Switched on"); checked: plugin.on; toggled => { root.switch-plugin(plugin.id, self.checked); } }
-                                                Hint { text: plugin.version == "" ? "" : @tr("Version {}", plugin.version); vertical-alignment: center; }
-                                            }
-                                            if plugin.about != "": Label { text: plugin.about; }
-                                            Hint { text: root.about-plugin(plugin); color: plugin.problem != "" ? #d04040 : Theme.foreground.with-alpha(0.65); }
-                                            if plugin.offers != "": Label { text: @tr("In the menu File → Plugins: {}", plugin.offers); }
-                                            if plugin.id == "recorder" && plugin.own && plugin.on && plugin.problem == "": HorizontalLayout {
-                                                alignment: start;
-                                                Button { text: @tr("Record the screen…"); clicked => { root.open-recorder(); } }
-                                            }
-                                            if plugin.id == "subtitles" && plugin.own: Hint { text: @tr("In the menu Subtitles, when a video is open."); }
-                                            if plugin.id == "subtitles" && plugin.own: Label { text: @tr("Another website, for the browser"); }
-                                            if plugin.id == "subtitles" && plugin.own: HorizontalLayout {
-                                                spacing: 8px;
-                                                LineEdit { horizontal-stretch: 1; text <=> root.subtitle-site; edited => { root.changed-something(); } }
-                                                Button { text: @tr("As usual"); clicked => { root.usual-site(); } }
-                                            }
-                                            if plugin.id == "subtitles" && plugin.own: Hint { text: @tr("{0} becomes the name of the film. Empty: no button for it in the window that looks for subtitles.", "{}"); }
-                                            if plugin.id == "cast" && plugin.own: Hint { text: @tr("In the menu Playback, when a video is open."); }
-                                            if plugin.id == "remote" && plugin.own && plugin.on && plugin.problem == "": VerticalLayout {
-                                                spacing: 8px;
-                                                CheckBox { text: @tr("Phones in my network may control ExoMotion"); checked: root.remote-on; toggled => { root.remote-changed(self.checked, code.text); } }
-                                                HorizontalLayout {
-                                                    alignment: start;
-                                                    spacing: 8px;
-                                                    Hint { text: @tr("Code"); vertical-alignment: center; }
-                                                    code := LineEdit { width: 160px; text: root.remote-code; accepted(text) => { root.remote-changed(root.remote-on, text); } }
-                                                    Button { text: @tr("Use it"); enabled: code.text != root.remote-code; clicked => { root.remote-changed(root.remote-on, code.text); } }
-                                                    Button { text: @tr("New code"); clicked => { root.remote-new-code(); } }
-                                                }
-                                                Hint { text: root.remote-code == "" ? @tr("Without a code everybody in your network can control ExoMotion.") : @tr("The app asks for it as the password; the user name does not matter."); }
-                                                if root.remote-problem != "": Hint { text: @tr("It cannot be used: {}", root.remote-problem); color: #d04040; }
-                                                RemoteWay {
-                                                    name: @tr("Apps for {}", "Kodi");
-                                                    apps: "Android: Kore, Yatse. iPhone: Official Kodi Remote, SYBU for Kodi.";
-                                                    on: root.remote-ways.kodi; host: root.remote-host; port: root.remote-ports.kodi;
-                                                    toggled(on) => { root.remote-ways-changed({ page: root.remote-ways.page, kodi: on, vlc: root.remote-ways.vlc, mpd: root.remote-ways.mpd, mpc: root.remote-ways.mpc }); }
-                                                }
-                                                RemoteWay {
-                                                    name: @tr("Apps for {}", "VLC");
-                                                    apps: "Android: VlcFreemote, Wifi Remote Play. " + @tr("iPhone: only with advertisements.");
-                                                    on: root.remote-ways.vlc; host: root.remote-host; port: root.remote-ports.vlc;
-                                                    toggled(on) => { root.remote-ways-changed({ page: root.remote-ways.page, kodi: root.remote-ways.kodi, vlc: on, mpd: root.remote-ways.mpd, mpc: root.remote-ways.mpc }); }
-                                                }
-                                                RemoteWay {
-                                                    name: @tr("Apps for {}", "MPD (Music Player Daemon)");
-                                                    apps: "Android: M.A.L.P. iPhone: MaximumMPD.";
-                                                    on: root.remote-ways.mpd; host: root.remote-host; port: root.remote-ports.mpd;
-                                                    toggled(on) => { root.remote-ways-changed({ page: root.remote-ways.page, kodi: root.remote-ways.kodi, vlc: root.remote-ways.vlc, mpd: on, mpc: root.remote-ways.mpc }); }
-                                                }
-                                                RemoteWay {
-                                                    name: @tr("Apps for {}", "MPC-HC");
-                                                    apps: "Android: Wifi Remote Play. " + @tr("These apps know no password: everybody in your network can then control ExoMotion.");
-                                                    on: root.remote-ways.mpc; host: root.remote-host; port: root.remote-ports.mpc;
-                                                    toggled(on) => { root.remote-ways-changed({ page: root.remote-ways.page, kodi: root.remote-ways.kodi, vlc: root.remote-ways.vlc, mpd: root.remote-ways.mpd, mpc: on }); }
-                                                }
-                                                Hint { text: @tr("KDE Connect needs nothing of this: its media control finds ExoMotion by itself."); }
-                                                if root.remote-can-page: CheckBox {
-                                                    text: @tr("A page for the browser of the phone, without an app");
-                                                    checked: root.remote-ways.page;
-                                                    toggled => { root.remote-ways-changed({ page: self.checked, kodi: root.remote-ways.kodi, vlc: root.remote-ways.vlc, mpd: root.remote-ways.mpd, mpc: root.remote-ways.mpc }); }
-                                                }
-                                                if root.remote-address != "": Label { text: @tr("Read this with the camera of the phone, or open {} in its browser.", root.remote-address); }
-                                                if root.remote-address != "": HorizontalLayout {
-                                                    alignment: start;
-                                                    Image { width: 190px; height: 190px; source: root.remote-picture; image-rendering: pixelated; accessible-label: root.remote-address; }
-                                                }
-                                            }
-                                            if plugin.id == "cutter" && plugin.own && plugin.on && plugin.problem == "": HorizontalLayout {
-                                                alignment: start;
-                                                Button { text: @tr("Convert videos…"); clicked => { root.open-converter(); } }
-                                            }
-                                            if plugin.id == "cutter" && plugin.own: Hint { text: @tr("Cutting is in the menu File, when a video is open."); }
-                                            if plugin.id == "recorder" && plugin.own: Hint { text: @tr("{} starts and stops it from everywhere.", "Ctrl+Shift+F9"); }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            HorizontalLayout {
-                alignment: end;
-                Button { text: @tr("Close"); clicked => { root.done(); } }
             }
         }
     }

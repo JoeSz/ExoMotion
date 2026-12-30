@@ -2,12 +2,12 @@
 
 Sprachen: [English](en.md) · [Magyar](hu.md) · Deutsch
 
-Wie das Programm aufgebaut ist, wie man es startet und testet, und wie man etwas hinzufügt: ein Plugin, einen Skin, eine Sprache oder eine Änderung am Programm selbst. Was es für seine Benutzer tut, steht im
+Wie das Programm aufgebaut ist, wie man es startet und testet, und wie man etwas hinzufügt: eine Erweiterung, einen Skin, eine Sprache oder eine Änderung am Programm selbst. Was es für seine Benutzer tut, steht im
 [Benutzerhandbuch](../guide/de.md).
 
 | Ich möchte … | Hier steht es |
 |---|---|
-| … eine Funktion hinzufügen, ohne das Programm zu ändern | [Ein erstes Plugin](#ein-erstes-plugin), dann [Ein Plugin schreiben](../plugins.de.md) |
+| … eine Funktion hinzufügen, ohne das Programm zu ändern | [Eine erste Erweiterung](#eine-erste-erweiterung), dann [Eine Erweiterung schreiben](../plugins.de.md) |
 | … Farben und Symbole ändern | [Einen Skin erstellen](../skins.de.md) (ohne Programmieren) |
 | … es in meine Sprache übersetzen | [Texte und Sprachen](#texte-und-sprachen) |
 | … es bauen oder das Programm selbst ändern | [Bauen](#bauen) und alles danach |
@@ -31,12 +31,13 @@ flowchart LR
 |---|---|
 | `ui/` | die Fenster; `main.slint` ist das Hauptfenster, in `words.slint` stehen die Texte, die Rust verwendet, in `layouts.slint` die sieben Anordnungen, in `theme.slint` Farben und Symbole |
 | `src/app.rs`, `src/app/` | was geschieht, wenn man etwas anklickt: eine Datei für jedes Fenster oder Thema |
-| `src/` | die Arbeit selbst, eine Datei je Thema: `player.rs` die Befehle für mpv, `memory.rs` was gemerkt wird, `keys.rs`, `skin.rs`, `web.rs`, `update.rs` … Die ersten Zeilen jeder Datei sagen, wofür sie da ist. |
+| `src/` | die Arbeit selbst, eine Datei je Thema: `player.rs` die Befehle für mpv, `memory.rs` was gemerkt wird, `keys.rs`, `web.rs`, `update.rs` … Die ersten Zeilen jeder Datei sagen, wofür sie da ist. |
 | `src/picture/` | wie das Bild von mpv in das Fenster kommt: `qt.rs` unter Linux, `gl.rs` unter Windows |
-| `plugins/` | die mitgelieferten Plugins und zwei Beispiele |
-| `skins/` | die mitgelieferten Skins |
+| `src/main.rs`, `src/starter.rs` | nur die kleine Datei, die angeklickt wird. Unter Linux lädt sie das eigentliche Programm (eine Bibliothek, im Archiv `plugins/exomotion.app`) erst beim Start und kann deshalb auch dann etwas sagen, wenn Qt fehlt oder zu alt ist |
+| `plugins/` | die mitgelieferten Erweiterungen und zwei Beispiele |
+| `../exocommon` | das Fenster der Einstellungen und die Skins, für alle Exo-Programme gleich: [ein eigenes Repository](https://github.com/JoeSz/exocommon). Was sich einstellen lässt, steht in `src/app/options.rs` |
 | `lang/` | die Übersetzungen |
-| `docs/` | das Benutzerhandbuch, diese Seiten, die Anleitungen für Plugins und Skins |
+| `docs/` | das Benutzerhandbuch, diese Seiten, die Anleitungen für Erweiterungen und Skins |
 | `packaging/` | die Skripte, die die Archive und das AppImage erstellen |
 
 ### Wie ein Video auf den Bildschirm kommt
@@ -48,10 +49,10 @@ flowchart LR
 
 **Im Thread des Fensters läuft nichts Langsames.** Dateien, Netze und andere Programme haben eigene Threads.
 
-### Wie die Plugins damit zusammenarbeiten
+### Wie die Erweiterungen damit zusammenarbeiten
 
 Aufnehmen, Schneiden, Fernseher, die Fernbedienung und Untertitel aus dem Internet sind eigene Programme. ExoMotion startet sie, und beide Seiten schreiben JSON, eine Nachricht je Zeile. Die Nachrichten stehen in `src/talk_*.rs`, und beide Seiten werden
-damit kompiliert. Stürzt ein Plugin ab, läuft das Video weiter; endet ExoMotion während einer Aufnahme, schließt das Aufnahmeprogramm seine Datei trotzdem ab.
+damit kompiliert. Stürzt eine Erweiterung ab, läuft das Video weiter; endet ExoMotion während einer Aufnahme, schließt das Aufnahmeprogramm seine Datei trotzdem ab.
 
 ### Andere Programme
 
@@ -66,6 +67,7 @@ Arch Linux:
 ```bash
 sudo pacman -S --needed rustup base-devel clang pkgconf qt6-base qt6-svg qt6-wayland mpv ffmpeg
 rustup default stable
+git clone https://github.com/JoeSz/exocommon.git        # das Fenster der Einstellungen, neben ExoMotion
 git clone https://github.com/JoeSz/ExoMotion.git
 cd ExoMotion
 QMAKE=/usr/bin/qmake6 cargo build --workspace
@@ -75,14 +77,14 @@ target/debug/exomotion film.mkv
 Debian 13 und das Programm für Windows: Jeder Schritt steht in [.github/workflows/build.yml](../../.github/workflows/build.yml), mit den Namen aller Pakete. Auch das Programm für Windows wird unter Linux gebaut, mit `--target x86_64-pc-windows-gnu`
 und MinGW.
 
-Die Plugins werden zusammen mit dem Programm gebaut, aber es sucht jedes neben sich in `plugins/NAME`, zusammen mit seiner `plugin.toml`, und die Skins in `skins`:
+Die Erweiterungen werden zusammen mit dem Programm gebaut, aber es sucht jedes neben sich in `plugins/NAME`, zusammen mit seiner `plugin.toml`, und die Skins in `skins`:
 
 ```bash
 for p in recorder cutter cast remote subtitles; do
   mkdir -p target/debug/plugins/$p
   cp target/debug/$p plugins/$p/plugin.toml target/debug/plugins/$p/
 done
-cp -r skins target/debug/
+cp -r ../exocommon/skins target/debug/
 ```
 
 Die fertigen Archive erstellt `packaging/archives.sh ORDNER` nach `cargo build --release --workspace`, das AppImage `packaging/appimage.sh`.
@@ -93,7 +95,7 @@ Für die Suche nach Untertiteln brauchen Sie einen eigenen Schlüssel für [Open
 
 ```bash
 cargo test --workspace                                      # alle Tests
-cargo test --bin exomotion keys                             # nur die mit diesem Wort im Namen
+cargo test --lib keys                                         # nur die mit diesem Wort im Namen
 cargo clippy --workspace --all-targets -- -D warnings       # darf nichts melden
 cargo fmt --all
 ```
@@ -105,17 +107,17 @@ Nützlich beim Ausprobieren:
 
 | Variable | Wirkung |
 |---|---|
-| `EXOMOTION_SETTINGS=DATEI` | andere Einstellungen als Ihre eigenen; auch Plugins, Skins und das Gemerkte liegen dann neben dieser Datei |
+| `EXOMOTION_SETTINGS=DATEI` | andere Einstellungen als Ihre eigenen; auch Erweiterungen, Skins und das Gemerkte liegen dann neben dieser Datei |
 | `EXOMOTION_MPV=DATEI` | dieses libmpv |
 | `EXOMOTION_MPV_LOG=DATEI` | alles, was mpv meldet, auch jeder unserer Befehle |
 | `EXOMOTION_MPV_OPTIONS="a=b c=d"` | weitere Optionen für mpv |
 | `EXOMOTION_TRY_VERSION=0.1.0` | die Suche nach einer neueren Version hält diese für eine alte |
 
-## Ein erstes Plugin
+## Eine erste Erweiterung
 
-Ein Plugin lässt sich in jeder Sprache schreiben. Dieses ist in Python, für Linux, und sagt, wie groß die offene Datei ist.
+Eine Erweiterung lässt sich in jeder Sprache schreiben. Diese ist in Python, für Linux, und sagt, wie groß die offene Datei ist.
 
-1. **Einstellungen → Plugins → Ordner öffnen.** Legen Sie dort einen Ordner `file-size` an.
+1. **Einstellungen → Erweiterungen → Ordner öffnen.** Legen Sie dort einen Ordner `file-size` an.
 2. Legen Sie eine Datei `plugin.toml` hinein:
 
    ```toml
@@ -149,14 +151,14 @@ Ein Plugin lässt sich in jeder Sprache schreiben. Dieses ist in Python, für Li
            say(type="done")
    ```
 
-4. **Erneut suchen**, einschalten, ein Video öffnen, dann **Datei → Plugins → How large is it?**
+4. **Erneut suchen**, einschalten, ein Video öffnen, dann **Datei → Erweiterungen → How large is it?**
 
-![Das neue Plugin hat geantwortet](../pictures/plugin-de.webp)
+![Die neue Erweiterung hat geantwortet](../pictures/plugin-de.webp)
 
-Jede Nachricht und die zweite Art von Plugin (eine Bibliothek, die in das Programm geladen wird) finden Sie in **[Ein Plugin schreiben](../plugins.de.md)**. Als Anfang eignen sich die Ordner [plugins/example-program](../../plugins/example-program) und
+Jede Nachricht und die zweite Art von Erweiterung (eine Bibliothek, die in das Programm geladen wird) finden Sie in **[Eine Erweiterung schreiben](../plugins.de.md)**. Als Anfang eignen sich die Ordner [plugins/example-program](../../plugins/example-program) und
 [plugins/example-library](../../plugins/example-library); beide bestehen aus einer einzigen Quelldatei.
 
-![Die Seite der Plugins](../pictures/plugins-de.webp)
+![Die Seite der Erweiterungen](../pictures/plugins-de.webp)
 
 ## Skins
 

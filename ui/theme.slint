@@ -11,6 +11,7 @@ export global Theme {
     in property <SkinColors> skin;
     out property <brush> background: root.skin.window.alpha > 0 ? root.skin.window : Palette.background;
     out property <brush> foreground: root.skin.text.alpha > 0 ? root.skin.text : Palette.foreground;
+    out property <brush> alternate-background: root.skin.alternate.alpha > 0 ? root.skin.alternate : Palette.alternate-background;
     out property <brush> control-background: root.skin.button.alpha > 0 ? root.skin.button : Palette.control-background;
     out property <brush> control-foreground: root.skin.text.alpha > 0 ? root.skin.text : Palette.control-foreground;
     out property <brush> accent-background: root.skin.accent.alpha > 0 ? root.skin.accent : Palette.accent-background;
@@ -51,10 +52,6 @@ export global Icons {
     // Where the program itself wants no colours; those of a skin count there, too.
     pure function quiet(place: int, plain: image) -> Icon {
         root.skin[place].width > 0 ? { image: root.skin[place], colored: root.colored } : { image: plain, colored: false }
-    }
-    // Four for the small pictures in the list of skins, never those of a skin.
-    public pure function sample(place: int) -> image {
-        place == 0 ? @image-url("icons/papirus/open.svg") : place == 1 ? @image-url("icons/papirus/play.svg") : place == 2 ? @image-url("icons/papirus/volume.svg") : @image-url("icons/papirus/full.svg")
     }
     // audio-volume-high
     out property <Icon> volume: root.pick(0, @image-url("icons/papirus/volume.svg"), @image-url("icons/volume.svg"));

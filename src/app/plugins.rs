@@ -1,12 +1,13 @@
 //! The plugins in the window: their actions in the menu, their pages in the settings, and the one that is running.
-use super::{later, options, App};
+use super::{options, App};
 use crate::plugins::{
-    self, in_language, Found, Given, Input, Kind, Media, Plugin, Switched, CAST, CUTTER, RECORDER, SUBTITLES,
+    self, in_language, Found, Given, Input, Kind, Media, Plugin, Switched, CAST, CUTTER, RECORDER, REMOTE,
+    SUBTITLES,
 };
-use crate::{Entry, PageEntry, PluginRow, SettingsWindow, TextWindow, Words};
+use crate::{Entry, MainWindow, SettingsTexts, TextWindow, Words};
+use exocommon::Looks;
 use slint::{ComponentHandle, ModelRc, VecModel};
-use std::cell::{Cell, RefCell};
-use std::rc::Rc;
+use std::cell::RefCell;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Receiver};
 use std::sync::Arc;
@@ -29,8 +30,6 @@ pub struct Plugins {
     offered: RefCell<Vec<(String, String)>>,
     running: RefCell<Option<Running>>,
     text: RefCell<Option<TextWindow>>,
-    /// The switch that is shown was moved by us, not by the user.
-    filling: Cell<bool>,
 }
 
 impl App {
@@ -177,48 +176,109 @@ impl App {
     /// Reads the folders again and shows what is there.
     pub fn show_plugins(&self) {
         self.offer_plugins();
-        let options = self.options.borrow();
-        let (Some(window), Some(main)) = (&*options, self.window.upgrade()) else { return };
-        let (switched, language) = (self.switched(), options::language(&main));
-        let row = |found: &Found| {
-            let plugin = found.plugin.as_ref().ok();
-            let of = |names: fn(&Plugin) -> (&plugins::Names, &String)| {
-                plugin.map(|plugin| in_language(names(plugin).0, names(plugin).1, &language).to_string())
-            };
-            let actions = plugin.map(|plugin| plugin.actions.iter()).into_iter().flatten();
-            let actions =
-                actions.map(|one| in_language(&one.labels, &one.label, &language)).collect::<Vec<_>>();
-            PluginRow {
-                id: found.id.as_str().into(),
-                name: of(|plugin| (&plugin.names, &plugin.name)).unwrap_or_else(|| found.id.clone()).into(),
-                about: of(|plugin| (&plugin.abouts, &plugin.about)).unwrap_or_default().into(),
-                version: plugin.map(|plugin| plugin.version.as_str()).unwrap_or_default().into(),
-                library: plugin.is_some_and(|plugin| plugin.kind == Kind::Library),
-                problem: found.plugin.as_ref().err().cloned().unwrap_or_default().into(),
-                on: found.is_on(&switched),
-                own: found.own,
-                offers: actions.join(", ").into(),
-            }
-        };
-        let rows: Vec<PluginRow> = self.plugins.found.borrow().iter().map(row).collect();
-        let pages: Vec<PageEntry> = rows
-            .iter()
-            .enumerate()
-            // (The page that is open stays, also when it was just switched off.)
-            .filter(|(number, row)| row.on || window.get_page() == 100 + *number as i32)
-            .map(|(number, row)| PageEntry { title: row.name.clone(), page: 100 + number as i32 })
-            .collect();
-        self.plugins.filling.set(true);
-        window.set_plugins(ModelRc::new(VecModel::from(rows)));
-        window.set_plugin_pages(ModelRc::new(VecModel::from(pages)));
-        window.set_plugin_folder(plugins::own_folder().unwrap_or_default().display().to_string().into());
-        self.plugins.filling.set(false);
+        self.show_options();
     }
 
-    fn switch_plugin(&self, id: &str, on: bool) {
-        if self.plugins.filling.get() {
-            return;
+    /// The page with all of them, and one for each that is on. `open`: the page that is open stays, also when its plugin was just switched off.
+    pub fn list_plugins(
+        &self,
+        all: &mut exocommon::Settings,
+        main: &MainWindow,
+        looks: &Looks,
+        t: &SettingsTexts,
+        open: &str,
+    ) {
+        struct Shown<'a> {
+            id: &'a str,
+            own: bool,
+            plugin: Option<&'a Plugin>,
+            on: bool,
+            name: String,
+            what: String,
+            problem: bool,
+            icon: String,
         }
+        let (switched, language) = (self.switched(), options::language(main));
+        let found = self.plugins.found.borrow();
+        let rows: Vec<Shown> = found
+            .iter()
+            .map(|found| {
+                let plugin = found.plugin.as_ref().ok();
+                let of = |names: fn(&Plugin) -> (&plugins::Names, &String)| {
+                    plugin.map(|plugin| in_language(names(plugin).0, names(plugin).1, &language).to_string())
+                };
+                let kind = match &found.plugin {
+                    Err(problem) => t.plugin_problem.replace("{}", problem),
+                    Ok(plugin) if plugin.kind == Kind::Library => t.plugin_library.to_string(),
+                    Ok(_) => t.plugin_program.to_string(),
+                };
+                let about = of(|plugin| (&plugin.abouts, &plugin.about)).unwrap_or_default();
+                Shown {
+                    id: &found.id,
+                    own: found.own,
+                    plugin,
+                    on: found.is_on(&switched),
+                    name: of(|plugin| (&plugin.names, &plugin.name)).unwrap_or_else(|| found.id.clone()),
+                    what: if about.is_empty() { kind } else { format!("{about}\n{kind}") },
+                    problem: plugin.is_none(),
+                    icon: super::skins::plugin_icon(looks.icons_from(), &found.id),
+                }
+            })
+            .collect();
+        let mut page =
+            super::skins::with_icon(all.common("plugins").group(), looks.icons_from(), "page-plugins")
+                .note(&*t.plugins_note);
+        if rows.is_empty() {
+            page = page.note(&*t.no_plugin);
+        }
+        for row in &rows {
+            let key = format!("plugin:{}", row.id);
+            page = page.item(&key, &row.icon, &*row.name, &*row.what, Some(row.on)).bad(row.problem);
+            if let Some(plugin) = row.plugin {
+                page = page.badge(&plugin.version, 0);
+            }
+            if row.on && !row.problem {
+                page = page.buttons(&[&t.settings]);
+            }
+            page = page.enabled(!row.problem || row.on);
+        }
+        let folder = plugins::own_folder().unwrap_or_default().display().to_string();
+        page.item("plugins-folder", "folder", &*t.plugins_folder, folder, None)
+            .buttons(&[&t.open_folder, &t.look_again]);
+        for row in rows {
+            let key = format!("plugin-{}", row.id);
+            if !row.on && key != open {
+                continue;
+            }
+            let version =
+                row.plugin.map(|plugin| plugin.version.as_str()).filter(|version| !version.is_empty());
+            let version = version.map(|version| format!("\n{}", t.version.replace("{}", version)));
+            let what = format!("{}{}", row.what, version.unwrap_or_default());
+            let mut page = all.page(&key, &*row.name, &row.icon).below().head(&*row.name);
+            page = page.switch(&format!("plugin:{}", row.id), &*t.switched_on, what, row.on);
+            let actions = row.plugin.map(|plugin| plugin.actions.iter()).into_iter().flatten();
+            let offers: Vec<_> = actions.map(|one| in_language(&one.labels, &one.label, &language)).collect();
+            if !offers.is_empty() {
+                page = page.note(t.offers.replace("{}", &offers.join(", ")));
+            }
+            // What only ours have.
+            let usable = row.on && !row.problem;
+            match row.id {
+                RECORDER if row.own && usable => {
+                    page.button("open-recorder", &*t.record, &*t.record_what, &t.open);
+                }
+                CUTTER if row.own && usable => {
+                    page.button("open-converter", &*t.convert, &*t.convert_what, &t.open);
+                }
+                CAST if row.own => drop(page.note(&*t.cast_what)),
+                SUBTITLES if row.own => self.list_site(page.note(&*t.subtitles_what), t),
+                REMOTE if row.own && usable => self.list_remote(page, t),
+                _ => (),
+            }
+        }
+    }
+
+    pub fn switch_plugin(&self, id: &str, on: bool) {
         let own = self.plugins.found.borrow().iter().any(|found| found.id == id && found.own);
         let mut settings = self.settings.borrow_mut();
         // Only what is not usual is written down.
@@ -230,34 +290,17 @@ impl App {
         settings.save();
         drop(settings);
         self.show_plugins();
-        if id == crate::plugins::REMOTE {
+        if id == REMOTE {
             self.fit_remote();
         }
     }
+}
 
-    pub fn connect_plugins(self: &Rc<App>, window: &SettingsWindow) {
-        let app = self.clone();
-        window.on_switch_plugin(move |id, on| {
-            // (Not while the list tells about it: it is made anew.)
-            let (app, id) = (app.clone(), id.to_string());
-            later(async move { app.switch_plugin(&id, on) });
-        });
-        let app = self.clone();
-        window.on_look_for_plugins(move || app.show_plugins());
-        window.on_open_plugin_folder(|| {
-            let Some(folder) = plugins::own_folder() else { return };
-            let _ = std::fs::create_dir_all(&folder);
-            open_folder(&folder);
-        });
-        self.connect_remote(window);
-        let app = self.clone();
-        window.on_open_converter(move || app.show_converter());
-        #[cfg(any(windows, target_os = "linux"))]
-        {
-            let app = self.clone();
-            window.on_open_recorder(move || app.show_recorder());
-        }
-    }
+/// Where the user puts plugins.
+pub fn open_own_folder() {
+    let Some(folder) = plugins::own_folder() else { return };
+    let _ = std::fs::create_dir_all(&folder);
+    open_folder(&folder);
 }
 
 /// In the browser.

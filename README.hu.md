@@ -41,7 +41,7 @@ A címek a [használati útmutató](docs/guide/hu.md) részletes leírásához v
 | **[Felvétel](docs/guide/hu.md#képernyőfelvétel)** | Egy képernyő, egy része, egy ablak vagy a kamera, a gép hangja és a mikrofon külön sávon; az utolsó 1-30 perc, utólag elmentve |
 | **[Vágás](docs/guide/hu.md#vágás) és [átalakítás](docs/guide/hu.md#átalakítás)** | Újratömörítés nélkül, vagy pontosan, képkockára; egész mappák x265-tel, x264-gyel, AV1-gyel vagy a videókártyával; a HDR10+ és a Dolby Vision (8-as és 10-es fajta) megmarad |
 | **[Tévé](docs/guide/hu.md#lejátszás-a-tévén) és [telefon](docs/guide/hu.md#vezérlés-telefonról)** | Lejátszás Chromecaston vagy DLNA-s tévén; vezérlés a Kodi, a VLC és az MPD alkalmazásaival, a KDE Connecttel vagy a telefon böngészőjéből |
-| **[Beállítások](docs/guide/hu.md#a-beállítások-oldalanként)** | Elrendezések, skinek, gombok, billentyűk, pluginok |
+| **[Beállítások](docs/guide/hu.md#a-beállítások-oldalanként)** | Elrendezések, skinek, gombok, billentyűk, bővítmények |
 
 **Még fiatal.** A lejátszó majdnem teljes. A linuxos felvevő, a valódi HDR és a tévén lejátszás új, és kevés gépen próbáltuk ki: kérjük,
 [írd meg](https://github.com/JoeSz/ExoMotion/issues), ha valami nem működik.
@@ -61,14 +61,14 @@ A [kiadások oldalán](https://github.com/JoeSz/ExoMotion/releases/latest):
 - A **Beállítások → Rendszer** oldalon beteheted az asztal menüjébe és a „Megnyitás ezzel” listába, és ugyanott ki is veheted. A **Súgó → Az ExoMotion névjegye** ablakban újabb változatot kereshetsz, és a program a helyére is teszi.
 - macOS-re nincs változat.
 
-### Pluginok
+### Bővítmények
 
-A felvétel, a vágás és átalakítás, a tévé, a távvezérlés és az internetes felirat egy-egy plugin. Minden letöltésben benne vannak, és egyenként kikapcsolhatók. További pluginok abba a
-mappába valók, amelyet a **Beállítások → Pluginok → Mappa megnyitása** mutat; hogyan készül egy: [fejlesztőknek](docs/developer/hu.md#az-első-plugin).
+A felvétel, a vágás és átalakítás, a tévé, a távvezérlés és az internetes felirat egy-egy bővítmény. Minden letöltésben benne vannak, és egyenként kikapcsolhatók. További bővítmények abba a
+mappába valók, amelyet a **Beállítások → Bővítmények → Mappa megnyitása** mutat; hogyan készül egy: [fejlesztőknek](docs/developer/hu.md#az-első-bővítmény).
 
 ## Fejlesztőknek
 
-Hogyan fordítható le, hogyan épül fel, hogyan tesztelhető: **[docs/developer/hu.md](docs/developer/hu.md)**. Amivel bővíthető: [pluginok](docs/plugins.hu.md) bármilyen nyelven, [skinek](docs/skins.hu.md)
+Hogyan fordítható le, hogyan épül fel, hogyan tesztelhető: **[docs/developer/hu.md](docs/developer/hu.md)**. Amivel bővíthető: [bővítmények](docs/plugins.hu.md) bármilyen nyelven, [skinek](docs/skins.hu.md)
 programozás nélkül, [fordítások](docs/developer/hu.md#szövegek-és-nyelvek).
 
 Két másik programmal tartozik össze: [ExoImageViewer](https://github.com/JoeSz/ExoImageViewer) (képek nézegetése és módosítása) és [ExoImageBrowser](https://github.com/JoeSz/ExoImageBrowser)

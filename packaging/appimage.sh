@@ -15,7 +15,8 @@ OUTPUT="$(mkdir -p "${1:-dist}" && cd "${1:-dist}" && pwd)"; HERE="$(cd "$(dirna
 VERSION="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)"
 die() { printf 'appimage: %s\n' "$1" >&2; exit 1; }
 [ "$("$BUILT/exomotion" --version)" = "ExoMotion $VERSION" ] || die "$BUILT/exomotion is not version $VERSION"
-readelf -d "$BUILT/exomotion" | grep -q 'RPATH.*lib/exomotion' || die "the program does not look into lib/exomotion (build.rs)"
+readelf -d "$BUILT/libexomotion_app.so" | grep -q 'RPATH.*ORIGIN' || die "the program does not look into its own folder (build.rs)"
+readelf -d "$BUILT/exomotion" | grep -q 'RPATH.*lib/exomotion' || die "the starter does not look into lib/exomotion (build.rs)"
 library() { # its place, by its name
   local place="$MPV/lib/$1"; [ -f "$place" ] || place="$(ldconfig -p | awk -v name="$1" '$1 == name { print $NF; exit }')"
   if [ -f "$place" ]; then readlink -f "$place"; fi
@@ -23,13 +24,13 @@ library() { # its place, by its name
 
 W="$(mktemp -d "${TMPDIR:-/tmp}/exomotion.XXXXXX")"; trap 'rm -rf "${W:?}"' EXIT
 APP="$W/ExoMotion.AppDir"; BIN="$APP/usr/bin"; LIB="$APP/usr/lib/exomotion"; LICENSES="$APP/usr/share/licenses"; mkdir -p "$BIN" "$LIB/bin" "$LICENSES"
-install -m 755 "$BUILT/exomotion" "$BIN/"
+install -m 755 "$BUILT/exomotion" "$BIN/"; install -m 755 "$BUILT/libexomotion_app.so" "$LIB/"
 for plugin in recorder cutter cast remote subtitles; do
   install -D -m 755 "$BUILT/$plugin" "$BIN/plugins/$plugin/$plugin"; install -m 644 "plugins/$plugin/plugin.toml" "$BIN/plugins/$plugin/"
 done
 bash "$HERE/skins.sh" "$BIN"; install -m 644 README.md LICENSE "$LICENSES/"
 
-files=("$BUILT/exomotion" "$MPV/bin/ffmpeg" "$MPV/bin/ffprobe" "$(library libmpv.so.2)")
+files=("$BUILT/libexomotion_app.so" "$MPV/bin/ffmpeg" "$MPV/bin/ffprobe" "$(library libmpv.so.2)")
 # (SDL2 of today opens SDL3 only when it runs: nothing else tells that it is needed.)
 sdl="$(library libSDL3.so.0)"; [ -z "$sdl" ] || { install -m 755 "$sdl" "$LIB/libSDL3.so.0"; files+=("$sdl"); }
 for name in platforms/libqxcb.so platforms/libqwayland.so platforms/libqwayland-generic.so platforms/libqwayland-egl.so platforms/libqoffscreen.so \

@@ -2,12 +2,12 @@
 
 Nyelvek: [English](en.md) · Magyar · [Deutsch](de.md)
 
-Hogyan épül fel a program, hogyan futtatható és tesztelhető, és hogyan bővíthető: pluginnal, skinnel, új nyelvvel vagy magának a programnak a módosításával. Hogy mit tud a felhasználóinak, az a
+Hogyan épül fel a program, hogyan futtatható és tesztelhető, és hogyan bővíthető: bővítménnyel, skinnel, új nyelvvel vagy magának a programnak a módosításával. Hogy mit tud a felhasználóinak, az a
 [használati útmutatóban](../guide/hu.md) van.
 
 | Azt szeretném … | Itt van leírva |
 |---|---|
-| … hogy új funkciója legyen, a program módosítása nélkül | [Az első plugin](#az-első-plugin), aztán [Plugin írása](../plugins.hu.md) |
+| … hogy új funkciója legyen, a program módosítása nélkül | [Az első bővítmény](#az-első-bővítmény), aztán [Bővítmény írása](../plugins.hu.md) |
 | … hogy más színei és ikonjai legyenek | [Skin készítése](../skins.hu.md) (programozás nélkül) |
 | … lefordítani a saját nyelvemre | [Szövegek és nyelvek](#szövegek-és-nyelvek) |
 | … lefordítani a forráskódot vagy módosítani a programot | [Fordítás](#fordítás) és ami utána jön |
@@ -31,12 +31,13 @@ flowchart LR
 |---|---|
 | `ui/` | az ablakok; a `main.slint` a főablak, a `words.slint`-ben a Rustból használt szövegek vannak, a `layouts.slint`-ben a hét elrendezés, a `theme.slint`-ben a színek és az ikonok |
 | `src/app.rs`, `src/app/` | mi történik, ha rákattintanak valamire: ablakonként vagy témánként egy fájl |
-| `src/` | maga a munka, témánként egy fájl: `player.rs` az mpv-nek szóló utasítások, `memory.rs` amit megjegyez, `keys.rs`, `skin.rs`, `web.rs`, `update.rs` … Minden fájl első sorai megmondják, mire való. |
+| `src/` | maga a munka, témánként egy fájl: `player.rs` az mpv-nek szóló utasítások, `memory.rs` amit megjegyez, `keys.rs`, `web.rs`, `update.rs` … Minden fájl első sorai megmondják, mire való. |
 | `src/picture/` | hogyan kerül az mpv képe az ablakba: `qt.rs` Linuxon, `gl.rs` Windowson |
-| `plugins/` | a programmal jövő pluginok és két példa |
-| `skins/` | a programmal jövő skinek |
+| `src/main.rs`, `src/starter.rs` | csak az a kis fájl, amire kattintasz. Linuxon ez tölti be magát a programot (egy könyvtár, az archívumban `plugins/exomotion.app`), ezért akkor is tud szólni, ha a Qt hiányzik vagy túl régi |
+| `plugins/` | a programmal jövő bővítmények és két példa |
+| `../exocommon` | a beállítások ablaka és a skinek, minden Exo programban ugyanaz: [külön tároló](https://github.com/JoeSz/exocommon). Hogy mi állítható be, azt a `src/app/options.rs` sorolja fel |
 | `lang/` | a fordítások |
-| `docs/` | a használati útmutató, ezek az oldalak, a pluginok és skinek leírása |
+| `docs/` | a használati útmutató, ezek az oldalak, a bővítmények és skinek leírása |
 | `packaging/` | a csomagokat és az AppImage-et készítő szkriptek |
 
 ### Hogyan kerül egy videó a képernyőre
@@ -48,10 +49,10 @@ flowchart LR
 
 **Az ablak szálán semmi lassú nem fut.** A fájloknak, a hálózatnak és a többi programnak saját szála van.
 
-### Hogyan működnek együtt vele a pluginok
+### Hogyan működnek együtt vele a bővítmények
 
 A felvétel, a vágás, a tévé, a távvezérlés és az internetes felirat önálló programok. Az ExoMotion indítja el őket, és mindkét fél JSON-t ír, soronként egy üzenetet. Az üzenetek a `src/talk_*.rs` fájlokban vannak, és mindkét fél ezekkel
-fordul. Ha egy plugin összeomlik, a videó megy tovább; ha az ExoMotion felvétel közben áll le, a felvevő akkor is befejezi a fájlját.
+fordul. Ha egy bővítmény összeomlik, a videó megy tovább; ha az ExoMotion felvétel közben áll le, a felvevő akkor is befejezi a fájlját.
 
 ### Más programok
 
@@ -66,6 +67,7 @@ Arch Linux:
 ```bash
 sudo pacman -S --needed rustup base-devel clang pkgconf qt6-base qt6-svg qt6-wayland mpv ffmpeg
 rustup default stable
+git clone https://github.com/JoeSz/exocommon.git        # a beállítások ablaka, az ExoMotion mellé
 git clone https://github.com/JoeSz/ExoMotion.git
 cd ExoMotion
 QMAKE=/usr/bin/qmake6 cargo build --workspace
@@ -75,14 +77,14 @@ target/debug/exomotion film.mkv
 Debian 13 és a windowsos program: minden lépés a [.github/workflows/build.yml](../../.github/workflows/build.yml) fájlban van, az összes csomag nevével. A windowsos program is Linuxon fordul, a `--target x86_64-pc-windows-gnu`
 kapcsolóval és MinGW-vel.
 
-A pluginok a programmal együtt fordulnak, de a program mindegyiket maga mellett, a `plugins/NÉV` mappában keresi, a `plugin.toml` fájljával együtt, a skineket pedig a `skins` mappában:
+A bővítmények a programmal együtt fordulnak, de a program mindegyiket maga mellett, a `plugins/NÉV` mappában keresi, a `plugin.toml` fájljával együtt, a skineket pedig a `skins` mappában:
 
 ```bash
 for p in recorder cutter cast remote subtitles; do
   mkdir -p target/debug/plugins/$p
   cp target/debug/$p plugins/$p/plugin.toml target/debug/plugins/$p/
 done
-cp -r skins target/debug/
+cp -r ../exocommon/skins target/debug/
 ```
 
 A kész csomagokat a `packaging/archives.sh MAPPA` készíti a `cargo build --release --workspace` után, az AppImage-et a `packaging/appimage.sh`.
@@ -93,7 +95,7 @@ A feliratkereséshez saját kulcs kell az [OpenSubtitles.com](https://www.opensu
 
 ```bash
 cargo test --workspace                                      # minden teszt
-cargo test --bin exomotion keys                             # csak azok, amelyeknek a nevében ez a szó van
+cargo test --lib keys                                         # csak azok, amelyeknek a nevében ez a szó van
 cargo clippy --workspace --all-targets -- -D warnings       # semmit nem írhat ki
 cargo fmt --all
 ```
@@ -105,17 +107,17 @@ Próbálgatáshoz hasznosak:
 
 | Változó | Mit csinál |
 |---|---|
-| `EXOMOTION_SETTINGS=FÁJL` | a sajátod helyett ezek a beállítások; a pluginok, a skinek és amit a program megjegyez, szintén e mellett a fájl mellett vannak |
+| `EXOMOTION_SETTINGS=FÁJL` | a sajátod helyett ezek a beállítások; a bővítmények, a skinek és amit a program megjegyez, szintén e mellett a fájl mellett vannak |
 | `EXOMOTION_MPV=FÁJL` | ez a libmpv |
 | `EXOMOTION_MPV_LOG=FÁJL` | minden, amit az mpv mond, a mi utasításaink is mind |
 | `EXOMOTION_MPV_OPTIONS="a=b c=d"` | további beállítások az mpv-nek |
 | `EXOMOTION_TRY_VERSION=0.1.0` | az új változat keresése azt hiszi, hogy ez egy régi |
 
-## Az első plugin
+## Az első bővítmény
 
-Plugin bármilyen nyelven írható. Ez Pythonban van, Linuxra, és kiírja, mekkora a megnyitott fájl.
+Bővítmény bármilyen nyelven írható. Ez Pythonban van, Linuxra, és kiírja, mekkora a megnyitott fájl.
 
-1. **Beállítások → Pluginok → Mappa megnyitása.** Készíts ott egy `file-size` nevű mappát.
+1. **Beállítások → Bővítmények → Mappa megnyitása.** Készíts ott egy `file-size` nevű mappát.
 2. Tegyél bele egy `plugin.toml` fájlt:
 
    ```toml
@@ -149,14 +151,14 @@ Plugin bármilyen nyelven írható. Ez Pythonban van, Linuxra, és kiírja, mekk
            say(type="done")
    ```
 
-4. **Keresés újra**, kapcsold be, nyiss meg egy videót, majd **Fájl → Pluginok → How large is it?**
+4. **Keresés újra**, kapcsold be, nyiss meg egy videót, majd **Fájl → Bővítmények → How large is it?**
 
-![Az új plugin válaszolt](../pictures/plugin-hu.webp)
+![Az új bővítmény válaszolt](../pictures/plugin-hu.webp)
 
-Az összes üzenet és a pluginok másik fajtája (egy könyvtár, amely a programba töltődik be) a **[Plugin írása](../plugins.hu.md)** oldalon van. Kiindulásnak jók a [plugins/example-program](../../plugins/example-program) és a
+Az összes üzenet és a bővítmények másik fajtája (egy könyvtár, amely a programba töltődik be) a **[Bővítmény írása](../plugins.hu.md)** oldalon van. Kiindulásnak jók a [plugins/example-program](../../plugins/example-program) és a
 [plugins/example-library](../../plugins/example-library) mappák; mindkettő egyetlen forrásfájl.
 
-![A pluginok oldala](../pictures/plugins-hu.webp)
+![A bővítmények oldala](../pictures/plugins-hu.webp)
 
 ## Skinek
 

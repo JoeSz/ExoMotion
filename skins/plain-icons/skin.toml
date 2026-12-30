@@ -1,6 +1,0 @@
-api = 1
-name = "Plain icons"
-names = { hu = "Egyszerű ikonok", de = "Schlichte Symbole" }
-
-[icons]
-one-color = true

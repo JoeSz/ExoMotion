@@ -5,8 +5,9 @@ use crate::live::{self, Way};
 use crate::player::State;
 use crate::setup::Thing;
 use crate::web::{self, address, format, is_address, is_page, Health, Tool, Tools, Update};
-use crate::{MainWindow, SettingsWindow, ToolRow, Words};
-use slint::{ComponentHandle, ModelRc, VecModel};
+use crate::{MainWindow, SettingsTexts, Words};
+use exocommon::settings::Maker;
+use slint::ComponentHandle;
 use std::io::{BufRead, BufReader, Write};
 use std::path::Path;
 use std::process::{Child, ChildStdin, Stdio};
@@ -84,7 +85,7 @@ impl App {
             search.looking = None;
             search.found = Some(found);
             drop(search);
-            self.show_status();
+            self.show_options();
             search = self.search.borrow_mut();
         }
         if let Some(told) = search.updating.as_ref().and_then(|updating| updating.try_recv().ok()) {
@@ -92,7 +93,7 @@ impl App {
             search.told = told;
             drop(search);
             self.look_for_tools();
-            self.show_status();
+            self.show_options();
             search = self.search.borrow_mut();
         }
         let too_long = |since: &Instant| since.elapsed() > Duration::from_secs(8);
@@ -313,50 +314,73 @@ impl App {
 
     // The page "Status"
 
-    pub fn show_status(&self) {
-        let options = self.options.borrow();
-        let Some(window) = &*options else { return };
+    /// One line for each program: its version, and what can be done when it is old or missing.
+    pub fn list_status(&self, mut page: Maker<'_>, t: &SettingsTexts) {
         let (search, state) = (self.search.borrow(), self.player.state());
-        window.set_looking_for_tools(search.looking.is_some());
-        window.set_updating(search.updating.is_some());
-        window.set_update_told(search.told.as_str().into());
-        let row = |name: &str, what: i32, tool: Option<&Tool>| ToolRow {
-            name: name.into(),
-            what,
-            version: tool.map(|tool| tool.version.as_str()).unwrap_or_default().into(),
-            health: match tool.map(|tool| tool.health) {
-                Some(Health::Good) => 0,
-                Some(Health::Old) => 1,
-                None => 2,
-            },
-            by_itself: tool.is_some_and(|tool| matches!(tool.update, Update::Itself(_))),
-            words: match tool.map(|tool| &tool.update) {
-                Some(Update::Type(words)) => words.as_str().into(),
-                Some(Update::Itself(_)) => "".into(),
-                None => web::install_words(what == 2).into(),
-            },
-        };
-        let inside = |name: &str, what: i32, version: &str| ToolRow {
-            name: name.into(),
-            what,
-            version: version.into(),
-            health: 0,
-            by_itself: false,
-            words: "".into(),
-        };
-        let mut rows = vec![
-            inside("ExoMotion", 0, env!("CARGO_PKG_VERSION")),
-            inside("mpv", 0, state.detail("mpv-version").trim_start_matches("mpv ")),
-            inside("FFmpeg", 1, state.detail("ffmpeg-version")),
-        ];
+        let mpv = state.detail("mpv-version").trim_start_matches("mpv ").to_string();
+        page = page
+            .item("exomotion", "", concat!("ExoMotion  ", env!("CARGO_PKG_VERSION")), "", None)
+            .badge("✓", 1)
+            .item("mpv", "", format!("mpv  {mpv}"), "", None)
+            .badge("✓", 1)
+            .item(
+                "ffmpeg",
+                "",
+                format!("FFmpeg  {}", state.detail("ffmpeg-version")),
+                &*t.status_ffmpeg,
+                None,
+            )
+            .badge("✓", 1);
         if let Some(tools) = &search.found {
-            rows.push(row("yt-dlp", 2, tools.yt_dlp.as_ref()));
-            match tools.runtime() {
-                Some((name, tool)) => rows.push(row(name, 3, Some(tool))),
-                None => rows.push(row("Deno", 3, None)),
+            let (deno, runtime) = tools.runtime().map_or(("Deno", None), |(name, tool)| (name, Some(tool)));
+            for (name, tool, what) in
+                [("yt-dlp", tools.yt_dlp.as_ref(), &t.status_ytdlp), (deno, runtime, &t.status_deno)]
+            {
+                let version = tool.map(|tool| tool.version.as_str()).unwrap_or_default();
+                let (health, tone) = match tool.map(|tool| tool.health) {
+                    Some(Health::Good) => ("✓", 1),
+                    Some(Health::Old) => (&*t.old, 2),
+                    None => (&*t.missing, 2),
+                };
+                page = page.item(&format!("tool:{name}"), "", format!("{name}  {version}"), &**what, None);
+                page = page.badge(health, tone).enabled(search.updating.is_none());
+                let words = match tool.map(|tool| &tool.update) {
+                    Some(Update::Itself(_)) => {
+                        page = page.buttons(&[&t.update]);
+                        continue;
+                    }
+                    _ if tone == 1 => continue,
+                    Some(Update::Type(words)) => words.as_str().to_string(),
+                    None => web::install_words(name == "yt-dlp"),
+                };
+                page = page.buttons(&[&t.set_up]);
+                // (A field, so that it can be copied.)
+                if !words.is_empty() {
+                    page = page.text(&format!("words:{name}"), "", "", "", &words).full().read_only();
+                }
             }
         }
-        window.set_tools(ModelRc::new(VecModel::from(rows)));
+        for (told, text) in [
+            (search.looking.is_some(), &*t.looking),
+            (search.updating.is_some(), &*t.updating),
+            (!search.told.is_empty(), search.told.as_str()),
+        ] {
+            if told {
+                page = page.note(text);
+            }
+        }
+        page.button("tools-again", "", "", &t.look_again).enabled(search.looking.is_none());
+    }
+
+    /// The button beside one of them.
+    pub fn fit_tool(self: &std::rc::Rc<App>, name: &str) {
+        let tools = self.search.borrow().found.clone().unwrap_or_default();
+        let tool = if name == "yt-dlp" { tools.yt_dlp } else { tools.deno };
+        if tool.is_some_and(|tool| matches!(tool.update, Update::Itself(_))) {
+            self.update_tool(name);
+        } else {
+            self.set_up_tool(name);
+        }
     }
 
     /// The button "Update", for a program that does it itself.
@@ -376,7 +400,7 @@ impl App {
         search.updating = Some(updating);
         search.told.clear();
         drop(search);
-        self.show_status();
+        self.show_options();
     }
 
     /// The settings are open: are these programs still there, and new enough?
@@ -384,16 +408,7 @@ impl App {
         self.player.mpv().ask("mpv-version");
         self.player.mpv().ask("ffmpeg-version");
         self.look_for_tools();
-        self.show_status();
-    }
-
-    pub fn connect_status(self: &std::rc::Rc<App>, window: &SettingsWindow) {
-        let app = self.clone();
-        window.on_look_for_tools(move || app.look_at_status());
-        let app = self.clone();
-        window.on_update_tool(move |name| app.update_tool(&name));
-        let app = self.clone();
-        window.on_set_up_tool(move |name| app.set_up_tool(&name));
+        self.show_options();
     }
 }
 

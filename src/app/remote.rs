@@ -1,10 +1,11 @@
 //! The remote control for phones (plugins/remote). It is off until the user switches it on in the settings.
 use super::{options, App};
 use crate::plugins::{Worker, REMOTE};
-use crate::talk_remote::{Answer, Choice, Order, Pressed, State, Ways};
+use crate::talk_remote::{Answer, Choice, Order, Pressed, State};
 use crate::tracks::{Kind, Track};
-use crate::{Act, RemotePorts, RemoteWays, SettingsWindow};
-use slint::{Image, Rgba8Pixel, SharedPixelBuffer};
+use crate::{Act, SettingsTexts};
+use exocommon::settings::Maker;
+use exocommon::Value;
 use std::cell::{Cell, RefCell};
 use std::hash::{BuildHasher, Hasher};
 use std::rc::Rc;
@@ -27,19 +28,19 @@ pub fn new_code() -> String {
     format!("{:06}", std::collections::hash_map::RandomState::new().build_hasher().finish() % 1_000_000)
 }
 
-/// Dark points on a light ground with a light edge, each some pixels large.
-fn draw(rows: &[String]) -> Image {
-    const LARGE: usize = 6;
+/// Dark points on a light ground with a light edge, as an SVG.
+fn draw(rows: &[String]) -> String {
     const EDGE: usize = 4;
-    let side = (rows.len() + 2 * EDGE) * LARGE;
-    let mut picture = SharedPixelBuffer::<Rgba8Pixel>::new(side as u32, side as u32);
-    for (at, pixel) in picture.make_mut_slice().iter_mut().enumerate() {
-        let place = |at: usize| (at / LARGE).checked_sub(EDGE);
-        let dark = place(at % side).zip(place(at / side)).and_then(|(x, y)| rows.get(y)?.as_bytes().get(x));
-        let light = if dark == Some(&b'1') { 0 } else { 255 };
-        *pixel = Rgba8Pixel { r: light, g: light, b: light, a: 255 };
+    let side = rows.len() + 2 * EDGE;
+    let mut dots = String::new();
+    for (y, row) in rows.iter().enumerate() {
+        for (x, _) in row.bytes().enumerate().filter(|(_, dot)| *dot == b'1') {
+            dots += &format!("M{} {}h1v1h-1z", x + EDGE, y + EDGE);
+        }
     }
-    Image::from_rgba8(picture)
+    format!(
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {side} {side}\" shape-rendering=\"crispEdges\"><path fill=\"#fff\" d=\"M0 0h{side}v{side}H0z\"/><path d=\"{dots}\"/></svg>"
+    )
 }
 
 impl App {
@@ -61,7 +62,7 @@ impl App {
                 Err(reason) => drop(self.remote.problem.replace(reason)),
             }
         }
-        self.show_remote();
+        self.show_options();
     }
 
     fn forget_places(&self) {
@@ -70,65 +71,85 @@ impl App {
         self.remote.opened.borrow_mut().clear();
     }
 
-    /// In the settings window, if it is there.
-    pub fn show_remote(&self) {
-        let options = self.options.borrow();
-        let Some(window) = &*options else { return };
-        let settings = self.settings.borrow();
-        window.set_remote_on(settings.remote.on);
-        window.set_remote_code(settings.remote.code.as_str().into());
-        let ways = settings.remote.ways;
-        window.set_remote_ways(RemoteWays {
-            page: ways.page,
-            kodi: ways.kodi,
-            vlc: ways.vlc,
-            mpd: ways.mpd,
-            mpc: ways.mpc,
-        });
-        window.set_remote_can_page(!cfg!(windows));
-        let opened = self.remote.opened.borrow();
-        let port = |way: &str| opened.iter().find(|one| one.0 == way).map_or(0, |one| i32::from(one.2));
-        window.set_remote_host(opened.first().map(|one| one.1.as_str()).unwrap_or_default().into());
-        window.set_remote_ports(RemotePorts {
-            kodi: port("kodi"),
-            vlc: port("vlc"),
-            mpd: port("mpd"),
-            mpc: port("mpc"),
-        });
-        window.set_remote_address(self.remote.address.borrow().as_str().into());
-        window.set_remote_problem(self.remote.problem.borrow().as_str().into());
+    /// Its part of the page of the plugin.
+    pub fn list_remote(&self, mut page: Maker<'_>, t: &SettingsTexts) {
+        let remote = self.settings.borrow().remote.clone();
+        let (opened, problem) = (self.remote.opened.borrow(), self.remote.problem.borrow());
+        let failed =
+            if problem.is_empty() { String::new() } else { t.plugin_problem.replace("{}", &problem) };
+        page = page.switch("remote-on", &*t.phones, "", remote.on);
+        if !failed.is_empty() {
+            page = page.note(failed).bad(true);
+        }
+        let code = if remote.code.is_empty() { &t.no_code } else { &t.code_what };
+        page = page
+            .text("code", &*t.code, &**code, "", &remote.code)
+            .wide(110)
+            .buttons(&[&t.new_code])
+            .head(&*t.ways);
+        let (ads, mpc) = (
+            format!("Android: VlcFreemote, Wifi Remote Play. {}", t.only_ads),
+            format!("Android: Wifi Remote Play. {}", t.mpc_what),
+        );
+        for (way, name, apps, on) in [
+            (
+                "kodi",
+                "Kodi",
+                "Android: Kore, Yatse. iPhone: Official Kodi Remote, SYBU for Kodi.",
+                remote.ways.kodi,
+            ),
+            ("vlc", "VLC", &ads, remote.ways.vlc),
+            ("mpd", "MPD (Music Player Daemon)", "Android: M.A.L.P. iPhone: MaximumMPD.", remote.ways.mpd),
+            ("mpc", "MPC-HC", &mpc, remote.ways.mpc),
+        ] {
+            let place = opened.iter().find(|one| one.0 == way).map(|(_, address, port)| {
+                format!("\n{}", t.address.replace("{0}", address).replace("{1}", &port.to_string()))
+            });
+            let what = format!("{apps}{}", place.unwrap_or_default());
+            page = page.switch(&format!("way:{way}"), t.apps_for.replace("{}", name), what, on);
+        }
+        let address = self.remote.address.borrow();
+        // (The page is not offered on Windows, the owner, 2026-12-27.)
+        if !cfg!(windows) {
+            let what = if address.is_empty() { String::new() } else { t.page_what.replace("{}", &address) };
+            page = page.switch("way:page", &*t.page, what, remote.ways.page);
+        }
         let picture = self.remote.picture.borrow();
-        window.set_remote_picture(if picture.is_empty() { Image::default() } else { draw(&picture) });
+        if !address.is_empty() && !picture.is_empty() {
+            page = page.picture("remote-picture", &draw(&picture), (190, 190));
+        }
+        page.note(&*t.kde);
     }
 
-    pub fn connect_remote(self: &Rc<App>, window: &SettingsWindow) {
-        let app = self.clone();
-        window.on_remote_changed(move |on, code| {
-            {
-                let mut settings = App::remote_settings(&app);
-                (settings.on, settings.code) = (on, code.trim().chars().take(40).collect());
-                // Without a code only when that was wanted: the first time there is always one.
-                if on && settings.code.is_empty() && !settings.known {
-                    settings.code = new_code();
-                }
-                settings.known |= on;
+    /// One of its lines was changed. False: it is not one of them.
+    pub fn change_remote(&self, key: &str, value: &Value) -> bool {
+        {
+            let mut settings = App::remote_settings(self);
+            match key {
+                "remote-on" => settings.on = value.is_on(),
+                "code" => settings.code = value.text().trim().chars().take(40).collect(),
+                "way:page" => settings.ways.page = value.is_on(),
+                "way:kodi" => settings.ways.kodi = value.is_on(),
+                "way:vlc" => settings.ways.vlc = value.is_on(),
+                "way:mpd" => settings.ways.mpd = value.is_on(),
+                "way:mpc" => settings.ways.mpc = value.is_on(),
+                _ => return false,
             }
-            app.settings.borrow().save();
-            app.fit_remote();
-        });
-        let app = self.clone();
-        window.on_remote_ways_changed(move |ways| {
-            let RemoteWays { page, kodi, vlc, mpd, mpc } = ways;
-            App::remote_settings(&app).ways = Ways { page, kodi, vlc, mpd, mpc };
-            app.settings.borrow().save();
-            app.fit_remote();
-        });
-        let app = self.clone();
-        window.on_remote_new_code(move || {
-            App::remote_settings(&app).code = new_code();
-            app.settings.borrow().save();
-            app.fit_remote();
-        });
+            // Without a code only when that was wanted: the first time there is always one.
+            if settings.on && settings.code.is_empty() && !settings.known {
+                settings.code = new_code();
+            }
+            settings.known |= settings.on;
+        }
+        self.settings.borrow().save();
+        self.fit_remote();
+        true
+    }
+
+    pub fn new_remote_code(&self) {
+        App::remote_settings(self).code = new_code();
+        self.settings.borrow().save();
+        self.fit_remote();
     }
 
     fn remote_settings(app: &App) -> std::cell::RefMut<'_, crate::settings::Remote> {
@@ -220,21 +241,21 @@ impl App {
                 Ok(Some(Answer::Listens { address, picture })) => {
                     self.remote.address.replace(address);
                     self.remote.picture.replace(picture);
-                    self.show_remote();
+                    self.show_options();
                 }
                 Ok(Some(Answer::Opened { way, address, port })) => {
                     self.remote.opened.borrow_mut().push((way, address, port));
-                    self.show_remote();
+                    self.show_options();
                 }
                 Ok(Some(Answer::Failed { reason })) => {
                     self.remote.problem.replace(reason);
-                    self.show_remote();
+                    self.show_options();
                 }
                 Ok(None) => break,
                 Err(()) => {
                     self.remote.worker.replace(None);
                     self.forget_places();
-                    self.show_remote();
+                    self.show_options();
                     return;
                 }
             }
@@ -262,9 +283,10 @@ mod tests {
         let code = new_code();
         assert!(code.len() == 6 && code.bytes().all(|digit| digit.is_ascii_digit()), "{code}");
         let picture = draw(&["10".into(), "01".into()]);
-        assert_eq!(picture.size().width, 60);
-        let pixels = picture.to_rgba8().unwrap();
-        let at = |x: usize, y: usize| pixels.as_slice()[y * 60 + x].r;
-        assert_eq!((at(0, 0), at(24, 24), at(30, 24), at(35, 35)), (255, 0, 255, 0));
+        assert!(
+            picture.contains("viewBox=\"0 0 10 10\"") && picture.contains("d=\"M4 4h1v1h-1zM5 5h1v1h-1z\""),
+            "{picture}"
+        );
+        assert!(slint::Image::load_from_svg_data(picture.as_bytes()).is_ok());
     }
 }

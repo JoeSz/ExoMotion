@@ -20,6 +20,7 @@ fn main() {
     let config = slint_build::CompilerConfiguration::new()
         .with_style(style.into())
         .with_include_paths(own_parts)
+        .with_library_paths(exocommon_build::library())
         .with_bundled_translations("lang")
         // The .po files have no msgctxt: one English text has one translation everywhere.
         .with_default_translation_context(slint_build::DefaultTranslationContext::None);
@@ -27,6 +28,9 @@ fn main() {
     match system.as_str() {
         "linux" => {
             // In the AppImage its libraries lie there (tools/make-appimage.sh). RPATH, not RUNPATH: it counts for what libmpv needs, too.
+            // (The program is a library in that folder itself.)
+            println!("cargo:rustc-link-arg-cdylib=-Wl,--disable-new-dtags,-rpath,$ORIGIN");
+            // (The small one that is started, too: what libmpv needs is only looked for there.)
             println!("cargo:rustc-link-arg-bins=-Wl,--disable-new-dtags,-rpath,$ORIGIN/../lib/exomotion");
             build_qt_part();
         }

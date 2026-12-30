@@ -1,10 +1,10 @@
-# Plugin írása
+# Bővítmény írása
 
 Nyelvek: [English](plugins.md) · Magyar · [Deutsch](plugins.de.md)
 
-Egy plugin új menüpontokat tesz a **Fájl → Pluginok** menübe. Egy mappa, benne egy `plugin.toml` fájllal és egy programmal vagy könyvtárral, ugyanúgy, mint az ExoImageViewerben.
-Az ExoMotion ezeket a mappákat a beállításfájlja melletti `plugins` mappában (**Beállítások → Pluginok → Mappa megnyitása**)
-és a program melletti `plugins` mappában keresi. Minden plugin ki van kapcsolva, amíg a felhasználó be nem kapcsolja; csak a projekt sajátjai működnek kezdettől fogva.
+Egy bővítmény új menüpontokat tesz a **Fájl → Bővítmények** menübe. Egy mappa, benne egy `plugin.toml` fájllal és egy programmal vagy könyvtárral, ugyanúgy, mint az ExoImageViewerben.
+Az ExoMotion ezeket a mappákat a beállításfájlja melletti `plugins` mappában (**Beállítások → Bővítmények → Mappa megnyitása**)
+és a program melletti `plugins` mappában keresi. Minden bővítmény ki van kapcsolva, amíg a felhasználó be nem kapcsolja; csak a projekt sajátjai működnek kezdettől fogva.
 
 | | `program` | `library` |
 |---|---|---|
@@ -34,7 +34,7 @@ input = "file"              # ami most nyitva van; vagy "none"
 
 ## Program
 
-Üzeneteket olvas a szabványos bemenetéről, és üzeneteket ír a szabványos kimenetére, ugyanolyan formában, mint az ExoImageViewer pluginjai. Egy üzenet
+Üzeneteket olvas a szabványos bemenetéről, és üzeneteket ír a szabványos kimenetére, ugyanolyan formában, mint az ExoImageViewer bővítményei. Egy üzenet
 egy sor, benne egy JSON-objektum, mindig UTF-8-ban (Windowson is, ahol néhány nyelv magától mást választ). A fajtája a `type`
 mezőben van. A kimenetet azonnal küldd el (flush).
 

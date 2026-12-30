@@ -1,10 +1,10 @@
-# Ein Plugin schreiben
+# Eine Erweiterung schreiben
 
 Sprachen: [English](plugins.md) · [Magyar](plugins.hu.md) · Deutsch
 
-Ein Plugin fügt Einträge in **Datei → Plugins** hinzu. Es ist ein Ordner mit einer Datei `plugin.toml` und einem Programm oder einer Bibliothek, wie bei ExoImageViewer.
-ExoMotion sucht solche Ordner in `plugins` neben seiner Einstellungsdatei (**Einstellungen → Plugins → Ordner öffnen**)
-und in `plugins` neben dem Programm. Jedes Plugin ist aus, bis der Benutzer es einschaltet; nur die dieses Projekts sind von Anfang an eingeschaltet.
+Eine Erweiterung fügt Einträge in **Datei → Erweiterungen** hinzu. Sie ist ein Ordner mit einer Datei `plugin.toml` und einem Programm oder einer Bibliothek, wie bei ExoImageViewer.
+ExoMotion sucht solche Ordner in `plugins` neben seiner Einstellungsdatei (**Einstellungen → Erweiterungen → Ordner öffnen**)
+und in `plugins` neben dem Programm. Jede Erweiterung ist aus, bis der Benutzer sie einschaltet; nur die dieses Projekts sind von Anfang an eingeschaltet.
 
 | | `program` | `library` |
 |---|---|---|

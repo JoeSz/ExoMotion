@@ -1,19 +1,28 @@
 [package]
 name = "exomotion"
-version = "0.22.0"
+version = "0.23.0"
 edition = "2021"
 repository = "https://github.com/JoeSz/ExoMotion"
 license = "GPL-3.0-or-later"
-description = "ExoMotion, video player and screen recorder"
+description = "Video player and screen recorder for Linux and Windows, based on mpv"
 publish = false
+default-run = "exomotion"
 
 [workspace]
 members = ["plugins/cast", "plugins/cutter", "plugins/recorder", "plugins/remote", "plugins/subtitles", "plugins/example-program"]
 exclude = ["spikes"]
 
+# The program is a library; on Linux the small program "exomotion" loads it when it runs (src/starter.rs).
+[lib]
+name = "exomotion_app"
+crate-type = ["lib", "cdylib"]
+doctest = false
+
 [dependencies]
 # What draws the window is chosen per system below.
 slint = { version = "1.19", default-features = false, features = ["std", "accessibility", "compat-1-2", "system-tray"] }
+# The settings window and the skins of all Exo programs: https://github.com/JoeSz/exocommon, it lies beside this folder.
+exocommon = { path = "../exocommon" }
 # Loads libmpv while running, so that the program can start and tell what is missing.
 libloading = "0.8"
 # The system's own file dialog (KDE: through the XDG desktop portal).
@@ -28,7 +37,7 @@ natord = "1"
 # The language of the system.
 sys-locale = "0.3"
 toml = "1"
-# Skins in a zip file, and what is loaded from the internet.
+# What is loaded from the internet.
 flate2 = "1"
 # Loading other programs that are missing, with their checksums (src/setup.rs).
 ureq = "3"
@@ -46,8 +55,15 @@ slint = { version = "1.19", default-features = false, features = ["backend-qt"] 
 cpp = "0.5"
 # D-Bus (pure Rust): the media keys.
 zbus = "5"
-# X11 (pure Rust): the key that starts a recording from everywhere.
-x11rb = "0.13"
+# X11 (pure Rust): the key that starts a recording from everywhere, and the message window of the starter.
+x11rb = { version = "0.13", features = ["resource_manager"] }
+# That window, for when Qt is missing: letters and shapes (all already used by Slint), and loading the program.
+ab_glyph = "0.2"
+fontdb = "0.24"
+tiny-skia = { version = "0.12", default-features = false, features = ["std", "simd"] }
+libc = "0.2"
+# Copying the command there (as in ExoImageViewer; only through X11, so that the starter needs no library of the desktop).
+arboard = { version = "3.7", default-features = false }
 # (Only tells the build script where Qt is.)
 qttypes = { version = "0.2", default-features = false }
 
@@ -59,6 +75,7 @@ windows-sys = { version = "0.59", features = [
     "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging",
 ] }
 [build-dependencies]
+exocommon-build = { path = "../exocommon/build-help" }
 slint-build = "1.19"
 cpp_build = "0.5"
 

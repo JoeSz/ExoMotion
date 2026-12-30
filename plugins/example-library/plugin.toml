@@ -3,7 +3,7 @@ type = "library"
 name = "Example (library)"
 names = { de = "Beispiel (Bibliothek)", hu = "Példa (library)" }
 about = "Shows how a plugin is written that is loaded into ExoMotion."
-abouts = { de = "Zeigt, wie ein Plugin geschrieben wird, das in ExoMotion geladen wird.", hu = "Megmutatja, hogyan készül az ExoMotionbe töltött plugin." }
+abouts = { de = "Zeigt, wie eine Erweiterung geschrieben wird, die in ExoMotion geladen wird.", hu = "Megmutatja, hogyan készül az ExoMotionbe töltött bővítmény." }
 version = "1.0.0"
 file = "example-library"
 

@@ -1,6 +1,7 @@
 //! What the program remembers: `settings.toml` in the folder for settings of the user.
 use crate::look::Look;
 use crate::playlist::Repeat;
+use crate::skin::{Colors, OwnColors, Rgb};
 use crate::sound::{Bands, Sound};
 use crate::subtitles::SubtitleLook;
 use crate::talk_remote::Ways;
@@ -9,7 +10,7 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 pub const LANGUAGES: [&str; 3] = ["hu", "de", "en"];
-/// In the order of `AppIcons` in ui/settings.slint; the first one is the usual one.
+/// In the order of `AppIcons` in ui/settings.slint and of `PICTURES` in src/app/options.rs; the first one is the usual one.
 pub const ICONS: [&str; 8] = [
     "viewfinder-record",
     "viewfinder-record-green",
@@ -61,6 +62,23 @@ impl From<i32> for GoOn {
             _ => GoOn::Ask,
         }
     }
+}
+
+/// The colours of the user: one that cannot be read is as if it was not there. (Else all the settings could not be read.)
+fn own_colors<'de, D: serde::Deserializer<'de>>(from: D) -> Result<BTreeMap<String, OwnColors>, D::Error> {
+    type Names = BTreeMap<String, String>;
+    let all = BTreeMap::<String, BTreeMap<String, Names>>::deserialize(from)?;
+    let read = |looks: &BTreeMap<String, Names>, look: &str| {
+        let color = |name: &str| Rgb::typed(looks.get(look)?.get(name)?);
+        let (window, text, field, button) = (color("window"), color("text"), color("field"), color("button"));
+        let (accent, border, canvas) = (color("accent"), color("border"), color("canvas"));
+        Colors { window, text, field, button, accent, border, canvas }
+    };
+    let own = |looks: &BTreeMap<String, Names>| OwnColors {
+        light: read(looks, "light"),
+        dark: read(looks, "dark"),
+    };
+    Ok(all.iter().map(|(skin, looks)| (skin.clone(), own(looks))).collect())
 }
 
 /// The names of the folders of plugins.
@@ -203,6 +221,8 @@ pub struct Settings {
     pub subtitle_site: String,
     /// The name of its folder or zip file (src/app/skins.rs); empty: none.
     pub skin: String,
+    /// Whose icons the windows have: empty those of the skin, "*own" ours, else the name of another skin.
+    pub icons_of: String,
     /// One of `ICONS`.
     pub icon: String,
     pub subtitles: Subtitles,
@@ -222,6 +242,13 @@ pub struct Settings {
     /// How videos are converted.
     pub convert: crate::talk_cutter::Wishes,
     pub plugins: Plugins,
+    /// Colours that the user has put in the place of those of a skin: for each skin (its folder; empty: without one).
+    #[serde(
+        rename = "own-colors",
+        skip_serializing_if = "BTreeMap::is_empty",
+        deserialize_with = "own_colors"
+    )]
+    pub own_colors: BTreeMap<String, OwnColors>,
     /// How a video without a look of its own is shown. (This and the keys are the last ones: tables of their own in the file.)
     pub look: Look,
     /// The keys that are not the usual ones.
@@ -257,6 +284,7 @@ impl Default for Settings {
             evenly: crate::sound::Evenly::No,
             subtitle_site: SUBTITLE_SITE.into(),
             skin: String::new(),
+            icons_of: String::new(),
             icon: ICONS[0].into(),
             subtitles: Subtitles::Beside,
             one_window: true,
@@ -270,6 +298,7 @@ impl Default for Settings {
             cutting: Cutting::default(),
             convert: crate::talk_cutter::Wishes::default(),
             plugins: Plugins::default(),
+            own_colors: BTreeMap::new(),
             look: Look::default(),
             keys: BTreeMap::new(),
         }
@@ -328,6 +357,25 @@ impl Settings {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn colours_of_the_user_belong_to_a_skin_and_a_look() {
+        let mut settings = Settings { skin: "garuda".into(), ..Settings::default() };
+        let color = |text: &str| Rgb::typed(text);
+        settings.own_colors.entry("garuda".into()).or_default().dark.accent = color("#c58be6");
+        settings.own_colors.entry(String::new()).or_default().light.window = color("#ffffff");
+        let text = toml::to_string(&settings).unwrap();
+        assert!(text.contains("[own-colors.garuda.dark]\naccent = \"#c58be6\""), "{text}");
+        let again: Settings = toml::from_str(&text).unwrap();
+        assert_eq!(again.own_colors, settings.own_colors);
+        assert_eq!(again.own_colors[""].of(false).window, color("#ffffff"));
+        assert!(again.own_colors["garuda"].of(false).is_empty() && again.icons_of.is_empty());
+        // A slip of the pen: only this one colour is not there.
+        let odd = "volume = 130.0\n[own-colors.garuda.dark]\naccent = \"red\"\nwindow = \"#000000\"\nroof = \"#111111\"\n";
+        let odd: Settings = toml::from_str(odd).unwrap();
+        let dark = odd.own_colors["garuda"].of(true);
+        assert_eq!((odd.volume, dark.accent, dark.window), (130.0, None, color("#000000")));
+    }
 
     #[test]
     fn missing_and_unknown_entries_do_no_harm() {

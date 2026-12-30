@@ -333,26 +333,11 @@ msgstr "Chef-Taste: anhalten und verstecken"
 msgid "Settings"
 msgstr "Einstellungen"
 
-msgid "General"
-msgstr "Allgemein"
-
 msgid "Keys"
 msgstr "Tasten"
 
-msgid "Language"
-msgstr "Sprache"
-
 msgid "As the system"
 msgstr "Wie das System"
-
-msgid "Appearance"
-msgstr "Erscheinungsbild"
-
-msgid "Light"
-msgstr "Hell"
-
-msgid "Dark"
-msgstr "Dunkel"
 
 msgid "Icon of the program"
 msgstr "Symbol des Programms"
@@ -372,23 +357,11 @@ msgstr "Nie"
 msgid "Volume and speed are then set at the amplifier. Choose its output in the menu Audio."
 msgstr "Lautstärke und Geschwindigkeit werden dann am Verstärker eingestellt. Wählen Sie seinen Ausgang im Menü Ton."
 
-msgid "Change"
-msgstr "Ändern"
-
-msgid "Press the new key…"
-msgstr "Neue Taste drücken…"
-
-msgid "No key"
-msgstr "Keine Taste"
-
 msgid "All keys as usual"
 msgstr "Alle Tasten zurücksetzen"
 
 msgid "Close"
 msgstr "Schließen"
-
-msgid "Take this key away"
-msgstr "Diese Taste entfernen"
 
 msgid "Hide or show the subtitles"
 msgstr "Untertitel aus- oder einblenden"
@@ -404,9 +377,6 @@ msgstr "mpv konnte nicht geladen werden: {}"
 
 msgid "Load mpv (55 MB)"
 msgstr "mpv laden (55 MB)"
-
-msgid "System"
-msgstr "System"
 
 msgid "One window: another file opens in it"
 msgstr "Ein Fenster: weitere Dateien öffnen sich darin"
@@ -825,9 +795,6 @@ msgstr "Das Speichern wurde abgebrochen."
 msgid "The video could not be saved: {}"
 msgstr "Das Video konnte nicht gespeichert werden: {}"
 
-msgid "Status"
-msgstr "Status"
-
 msgid "old"
 msgstr "veraltet"
 
@@ -936,20 +903,17 @@ msgstr "Diese Spur bleibt stumm: {}"
 msgid "Program"
 msgstr "Programm"
 
-msgid "Extensions"
+msgid "Plugins"
 msgstr "Erweiterungen"
 
-msgid "Plugins"
-msgstr "Plugins"
-
 msgid "Manage plugins…"
-msgstr "Plugins verwalten…"
+msgstr "Erweiterungen verwalten…"
 
 msgid "Those of this project are on, others only when you switch them on. A plugin can do everything that you can do on this computer: take only those that you trust."
-msgstr "Die dieses Projekts sind eingeschaltet, andere erst, wenn Sie sie einschalten. Ein Plugin kann alles tun, was Sie an diesem Computer tun können: Verwenden Sie nur solche, denen Sie vertrauen."
+msgstr "Die dieses Projekts sind eingeschaltet, andere erst, wenn Sie sie einschalten. Eine Erweiterung kann alles tun, was Sie an diesem Computer tun können: Verwenden Sie nur solche, denen Sie vertrauen."
 
 msgid "There is no plugin yet."
-msgstr "Es gibt noch kein Plugin."
+msgstr "Es gibt noch keine Erweiterung."
 
 msgid "It cannot be used: {}"
 msgstr "Nicht verwendbar: {}"
@@ -959,9 +923,6 @@ msgstr "Läuft in ExoMotion: Stürzt es ab, endet auch ExoMotion."
 
 msgid "A program of its own: if it crashes, ExoMotion goes on."
 msgstr "Ein eigenes Programm: Stürzt es ab, läuft ExoMotion weiter."
-
-msgid "Folder for more plugins: {}"
-msgstr "Ordner für weitere Plugins: {}"
 
 msgid "Open folder"
 msgstr "Ordner öffnen"
@@ -973,7 +934,7 @@ msgid "Version {}"
 msgstr "Version {}"
 
 msgid "In the menu File → Plugins: {}"
-msgstr "Im Menü Datei → Plugins: {}"
+msgstr "Im Menü Datei → Erweiterungen: {}"
 
 msgid "Stop: {}"
 msgstr "Abbrechen: {}"
@@ -1132,7 +1093,7 @@ msgid "Find black bars and cut them off"
 msgstr "Schwarze Balken suchen und abschneiden"
 
 msgid "Pack again only if that saves something"
-msgstr "Nur neu komprimieren, wenn es etwas spart"
+msgstr "Neu komprimieren, wenn es sich lohnt"
 
 msgid "Always pack again"
 msgstr "Immer neu komprimieren"
@@ -1266,9 +1227,6 @@ msgstr "Handys in meinem Netz dürfen ExoMotion steuern"
 msgid "Code"
 msgstr "Code"
 
-msgid "Use it"
-msgstr "Übernehmen"
-
 msgid "New code"
 msgstr "Neuer Code"
 
@@ -1319,24 +1277,6 @@ msgstr "Eine Seite für den Browser des Handys, ohne App"
 
 msgid "Without"
 msgstr "Ohne Skin"
-
-msgid "{} needs a newer version of the program."
-msgstr "{} braucht eine neuere Version des Programms."
-
-msgid "{} cannot be used: {}"
-msgstr "{} kann nicht verwendet werden: {}"
-
-msgid "This skin is always light."
-msgstr "Dieser Skin ist immer hell."
-
-msgid "This skin is always dark."
-msgstr "Dieser Skin ist immer dunkel."
-
-msgid "Skin: other colours and icons"
-msgstr "Skin: andere Farben und Symbole"
-
-msgid "A skin is a folder or a zip file with a skin.toml and, if it has any, icons. It belongs into this folder: {}"
-msgstr "Ein Skin ist ein Ordner oder eine Zip-Datei mit einer skin.toml und, falls vorhanden, mit Symbolen. Er gehört in diesen Ordner: {}"
 
 msgid "Subtitles from the internet"
 msgstr "Untertitel aus dem Internet"
@@ -1413,18 +1353,6 @@ msgstr "Freier Platz: Was danach kommt, steht rechts"
 msgid "Line"
 msgstr "Linie"
 
-msgid "Up"
-msgstr "Nach oben"
-
-msgid "Down"
-msgstr "Nach unten"
-
-msgid "Line below"
-msgstr "Linie darunter"
-
-msgid "Remove the line"
-msgstr "Linie entfernen"
-
 msgid "Show the window"
 msgstr "Fenster zeigen"
 
@@ -1438,7 +1366,7 @@ msgid "Surround sound for headphones: off"
 msgstr "Raumklang für Kopfhörer: aus"
 
 msgid "Less noise"
-msgstr "Weniger Rauschen"
+msgstr "Entrauschen"
 
 msgid "Buttons"
 msgstr "Knöpfe"
@@ -1718,3 +1646,21 @@ msgstr "Deinterlacing: immer"
 
 msgid "Deinterlacing: off"
 msgstr "Deinterlacing: aus"
+
+msgid "Around the video"
+msgstr "Um das Video herum"
+
+msgid "Folder for more plugins"
+msgstr "Ordner für weitere Erweiterungen"
+
+msgid "Forget"
+msgstr "Vergessen"
+
+msgid "Ways"
+msgstr "Wege"
+
+msgid "Press “Change” and then the new key. Esc: it stays as it is."
+msgstr "Drücken Sie „Ändern“ und dann die neue Taste. Esc: Es bleibt, wie es ist."
+
+msgid "Where you were, bookmarks, tracks and the look of every video."
+msgstr "Wo Sie waren, Lesezeichen, Spuren und das Aussehen jedes Videos."

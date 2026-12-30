@@ -1,17 +1,39 @@
-//! The settings window, and making the settings count.
-use super::App;
+//! The settings: what can be set, page by page, and what happens then. The window itself is that of all Exo programs (exocommon), and only shows this list.
+use super::{skins, App};
 use crate::decoder::{self, AUTOMATIC, PROCESSOR, WAYS};
 use crate::hdr::OUTPUTS;
+use crate::integrate::{self, IntegrationState};
 use crate::keys::{shown, Keys, COMMANDS};
 use crate::settings::{Settings, ICONS, LANGUAGES, SUBTITLE_SITE};
 use crate::sound::EVENLY;
-use crate::toolbar::LAYOUTS;
-use crate::{AppIcons, KeyRow, MainWindow, SettingsWindow, Words};
-use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
+use crate::toolbar::{self, Row, LAYOUTS};
+use crate::{AppIcons, Bar, ExoSettings, MainWindow, SettingsTexts, SettingsWindow, SettingsWords, Words};
+use exocommon::{Entry, Event, Heard, Kind, Looks, Value};
+use slint::ComponentHandle;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-/// The numbers of the pages in ui/settings.slint; those of the plugins follow from 100 on.
-pub const PLUGINS_PAGE: i32 = 5;
+/// The settings window, once it was opened.
+pub struct Options {
+    pub window: SettingsWindow,
+    pub all: ExoSettings,
+    looks: RefCell<Looks>,
+    /// Whose buttons are shown: 0 those that play, 1 the icon bar.
+    which: Cell<usize>,
+    integration_error: RefCell<String>,
+}
+
+/// The SVGs of `ICONS`.
+const PICTURES: [&str; ICONS.len()] = [
+    include_str!("../../ui/icons/app/viewfinder-record.svg"),
+    include_str!("../../ui/icons/app/viewfinder-record-green.svg"),
+    include_str!("../../ui/icons/app/viewfinder-record-dark.svg"),
+    include_str!("../../ui/icons/app/viewfinder-play.svg"),
+    include_str!("../../ui/icons/app/motion-trail.svg"),
+    include_str!("../../ui/icons/app/speed-lines.svg"),
+    include_str!("../../ui/icons/app/film-play.svg"),
+    include_str!("../../ui/icons/app/ring-record.svg"),
+];
 
 /// The two letters of the language that the window is shown in.
 pub fn language(window: &MainWindow) -> String {
@@ -28,163 +50,433 @@ pub fn use_language_and_colours(window: &MainWindow, settings: &Settings) {
     if let Err(err) = slint::select_bundled_translation(if code == "en" { "" } else { code }) {
         eprintln!("exomotion: language {code}: {err}");
     }
-    super::skins::put_on(window, settings);
+    skins::put_on(window, settings);
     window.set_app_icon(window.global::<AppIcons>().invoke_at(settings.icon_number() as i32));
+}
+
+/// Where this one is in a list; 0 if it is not there.
+fn place<T: PartialEq>(all: &[T], one: &T) -> usize {
+    all.iter().position(|other| other == one).unwrap_or(0)
+}
+
+/// The buttons for the list that can be sorted, and back: its lines have another name there.
+fn for_window(rows: Vec<Row>) -> Vec<(String, bool)> {
+    let id = |id: String| if id == toolbar::LINE { Entry::LINE.into() } else { id };
+    rows.into_iter().map(|row| (id(row.id), row.shown)).collect()
+}
+
+fn from_window(rows: &[(String, bool)]) -> Vec<Row> {
+    let id = |id: &str| if id == Entry::LINE { toolbar::LINE.into() } else { id.into() };
+    rows.iter().map(|(own, shown)| Row { id: id(own), shown: *shown }).collect()
 }
 
 impl App {
     /// The page "Buttons" with the list of the icon bar.
     pub fn choose_icons(self: &Rc<App>) {
-        self.show_settings_page(8);
-        if let Some(window) = &*self.options.borrow() {
-            window.set_bar_which(1);
-            self.fill_bar(window);
+        self.make_options();
+        if let Some(options) = &*self.options.borrow() {
+            options.which.set(1);
         }
+        self.show_settings_page("buttons");
     }
 
-    pub fn show_settings_page(self: &Rc<App>, page: i32) {
+    pub fn show_settings_page(self: &Rc<App>, page: &str) {
         self.show_settings();
-        if let Some(window) = &*self.options.borrow() {
-            window.set_page(page);
+        if let Some(options) = &*self.options.borrow() {
+            options.all.edit(|all| all.open(page));
         }
     }
 
     pub fn show_settings(self: &Rc<App>) {
-        if self.options.borrow().is_none() {
-            match SettingsWindow::new() {
-                Ok(window) => {
-                    self.connect_settings(&window);
-                    self.fill_settings(&window);
-                    self.options.replace(Some(window));
-                }
-                Err(err) => eprintln!("exomotion: settings window: {err}"),
-            }
+        self.make_options();
+        if let Some(options) = &*self.options.borrow() {
+            // (There may be other files now.)
+            options.looks.borrow_mut().look_again();
         }
-        if let Some(window) = &*self.options.borrow() {
-            let _ = window.show();
-        }
-        self.show_remote();
-        self.look_at_status();
+        // (Looks for them again, and lists everything.)
         self.show_plugins();
+        self.look_at_status();
+        if let Some(options) = &*self.options.borrow() {
+            if let Err(err) = options.all.show() {
+                eprintln!("exomotion: settings window: {err}");
+            }
+        }
     }
 
-    fn fill_settings(&self, window: &SettingsWindow) {
+    fn make_options(self: &Rc<App>) {
+        let Some(main) = self.window.upgrade().filter(|_| self.options.borrow().is_none()) else { return };
+        match SettingsWindow::new() {
+            Ok(window) => {
+                let texts = main.global::<SettingsWords>().get_texts();
+                let app = self.clone();
+                let settings = exocommon::Settings::new(&language(&main));
+                let all = ExoSettings::new(&window, settings, move |_, event| app.heard(&event));
+                let app = self.clone();
+                window.on_layout_chosen(move |number| app.choose_layout(number));
+                let looks = RefCell::new(skins::looks(&main, &self.settings.borrow(), &texts));
+                let (which, integration_error) = (Cell::default(), RefCell::default());
+                self.options.replace(Some(Options { window, all, looks, which, integration_error }));
+            }
+            Err(err) => eprintln!("exomotion: settings window: {err}"),
+        }
+    }
+
+    /// The program ends: what stands in a field that was not left yet counts, too.
+    pub fn finish_options(&self) {
+        if let Some(options) = &*self.options.borrow() {
+            options.all.finish();
+        }
+    }
+
+    /// Lists everything anew, if the window is there: something is different. (It only touches what is.)
+    pub fn show_options(&self) {
+        let options = self.options.borrow();
+        let (Some(options), Some(main)) = (&*options, self.window.upgrade()) else { return };
+        skins::dress(&options.window);
+        options.window.set_app_icon(main.get_app_icon());
+        let texts = main.global::<SettingsWords>().get_texts();
         let settings = self.settings.borrow();
-        let language = LANGUAGES.iter().position(|code| *code == settings.language).map_or(0, |at| at + 1);
-        window.set_language(language as i32);
-        window.set_appearance(settings.appearance);
-        window.set_icon_number(settings.icon_number() as i32);
-        window.set_layout(crate::toolbar::layout(&settings.layout) as i32);
-        // (Every window has colours of its own.)
-        super::skins::dress(window);
-        window.set_app_icon(window.global::<AppIcons>().invoke_at(settings.icon_number() as i32));
-        window.set_with_folder(settings.with_folder);
-        window.set_show_menu(settings.menu_bar);
-        window.set_show_icons(settings.icon_bar);
-        window.set_subtitles(settings.subtitles as i32);
-        window.set_passthrough(settings.passthrough);
-        window.set_encode(settings.encode);
-        window.set_one_window(settings.one_window);
-        window.set_tray(settings.tray);
-        window.set_notify(settings.notify);
-        window.set_evenly(EVENLY.iter().position(|one| *one == settings.evenly).unwrap_or(0) as i32);
-        window.set_subtitle_site(settings.subtitle_site.as_str().into());
+        options.window.set_layout(toolbar::layout(&settings.layout) as i32);
+        let mut looks = options.looks.borrow_mut();
+        skins::fit(&mut looks, &main, &settings, &texts);
+        let language = language(&main);
+        // (The page that is open stays, also that of a plugin that was just switched off.)
+        let page = options.all.read(|all| all.page_key().to_string());
+        options.all.edit(|all| {
+            all.language = exocommon::words::language(&language);
+            all.again(|all| self.list(all, &main, options, &looks, &settings, &texts, &page));
+            looks.fill(all, &language, skins::system_is_dark());
+        });
+        options.all.dress(&skins::now());
+    }
+
+    /// While a colour is being mixed: only what everything is painted with.
+    fn show_colours(&self) {
+        let options = self.options.borrow();
+        let (Some(options), Some(main)) = (&*options, self.window.upgrade()) else { return };
+        options.all.edit(|all| options.looks.borrow().fill(all, &language(&main), skins::system_is_dark()));
+        options.all.dress(&skins::now());
+    }
+
+    /// Everything that can be set. The key of a line is the name in the settings file, where it has one there. (Not "icons": exocommon has a line of its own for
+    /// the icons of the skins.)
+    #[allow(clippy::too_many_arguments)]
+    fn list(
+        &self,
+        all: &mut exocommon::Settings,
+        main: &MainWindow,
+        options: &Options,
+        looks: &Looks,
+        now: &Settings,
+        t: &SettingsTexts,
+        open: &str,
+    ) {
+        let skin = looks.icons_from();
+        let icon = |name: &str| skins::page_icon(skin, name);
+        skins::with_icon(all.common("general"), skin, "page-general")
+            .switch("one_window", &*t.one_window, &*t.next_start, now.one_window)
+            .switch("tray", &*t.tray, "", now.tray)
+            .switch("notify", &*t.notify, &*t.not_in_front, now.notify);
+
+        let languages = [&*t.as_system, "Magyar", "Deutsch", "English"];
+        let language = LANGUAGES.iter().position(|code| *code == now.language).map_or(0, |at| at + 1);
+        let names: Vec<String> = (1..=ICONS.len()).map(|number| format!("{} {number}", t.app_icon)).collect();
+        let icons: Vec<(&str, &str)> = names.iter().map(String::as_str).zip(PICTURES).collect();
+        let words = main.global::<SettingsWords>();
+        let layouts: Vec<_> =
+            (0..LAYOUTS.len() as i32).map(|number| words.invoke_layout_name(number)).collect();
+        let layouts: Vec<&str> =
+            std::iter::once(&*t.layout).chain(layouts.iter().map(|name| &**name)).collect();
+        let page = all.appearance(looks.scheme, &languages, language, looks.place());
+        skins::with_icon(page, skin, "page-look")
+            .before("skins")
+            .pictures("icon", &*t.app_icon, "", &icons, 34, now.icon_number())
+            .own("layouts")
+            .also(&layouts)
+            .go("buttons", &*t.choose_buttons, "");
+
+        self.list_system(all, options, looks, t);
+        self.list_buttons(all, main, options, looks, now, t);
+
+        let words = main.global::<Words>();
+        let keys = self.keys.borrow();
+        let mut page = all
+            .page("keys", &*t.keys, &icon("page-keys"))
+            .add(Kind::Head, "keys-usual", &*t.keys, "", Value::None)
+            .buttons(&[&t.keys_usual])
+            .note(&*t.keys_note);
+        for command in &COMMANDS {
+            let name = words.invoke_command(command.id.into());
+            page = page.keys(&format!("key:{}", command.id), &*name, "", &keys.of(command.id).join(", "));
+        }
+
+        let go_on = [&t.go_on_ask, &t.go_on_there, &t.go_on_never];
+        let subtitles = [&t.subtitles_beside, &t.subtitles_marked, &t.never];
+        let evenly = [&t.evenly_no, &t.evenly_songs, &t.evenly_albums];
+        all.page("playback", &*t.playback, &icon("page-playback"))
+            .switch("with_folder", &*t.with_folder, "", now.with_folder)
+            .list("go_on", &*t.go_on, "", &go_on, now.go_on as usize)
+            .button("forget", &*t.forget_all, &*t.forget_what, &t.forget)
+            .list("subtitles", &*t.subtitles, "", &subtitles, now.subtitles as usize)
+            .list("evenly", &*t.evenly, "", &evenly, place(&EVENLY, &now.evenly))
+            .head(&*t.amplifier)
+            .note(&*t.amplifier_what)
+            .switch("passthrough", &*t.passthrough, "", now.passthrough)
+            .switch("encode", &*t.encode, "", now.encode);
+
         let ways = decoder::ways();
-        let mut names = vec![window.invoke_decoder_automatic()];
-        names.extend(
-            ways.iter()
-                .filter_map(|way| WAYS.iter().find(|(id, _)| id == way))
-                .map(|(_, name)| (*name).into()),
-        );
-        names.push(window.invoke_decoder_processor());
-        let last = names.len() - 1;
-        window.set_decoder_names(ModelRc::new(VecModel::from(names)));
-        window.set_decoder(match settings.decoder.as_str() {
-            PROCESSOR => last,
+        let known = ways.iter().filter_map(|way| WAYS.iter().find(|(id, _)| id == way));
+        let mut decoders: Vec<&str> = vec![&t.automatic];
+        decoders.extend(known.map(|(_, name)| *name));
+        decoders.push(&t.processor);
+        let decoder = match now.decoder.as_str() {
+            PROCESSOR => decoders.len() - 1,
             chosen => ways.iter().position(|way| *way == chosen).map_or(0, |at| at + 1),
-        } as i32);
-        let state = self.player.state();
-        window.set_decoder_now(match state.detail("hwdec-current") {
-            "" => SharedString::new(),
-            "no" => window.invoke_decoder_processor(),
-            now => now.into(),
-        });
-        window.set_draw_by_processor(settings.draw_by_processor);
-        window.set_can_draw_by_processor(cfg!(target_os = "linux"));
-        window.set_hdr_output(OUTPUTS.iter().position(|one| *one == settings.hdr_output).unwrap_or(0) as i32);
-        window.set_go_on(settings.go_on as i32);
-        drop(settings);
-        self.show_integration(window);
-        self.fill_keys(window);
-        self.fill_skins(window);
-        self.fill_bar(window);
-    }
-
-    fn fill_keys(&self, window: &SettingsWindow) {
-        let Some(main) = self.window.upgrade() else { return };
-        let (language, words, keys) = (language(&main), main.global::<Words>(), self.keys.borrow());
-        let row = |id: &str| KeyRow {
-            id: id.into(),
-            name: words.invoke_command(id.into()),
-            keys: written(&keys, id, &language).into(),
         };
-        let rows: Vec<KeyRow> = COMMANDS.iter().map(|command| row(command.id)).collect();
-        window.set_keys(ModelRc::new(VecModel::from(rows)));
+        let what = match self.player.state().detail("hwdec-current") {
+            "" => t.decoder_what.to_string(),
+            "no" => t.decoder_now.replace("{}", &t.processor),
+            now => t.decoder_now.replace("{}", now),
+        };
+        let mut page = all.page("video", &*t.video, &icon("page-video")).list(
+            "decoder",
+            &*t.decoder,
+            what,
+            &decoders,
+            decoder,
+        );
+        if cfg!(target_os = "linux") {
+            page = page.switch("draw_by_processor", &*t.draw, &*t.draw_what, now.draw_by_processor);
+        }
+        let outputs = [&t.hdr_automatic, &t.hdr_always, &t.hdr_never];
+        page.list("hdr_output", &*t.hdr, &*t.hdr_what, &outputs, place(&OUTPUTS, &now.hdr_output));
+
+        self.list_plugins(all, main, looks, t, open);
+        self.list_status(skins::with_icon(all.common("status").group(), skin, "page-status"), t);
     }
 
-    fn connect_settings(self: &Rc<App>, window: &SettingsWindow) {
-        self.connect_integration(window);
-        self.connect_status(window);
-        self.connect_plugins(window);
-        self.connect_skins(window);
-        self.connect_bar(window);
-        let (app, weak) = (self.clone(), window.as_weak());
-        window.on_usual_site(move || {
-            if let Some(window) = weak.upgrade() {
-                window.set_subtitle_site(SUBTITLE_SITE.into());
-                app.take_settings(&window);
-            }
-        });
-        let (app, weak) = (self.clone(), window.as_weak());
-        window.on_changed_something(move || {
-            if let Some(window) = weak.upgrade() {
-                app.take_settings(&window);
-            }
-        });
-        let app = self.clone();
-        window.on_forget_all(move || app.forget(true));
-        let (app, weak) = (self.clone(), window.as_weak());
-        window.on_new_key(move |id, text, control, shift, alt| {
-            let Some(key) = crate::keys::name(&text, control, shift, alt) else { return false };
-            app.keys.borrow_mut().set(&id, Some(&key));
-            app.keys_changed(&weak);
-            true
-        });
-        let (app, weak) = (self.clone(), window.as_weak());
-        window.on_remove_key(move |id| {
-            app.keys.borrow_mut().set(&id, None);
-            app.keys_changed(&weak);
-        });
-        let (app, weak) = (self.clone(), window.as_weak());
-        window.on_reset_keys(move || {
-            app.keys.borrow_mut().reset();
-            app.keys_changed(&weak);
-        });
-        let weak = window.as_weak();
-        window.on_done(move || {
-            if let Some(window) = weak.upgrade() {
-                window.set_waiting("".into());
-                let _ = window.hide();
-            }
-        });
+    fn list_system(
+        &self,
+        all: &mut exocommon::Settings,
+        options: &Options,
+        looks: &Looks,
+        t: &SettingsTexts,
+    ) {
+        let mut page = skins::with_icon(all.common("system"), looks.icons_from(), "page-system");
+        if integrate::available() {
+            let (what, buttons) = match integrate::state(&integrate::program_file()) {
+                IntegrationState::Installed => (t.menu_there.to_string(), vec![&*t.menu_take]),
+                IntegrationState::OtherLocation(place) => (
+                    t.menu_elsewhere.replace("{}", &place.to_string_lossy()),
+                    vec![&*t.menu_put, &*t.menu_take],
+                ),
+                IntegrationState::NotInstalled => (t.menu_not.to_string(), vec![&*t.menu_put]),
+            };
+            page = page.add(Kind::Buttons, "menu", &*t.menu, what, Value::None).buttons(&buttons);
+        }
+        let error = options.integration_error.borrow();
+        if !error.is_empty() {
+            page.note(&**error).bad(true);
+        }
     }
 
-    fn keys_changed(&self, window: &slint::Weak<SettingsWindow>) {
+    fn list_buttons(
+        &self,
+        all: &mut exocommon::Settings,
+        main: &MainWindow,
+        options: &Options,
+        looks: &Looks,
+        now: &Settings,
+        t: &SettingsTexts,
+    ) {
+        let bar = main.global::<Bar>();
+        let entries: Vec<Entry> = toolbar::rows(&[])
+            .into_iter()
+            .map(|row| {
+                let (icon, coloured) = skins::button_icon(looks.icons_from(), &row.id);
+                let name = bar.invoke_name(row.id.as_str().into()).to_string();
+                Entry { coloured, ..Entry::new(&row.id, name, &icon) }
+            })
+            .collect();
+        let rows = |saved: &[String], usual| for_window(toolbar::rows(&toolbar::chosen(saved, usual)));
+        let (playing, icons) = (rows(&now.bar, toolbar::CONTROLS), rows(&now.icons, toolbar::ICON_BAR));
+        let which = options.which.get();
+        all.page("buttons", &*t.buttons, &skins::page_icon(looks.icons_from(), "page-toolbar"))
+            .group()
+            .switch("menu_bar", &*t.show_menu, "", now.menu_bar)
+            .switch("icon_bar", &*t.show_icons, "", now.icon_bar)
+            .list("which", &*t.buttons, &*t.buttons_what, &[&t.buttons_play, &t.buttons_icons], which)
+            .order("bar-playing", "", "", &entries, &playing)
+            .separators()
+            .buttons(&[&t.as_usual])
+            .shown(which == 0)
+            .order("bar-icons", "", "", &entries, &icons)
+            .separators()
+            .buttons(&[&t.as_usual])
+            .shown(which == 1);
+    }
+
+    /// What the user has done in the window.
+    fn heard(self: &Rc<App>, event: &Event) {
+        let heard = match &*self.options.borrow() {
+            Some(options) => {
+                let heard = options.looks.borrow_mut().hear(event, false, skins::system_is_dark());
+                if heard != Heard::Nothing {
+                    skins::keep(&options.looks.borrow(), &mut self.settings.borrow_mut());
+                }
+                heard
+            }
+            None => return,
+        };
+        if heard != Heard::Nothing {
+            if heard == Heard::Keep {
+                self.settings.borrow().save();
+            }
+            self.dress_anew();
+            if matches!(event, Event::Colour { done: false, .. }) {
+                self.show_colours();
+            } else {
+                self.show_options();
+            }
+            return;
+        }
+        match event {
+            Event::Changed { key, value } => self.change(key, value),
+            Event::Pressed { key, button } => self.button_pressed(key, *button),
+            _ => (),
+        }
+    }
+
+    /// One of the lines has another value: it counts at once.
+    fn change(self: &Rc<App>, key: &str, value: &Value) {
+        if let Some(command) = key.strip_prefix("key:") {
+            // (The key with the sign of the system belongs to the desktop: the old one stays.)
+            if !value.text().contains("Meta+") {
+                self.keys.borrow_mut().set(command, Some(value.text()).filter(|key| !key.is_empty()));
+            }
+            return self.keys_changed();
+        }
+        if let Some(plugin) = key.strip_prefix("plugin:") {
+            return self.switch_plugin(plugin, value.is_on());
+        }
+        if self.change_remote(key, value) {
+            return;
+        }
+        if key == "which" {
+            if let Some(options) = &*self.options.borrow() {
+                options.which.set(value.at());
+            }
+            return self.show_options();
+        }
+        let before = self.settings.borrow().clone();
+        let mut new = before.clone();
+        match key {
+            "language" => {
+                new.language =
+                    value.at().checked_sub(1).and_then(|at| LANGUAGES.get(at)).copied().unwrap_or("").into();
+            }
+            "icon" => new.icon = ICONS.get(value.at()).copied().unwrap_or(ICONS[0]).into(),
+            "one_window" => new.one_window = value.is_on(),
+            "tray" => new.tray = value.is_on(),
+            "notify" => new.notify = value.is_on(),
+            "menu_bar" => new.menu_bar = value.is_on(),
+            "icon_bar" => new.icon_bar = value.is_on(),
+            "bar-playing" => new.bar = toolbar::saved(&from_window(value.order()), toolbar::CONTROLS),
+            "bar-icons" => new.icons = toolbar::saved(&from_window(value.order()), toolbar::ICON_BAR),
+            "with_folder" => new.with_folder = value.is_on(),
+            "go_on" => new.go_on = (value.at() as i32).into(),
+            "subtitles" => new.subtitles = (value.at() as i32).into(),
+            "evenly" => new.evenly = EVENLY.get(value.at()).copied().unwrap_or_default(),
+            "passthrough" => new.passthrough = value.is_on(),
+            "encode" => new.encode = value.is_on(),
+            "decoder" => {
+                new.decoder = match value.at() {
+                    0 => AUTOMATIC,
+                    at => decoder::ways().get(at - 1).copied().unwrap_or(PROCESSOR),
+                }
+                .into();
+            }
+            "draw_by_processor" => new.draw_by_processor = value.is_on(),
+            "hdr_output" => new.hdr_output = OUTPUTS.get(value.at()).copied().unwrap_or_default(),
+            "subtitle_site" => new.subtitle_site = value.text().trim().into(),
+            _ => return,
+        }
+        self.use_settings(&before, new);
+    }
+
+    fn choose_layout(self: &Rc<App>, number: i32) {
+        let before = self.settings.borrow().clone();
+        let layout = LAYOUTS.get(number.max(0) as usize).copied().unwrap_or_default().into();
+        self.use_settings(&before, Settings { layout, ..before.clone() });
+        self.show_options();
+    }
+
+    fn button_pressed(self: &Rc<App>, key: &str, button: usize) {
+        if let Some(tool) = key.strip_prefix("tool:") {
+            return self.fit_tool(tool);
+        }
+        if let Some(plugin) = key.strip_prefix("plugin:") {
+            return self.show_page(&format!("plugin-{plugin}"));
+        }
+        match (key, button) {
+            ("forget", _) => self.forget(true),
+            ("keys-usual", _) => {
+                self.keys.borrow_mut().reset();
+                self.keys_changed();
+            }
+            ("bar-playing" | "bar-icons", _) => {
+                let before = self.settings.borrow().clone();
+                let mut new = before.clone();
+                if key == "bar-icons" { &mut new.icons } else { &mut new.bar }.clear();
+                self.use_settings(&before, new);
+                self.show_options();
+            }
+            ("skins-folder", 0) => skins::open_own_folder(),
+            ("menu", _) => self.integrate(button),
+            ("plugins-folder", 0) => super::plugins::open_own_folder(),
+            ("plugins-folder", _) => self.show_plugins(),
+            ("tools-again", _) => self.look_at_status(),
+            #[cfg(any(windows, target_os = "linux"))]
+            ("open-recorder", _) => self.show_recorder(),
+            ("open-converter", _) => self.show_converter(),
+            ("code", _) => self.new_remote_code(),
+            _ => (),
+        }
+    }
+
+    fn show_page(&self, page: &str) {
+        if let Some(options) = &*self.options.borrow() {
+            options.all.edit(|all| all.open(page));
+        }
+    }
+
+    /// The entry in the menu of the desktop. `button`: as they are listed in `list_system`.
+    fn integrate(&self, button: usize) {
+        let program = integrate::program_file();
+        let put = button == 0 && integrate::state(&program) != IntegrationState::Installed;
+        let icon = self.settings.borrow().icon_number();
+        let done = if put { integrate::install(&program, icon) } else { integrate::remove() };
+        if let Some(options) = &*self.options.borrow() {
+            options.integration_error.replace(done.err().map(|err| err.to_string()).unwrap_or_default());
+        }
+        self.show_options();
+    }
+
+    fn keys_changed(&self) {
         self.settings.borrow_mut().keys = self.keys.borrow().changed().clone();
         self.settings.borrow().save();
         self.show_keys();
-        if let Some(window) = window.upgrade() {
-            self.fill_keys(&window);
+        // (Another command may have lost its key.)
+        if let Some(options) = &*self.options.borrow() {
+            let keys = self.keys.borrow();
+            options.all.edit(|all| {
+                for command in &COMMANDS {
+                    let (line, keys) = (format!("key:{}", command.id), keys.of(command.id).join(", "));
+                    if all.get(&line).is_some_and(|value| value.text() != keys) {
+                        all.set(&line, keys.as_str());
+                    }
+                }
+            });
         }
     }
 
@@ -196,36 +488,27 @@ impl App {
         }
     }
 
-    /// Something was changed in the window: it counts at once.
-    fn take_settings(self: &Rc<App>, window: &SettingsWindow) {
-        let Some(main) = self.window.upgrade() else { return };
-        let before = self.settings.borrow().clone();
-        let mut new = before.clone();
-        new.language = match window.get_language() {
-            0 => String::new(),
-            at => LANGUAGES.get(at as usize - 1).copied().unwrap_or_default().into(),
-        };
-        new.appearance = window.get_appearance();
-        new.icon = ICONS[(window.get_icon_number() as usize).min(ICONS.len() - 1)].into();
-        new.layout = LAYOUTS.get(window.get_layout() as usize).copied().unwrap_or_default().into();
-        new.with_folder = window.get_with_folder();
-        (new.menu_bar, new.icon_bar) = (window.get_show_menu(), window.get_show_icons());
-        new.subtitles = window.get_subtitles().into();
-        new.passthrough = window.get_passthrough();
-        new.encode = window.get_encode();
-        new.one_window = window.get_one_window();
-        (new.tray, new.notify) = (window.get_tray(), window.get_notify());
-        new.evenly = EVENLY.get(window.get_evenly() as usize).copied().unwrap_or_default();
-        new.subtitle_site = window.get_subtitle_site().trim().into();
-        let ways = decoder::ways();
-        new.decoder = match window.get_decoder() as usize {
-            0 => AUTOMATIC,
-            at => ways.get(at - 1).copied().unwrap_or(PROCESSOR),
+    /// The menus change these, too: the settings window that is kept has to know it.
+    pub fn tell_options(&self) {
+        if let Some(options) = &*self.options.borrow() {
+            let now = self.settings.borrow();
+            options.all.edit(|all| {
+                for (key, on) in [
+                    ("with_folder", now.with_folder),
+                    ("passthrough", now.passthrough),
+                    ("encode", now.encode),
+                    ("menu_bar", now.menu_bar),
+                    ("icon_bar", now.icon_bar),
+                ] {
+                    all.set(key, on);
+                }
+            });
         }
-        .into();
-        new.draw_by_processor = window.get_draw_by_processor();
-        new.hdr_output = OUTPUTS.get(window.get_hdr_output() as usize).copied().unwrap_or_default();
-        new.go_on = window.get_go_on().into();
+    }
+
+    /// Writes them down, and does what is different now.
+    fn use_settings(self: &Rc<App>, before: &Settings, new: Settings) {
+        let Some(main) = self.window.upgrade() else { return };
         self.settings.replace(new.clone());
         new.save();
         main.set_with_folder(new.with_folder);
@@ -237,7 +520,9 @@ impl App {
         if new.decoder != before.decoder {
             self.show_look();
         }
-        if (new.menu_bar, new.icon_bar, &new.layout) != (before.menu_bar, before.icon_bar, &before.layout) {
+        if (new.menu_bar, new.icon_bar, &new.layout, &new.bar, &new.icons)
+            != (before.menu_bar, before.icon_bar, &before.layout, &before.bar, &before.icons)
+        {
             self.fit_bar(&main);
         }
         if new.evenly != before.evenly {
@@ -249,25 +534,58 @@ impl App {
         if new.encode != before.encode {
             self.player.set_encode(new.encode);
         }
-        if (&new.language, new.appearance, &new.icon) != (&before.language, before.appearance, &before.icon) {
+        if (&new.language, &new.icon) != (&before.language, &before.icon) {
             use_language_and_colours(&main, &new);
             self.dress_all();
-            self.fill_skins(window);
-            window.set_app_icon(main.get_app_icon());
             self.show_keys();
-            self.fill_keys(window);
             self.new_icon_for_menu();
+            self.show_options();
         }
         self.player.set_subtitle_rule(new.subtitles, language(&main));
     }
-}
 
-/// "Ctrl+O", "F, F11"
-fn written(keys: &Keys, id: &str, language: &str) -> String {
-    keys.of(id).iter().map(|key| shown(key, language)).collect::<Vec<_>>().join(", ")
+    /// The website for subtitles that is offered in the browser.
+    pub fn list_site(&self, page: exocommon::settings::Maker<'_>, t: &SettingsTexts) {
+        let site = self.settings.borrow().subtitle_site.clone();
+        page.text("subtitle_site", &*t.site, &*t.site_what, "", &site).full().usual(SUBTITLE_SITE);
+    }
 }
 
 /// Behind the title in a menu: the first key is enough there.
 pub fn in_menu(keys: &Keys, id: &str, language: &str) -> String {
     keys.of(id).first().map(|key| format!("  ({})", shown(key, language))).unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_lines_between_the_buttons() {
+        let rows = toolbar::rows(&toolbar::chosen(&[], toolbar::ICON_BAR));
+        let shown = for_window(rows.clone());
+        assert_eq!(shown.iter().filter(|(id, on)| id == Entry::LINE && *on).count(), 2);
+        assert!(shown.iter().all(|(id, _)| id != toolbar::LINE));
+        assert_eq!(from_window(&shown), rows);
+        // Nothing was changed, so nothing is written down.
+        assert!(toolbar::saved(&from_window(&shown), toolbar::ICON_BAR).is_empty());
+    }
+
+    /// The names of keys in the settings file are the same in the common window.
+    #[test]
+    fn keys_have_the_same_names_there() {
+        for command in &COMMANDS {
+            for key in Keys::default().of(command.id) {
+                assert_eq!(exocommon::keys::shown(&key, 1), shown(&key, "de"), "{key}");
+                assert_eq!(exocommon::keys::shown(&key, 2), shown(&key, "hu"), "{key}");
+            }
+        }
+        let common = exocommon::keys::name("n", true, true, true, false);
+        assert_eq!(common, crate::keys::name("n", true, true, true));
+    }
+
+    #[test]
+    fn the_pictures_of_the_program_icons() {
+        assert!(PICTURES.iter().all(|svg| slint::Image::load_from_svg_data(svg.as_bytes()).is_ok()));
+    }
 }

@@ -41,7 +41,7 @@ Die Überschriften führen zur ausführlichen Beschreibung im [Benutzerhandbuch]
 | **[Aufnehmen](docs/guide/de.md#den-bildschirm-aufnehmen)** | Einen Bildschirm, einen Teil davon, ein Fenster oder die Kamera, mit Ton und Mikrofon auf eigenen Spuren; die letzten 1 bis 30 Minuten, nachträglich gespeichert |
 | **[Schneiden](docs/guide/de.md#schneiden) und [Umwandeln](docs/guide/de.md#umwandeln)** | Ohne neu zu komprimieren oder genau auf das Bild; ganze Ordner mit x265, x264, AV1 oder der Grafikkarte; HDR10+ und Dolby Vision (Arten 8 und 10) bleiben erhalten |
 | **[Fernseher](docs/guide/de.md#auf-dem-fernseher) und [Handys](docs/guide/de.md#vom-handy-aus)** | Spielt auf einem Chromecast oder einem DLNA-Fernseher; lässt sich mit den Apps für Kodi, VLC und MPD steuern, mit KDE Connect oder im Browser des Handys |
-| **[Einstellungen](docs/guide/de.md#die-einstellungen-seite-für-seite)** | Anordnungen, Skins, Knöpfe, Tasten, Plugins |
+| **[Einstellungen](docs/guide/de.md#die-einstellungen-seite-für-seite)** | Anordnungen, Skins, Knöpfe, Tasten, Erweiterungen |
 
 **Er ist noch jung.** Der Player ist fast vollständig. Die Aufnahme unter Linux, echtes HDR und das Abspielen auf Fernsehern sind neu und wurden erst auf wenigen Computern ausprobiert:
 [Sagen Sie uns bitte](https://github.com/JoeSz/ExoMotion/issues), was nicht funktioniert.
@@ -61,14 +61,14 @@ Auf der [Seite der Veröffentlichungen](https://github.com/JoeSz/ExoMotion/relea
 - **Einstellungen → System** trägt das Programm in das Menü der Arbeitsfläche und unter „Öffnen mit“ ein und entfernt es dort auch wieder. **Hilfe → Über ExoMotion** sucht nach einer neueren Version und installiert sie.
 - Eine Version für macOS gibt es nicht.
 
-### Plugins
+### Erweiterungen
 
-Aufnehmen, Schneiden und Umwandeln, Fernseher, die Fernbedienung und Untertitel aus dem Internet sind Plugins. Sie stecken in jedem Download und lassen sich einzeln ausschalten. Weitere gehören in den
-Ordner, den **Einstellungen → Plugins → Ordner öffnen** zeigt; wie man eines schreibt: [für Entwickler](docs/developer/de.md#ein-erstes-plugin).
+Aufnehmen, Schneiden und Umwandeln, Fernseher, die Fernbedienung und Untertitel aus dem Internet sind Erweiterungen. Sie stecken in jedem Download und lassen sich einzeln ausschalten. Weitere gehören in den
+Ordner, den **Einstellungen → Erweiterungen → Ordner öffnen** zeigt; wie man eine schreibt: [für Entwickler](docs/developer/de.md#eine-erste-erweiterung).
 
 ## Für Entwickler
 
-Wie man es baut, wie es aufgebaut ist, wie man es testet: **[docs/developer/de.md](docs/developer/de.md)**. Wie man etwas hinzufügt: [Plugins](docs/plugins.de.md) in jeder Programmiersprache, [Skins](docs/skins.de.md)
+Wie man es baut, wie es aufgebaut ist, wie man es testet: **[docs/developer/de.md](docs/developer/de.md)**. Wie man etwas hinzufügt: [Erweiterungen](docs/plugins.de.md) in jeder Programmiersprache, [Skins](docs/skins.de.md)
 ohne Programmieren, [Übersetzungen](docs/developer/de.md#texte-und-sprachen).
 
 Es gehört zusammen mit [ExoImageViewer](https://github.com/JoeSz/ExoImageViewer) (Bilder ansehen und ändern) und [ExoImageBrowser](https://github.com/JoeSz/ExoImageBrowser)

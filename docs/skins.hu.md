@@ -45,7 +45,7 @@ one-color = true          # a skin minden ikonja a szöveg színével rajzolódi
 ```
 
 - **Az `api` és a `name` kivételével minden elhagyható.** A hiányzó szín vagy ikon olyan marad, mint skin nélkül.
-- Ha van `[light]` és `[dark]` is, a program a „Színek” beállítását követi. Ha csak az egyik van, mindig azt használja.
+- Ha van `[light]` és `[dark]` is, a program a „Világos vagy sötét” beállítását követi. Ha csak az egyik van, mindig azt használja.
 - Ha egyik sincs, a skin csak az ikonokat cseréli.
 - A színek így írandók: `#rrggbb`. Az `accent` színen lévő szöveg fekete vagy fehér, amelyik jobban olvasható.
 - Teljes képernyőn a videó körül fekete marad, bármit mond is a `canvas`.
@@ -107,6 +107,10 @@ Az ExoMotion ikonjai:
 | `transform-crop` | vágás | `image-crop` |
 | `show-menubar` | a menüsor | `application-menu`, `show-menu`, `open-menu` |
 | `folder` | mappa megnyitása | `folder-video`, `folder-videos` |
+
+A beállítások ablaka minden skinnél vonalas ikonokat mutat, a szöveg színében. Ha egy skin ott mást szeretne, ezeken a neveken hozhat sajátot: `page-general`, `page-look`, `page-toolbar`, `page-keys`, `page-playback`, `page-video`, `page-system`, `page-status`, `page-plugins`, `page-record`, `page-cut`, `page-cast`, `page-remote`, `page-subtitles`, `page-other`.
+
+A színeket a felhasználó is átírhatja a beállításokban. Ez a program beállításaiba kerül (`[own-colors."MAPPA".dark]`), a skin fájljaiba soha.
 
 Amit egy skin nem hoz magával, az az ExoMotion saját ikonjai közül jön: a Papirus színes ikonjai, vagy `one-color = true` esetén, illetve az „Egyszerű” és a „Lebegő” elrendezésben egyszerű ikonok a szöveg színével. A program logója nem cserélhető.
 
