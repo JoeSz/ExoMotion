@@ -10,7 +10,7 @@ for system in linux windows; do
   folder="$W/$system/exomotion"; mkdir -p "$folder"; from="$BUILT/release"; ending=""
   if [ "$system" = windows ]; then from="$BUILT/x86_64-pc-windows-gnu/release"; ending=.exe; fi
   install -m 755 "$from/exomotion$ending" "$folder/"
-  for plugin in recorder cutter cast remote subtitles; do
+  for plugin in recorder cutter cast remote; do
     install -D -m 755 "$from/$plugin$ending" "$folder/plugins/$plugin/$plugin$ending"; install -m 644 "plugins/$plugin/plugin.toml" "$folder/plugins/$plugin/"
   done
   # The program itself, which the small one loads (src/starter.rs). In "plugins", because the update of 0.22.0 takes nothing else that is new.

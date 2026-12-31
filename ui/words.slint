@@ -21,6 +21,7 @@ export global Words {
     }
     pure public function audio(name: string) -> string { return @tr("Sound: {}", name); }
     pure public function subtitle(name: string) -> string { return @tr("Subtitles: {}", name); }
+    pure public function pause() -> string { return @tr("Pause"); }
     pure public function no-subtitles() -> string { return @tr("No subtitles"); }
     pure public function audio-delay(ms: int) -> string { return @tr("Sound {} ms later", ms); }
     pure public function audio-ahead(ms: int) -> string { return @tr("Sound {} ms earlier", ms); }
@@ -95,13 +96,6 @@ export global Words {
     pure public function only-camera(name: string) -> string { return @tr("Only the camera: {}", name); }
     pure public function no-camera(reason: string) -> string { return @tr("The camera cannot be shown: {}", reason); }
     pure public function cast-failed(reason: string) -> string { return @tr("It cannot be played there: {}", reason); }
-    pure public function no-subtitles-found() -> string { return @tr("Nothing was found. Try other words, for example the original name of the film."); }
-    pure public function subtitles-taken(file: string, left: int) -> string { return @tr("It is there: {}", file) + (left < 0 ? "" : "  " + @tr("{} more today.", left)); }
-    pure public function subtitles-no-key() -> string { return @tr("This build of ExoMotion has no key for OpenSubtitles.com."); }
-    pure public function subtitles-limit(hours: int) -> string { return @tr("OpenSubtitles.com gives five subtitles a day, and they are used up. More in {} hours.", hours); }
-    pure public function subtitles-no-network(reason: string) -> string { return @tr("OpenSubtitles.com cannot be reached: {}", reason); }
-    pure public function subtitles-failed(reason: string) -> string { return @tr("That did not work: {}", reason); }
-    pure public function subtitles-not-written(reason: string) -> string { return @tr("The file cannot be written: {}", reason); }
     pure public function hdr-output(works: bool) -> string { return works ? @tr("HDR") : @tr("The monitor does not take HDR: usual colours."); }
     pure public function headphones(on: bool) -> string { return on ? @tr("Surround sound for headphones: on") : @tr("Surround sound for headphones: off"); }
     pure public function only-files() -> string { return @tr("Only files of this computer can be played on another device."); }

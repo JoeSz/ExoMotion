@@ -51,7 +51,7 @@ flowchart LR
 
 ### How the plugins work with it
 
-Recording, cutting, televisions, the remote control and subtitles from the internet are programs of their own. ExoMotion starts them and both sides write JSON, one message in each line. The messages are in `src/talk_*.rs`, which both sides are
+Recording, cutting, televisions and the remote control are programs of their own. ExoMotion starts them and both sides write JSON, one message in each line. The messages are in `src/talk_*.rs`, which both sides are
 compiled with. If a plugin crashes, the video goes on; if ExoMotion ends while a recording runs, the recorder still finishes its file.
 
 ### Other programs
@@ -80,7 +80,7 @@ and MinGW.
 The plugins are built together with the program, but it looks for each in `plugins/NAME` beside itself, together with its `plugin.toml`, and for the skins in `skins`:
 
 ```bash
-for p in recorder cutter cast remote subtitles; do
+for p in recorder cutter cast remote; do
   mkdir -p target/debug/plugins/$p
   cp target/debug/$p plugins/$p/plugin.toml target/debug/plugins/$p/
 done
@@ -88,8 +88,6 @@ cp -r ../exocommon/skins target/debug/
 ```
 
 The finished archives are made by `packaging/archives.sh FOLDER` after `cargo build --release --workspace`, the AppImage by `packaging/appimage.sh`.
-
-Finding subtitles needs a key of your own for [OpenSubtitles.com](https://www.opensubtitles.com/en/consumers) in the file `opensubtitles.key` beside `Cargo.toml`. Everything else works without it.
 
 ## Testing
 

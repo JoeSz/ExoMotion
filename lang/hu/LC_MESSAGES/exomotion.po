@@ -1278,68 +1278,8 @@ msgstr "Oldal a telefon böngészőjének, app nélkül"
 msgid "Without"
 msgstr "Skin nélkül"
 
-msgid "Subtitles from the internet"
-msgstr "Felirat az internetről"
-
-msgid "Name of the film"
-msgstr "A film címe"
-
-msgid "Languages"
-msgstr "Nyelvek"
-
-msgid "Search"
-msgstr "Keresés"
-
-msgid "Languages by their letters, the best one first: hu, en, de. If a series does not come up, write it like this: Name S02E05"
-msgstr "A nyelvek betűjele, elöl a legfontosabb: hu, en, de. Ha egy sorozatot nem talál, írd így: Cím S02E05"
-
-msgid "made for exactly this file"
-msgstr "pontosan ehhez a fájlhoz készült"
-
-msgid "{} downloads"
-msgstr "{} letöltés"
-
-msgid "for the deaf"
-msgstr "siketeknek"
-
-msgid "translated by a machine"
-msgstr "gépi fordítás"
-
-msgid "The service gets a fingerprint of the file and the languages; if nothing fits the file, or when you search, also the name above. Never the file or where it is."
-msgstr "A szolgáltató a fájl ujjlenyomatát és a nyelveket kapja meg; ha a fájlhoz nincs találat, vagy ha keresel, a fenti címet is. A fájlt és a helyét soha."
-
-msgid "The service gets the name above and the languages."
-msgstr "A szolgáltató a fenti címet és a nyelveket kapja meg."
-
-msgid "Take this one"
-msgstr "Ez legyen"
-
 msgid "Find subtitles on the internet…"
 msgstr "Felirat keresése az interneten…"
-
-msgid "Nothing was found. Try other words, for example the original name of the film."
-msgstr "Nincs találat. Próbáld másképp, például a film eredeti címével."
-
-msgid "It is there: {}"
-msgstr "Megvan: {}"
-
-msgid "{} more today."
-msgstr "Ma még {} tölthető le."
-
-msgid "This build of ExoMotion has no key for OpenSubtitles.com."
-msgstr "Az ExoMotionnek ebben a példányában nincs kulcs az OpenSubtitles.com-hoz."
-
-msgid "OpenSubtitles.com gives five subtitles a day, and they are used up. More in {} hours."
-msgstr "Az OpenSubtitles.com naponta öt feliratot ad, és ezek elfogytak. Újra kb. {} óra múlva."
-
-msgid "OpenSubtitles.com cannot be reached: {}"
-msgstr "Az OpenSubtitles.com nem érhető el: {}"
-
-msgid "The file cannot be written: {}"
-msgstr "A fájlt nem lehet kiírni: {}"
-
-msgid "In the menu Subtitles, when a video is open."
-msgstr "A Felirat menüben, ha egy videó meg van nyitva."
 
 msgid "Save this stream from now on"
 msgstr "Az adás mentése mostantól"
@@ -1352,9 +1292,6 @@ msgstr "Szabad hely: ami utána jön, a jobb oldalon van"
 
 msgid "Line"
 msgstr "Vonal"
-
-msgid "Show the window"
-msgstr "Ablak megjelenítése"
 
 msgid "Surround sound for headphones"
 msgstr "Térhatás fejhallgatóhoz"
@@ -1383,23 +1320,11 @@ msgstr "Minden szám"
 msgid "Every album"
 msgstr "Minden album"
 
-msgid "Icon beside the clock"
-msgstr "Ikon az óra mellett"
-
 msgid "Message when a new song begins, or something is ready"
 msgstr "Értesítés, ha új szám indul, vagy elkészült valami"
 
 msgid "Only when the window is not in front."
 msgstr "Csak akkor, ha az ablak nincs elöl."
-
-msgid "Another website, for the browser"
-msgstr "Másik oldal, a böngészőben"
-
-msgid "{0} becomes the name of the film. Empty: no button for it in the window that looks for subtitles."
-msgstr "A {0} helyére a film címe kerül. Ha üres, a feliratkereső ablakban nincs gombja."
-
-msgid "Open {} in the browser"
-msgstr "{} megnyitása a böngészőben"
 
 msgid "HDR"
 msgstr "HDR"
@@ -1664,3 +1589,9 @@ msgstr "Nyomd meg a „Módosítás” gombot, aztán az új billentyűt. Esc: m
 
 msgid "Where you were, bookmarks, tracks and the look of every video."
 msgstr "Hol tartottál, a könyvjelzők, a sávok és minden videó képbeállításai."
+
+msgid "Website for subtitles"
+msgstr "Feliratos weboldal"
+
+msgid "“Find subtitles on the internet” opens it in the browser. {0} becomes the name of the film. Empty: no entry for it in the menu."
+msgstr "A „Felirat keresése az interneten” ezt nyitja meg a böngészőben. A {0} helyére a film neve kerül. Ha üres, nincs ilyen menüpont."

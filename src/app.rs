@@ -91,11 +91,10 @@ struct App {
     /// The same for the other layouts.
     places: RefCell<crate::toolbar::Places>,
     icon_places: RefCell<crate::toolbar::Places>,
-    tray: RefCell<Option<crate::Tray>>,
+    tray: RefCell<Option<crate::ExoTrayIcon>>,
     hdr: hdr::Hdr,
     /// So many files were opened when the last message of the desktop was thought about.
     told_loads: Cell<usize>,
-    subtitle_search: subtitle_search::SubtitleSearch,
     #[cfg(any(windows, target_os = "linux"))]
     recorder: recorder::Recorder,
 }
@@ -252,7 +251,7 @@ impl App {
             Act::SubtitleLater => self.delay(&window, Kind::Subtitle, Some(DELAY)),
             Act::SubtitleInTime => self.delay(&window, Kind::Subtitle, None),
             Act::AddAudio => self.ask_for_track(&window, Kind::Audio),
-            Act::FindSubtitles => self.show_subtitle_search(),
+            Act::FindSubtitles => self.find_subtitles(),
             Act::AddSubtitle => self.ask_for_track(&window, Kind::Subtitle),
             Act::Passthrough => {
                 let on = !window.get_passthrough();
@@ -596,7 +595,6 @@ pub fn run(
         tray: RefCell::default(),
         hdr: hdr::Hdr::default(),
         told_loads: Cell::new(0),
-        subtitle_search: subtitle_search::SubtitleSearch::default(),
         #[cfg(any(windows, target_os = "linux"))]
         recorder: recorder::Recorder::default(),
     });
@@ -832,11 +830,11 @@ pub fn run(
         on.watch_cutter();
         on.watch_cast();
         on.watch_remote();
-        on.watch_subtitle_search();
         #[cfg(any(windows, target_os = "linux"))]
         on.watch_recorder();
     });
     app.offer_plugins();
+    app.fit_subtitle_site(&window);
     app.fit_remote();
     app.watch_colours(&window);
     window.set_headphones(app.settings.borrow().headphones);
@@ -869,7 +867,6 @@ pub fn run(
     setup::end();
     about::end();
     drop(app.tray.take());
-    app.end_subtitle_search();
     #[cfg(any(windows, target_os = "linux"))]
     app.end_recorder();
     // First what matters: the rest is only tidying up.

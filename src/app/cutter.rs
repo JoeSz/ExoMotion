@@ -343,7 +343,7 @@ impl App {
             };
             self.connect_converter(&window);
             let settings = self.settings.borrow();
-            super::skins::dress(&window);
+            super::skins::dress_all_parts(&window);
             window.set_app_icon(window.global::<AppIcons>().invoke_at(settings.icon_number() as i32));
             window.set_wishes(shown(&settings.convert));
             window.set_below(settings.cutting.below);

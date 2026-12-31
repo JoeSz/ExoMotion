@@ -27,10 +27,10 @@ pub const CUTTER: &str = "cutter";
 pub const CAST: &str = "cast";
 /// The remote control.
 pub const REMOTE: &str = "remote";
-/// The one that looks for subtitles on the internet.
-pub const SUBTITLES: &str = "subtitles";
 /// Those of this project: on until the user switches them off. All others are off until they are switched on.
-const OWN: [&str; 5] = [RECORDER, CUTTER, CAST, REMOTE, SUBTITLES];
+const OWN: [&str; 4] = [RECORDER, CUTTER, CAST, REMOTE];
+/// It was one of them until 0.23.0. An update leaves its folder beside the program.
+const GONE: &str = "subtitles";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -98,8 +98,6 @@ pub struct Plugin {
     pub cast: Option<toml::Table>,
     /// `[remote]`: the remote control (app/remote.rs).
     pub remote: Option<toml::Table>,
-    /// `[subtitles]`: it looks for subtitles (app/subtitle_search.rs).
-    pub subtitles: Option<toml::Table>,
     /// The name of the folder; the settings hold it for those that are switched.
     #[serde(skip)]
     pub id: String,
@@ -166,7 +164,11 @@ fn all_in(folders: &[PathBuf], program: &[PathBuf]) -> Vec<Found> {
         let (folder, id) = (entry.path(), entry.file_name().to_string_lossy().into_owned());
         if folder.join("plugin.toml").is_file() && !found.contains_key(&id) {
             // (A foreign one with the name of ours is a foreign one.)
-            let own = OWN.contains(&id.as_str()) && program.iter().any(|own| folder.parent() == Some(own));
+            let beside = program.iter().any(|own| folder.parent() == Some(own));
+            if beside && id == GONE {
+                continue;
+            }
+            let own = beside && OWN.contains(&id.as_str());
             found.insert(id.clone(), Found { id, own, plugin: read(&folder) });
         }
     }
@@ -188,14 +190,13 @@ pub fn read(folder: &Path) -> Result<Plugin, String> {
     if !plugin.systems.is_empty() && !plugin.systems.iter().any(|system| system == std::env::consts::OS) {
         return Err(format!("systems = {:?}", plugin.systems));
     }
-    let special = [&plugin.recorder, &plugin.cutter, &plugin.cast, &plugin.remote, &plugin.subtitles]
-        .iter()
-        .any(|part| part.is_some());
+    let special =
+        [&plugin.recorder, &plugin.cutter, &plugin.cast, &plugin.remote].iter().any(|part| part.is_some());
     if plugin.actions.is_empty() && !special {
         return Err("no [[action]]".into());
     }
     if special && plugin.kind != Kind::Program {
-        return Err("[recorder], [cutter], [cast], [remote], [subtitles]: type = \"program\"".into());
+        return Err("[recorder], [cutter], [cast], [remote]: type = \"program\"".into());
     }
     plugin.path().map(|_| plugin)
 }

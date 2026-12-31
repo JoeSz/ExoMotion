@@ -170,8 +170,8 @@ A videó melletti felirat (`film.srt`, `film.en.srt`) magától elindul; mást a
 - **A felirat kinézete** (Ctrl+Alt+E): méret, hely, körvonal, szín, betűtípus, vagy sötét háttéren. A saját kinézetű (`.ass`) felirat megtartja a magáét.
 - A **G** és a **H** időben eltolja. Vagy hallás után: nyomd meg a **Shift+H**-t, amikor hallasz egy mondatot, és a **Shift+J**-t, amikor olvasod.
 
-A **Felirat → Felirat keresése az interneten** az OpenSubtitles.com oldalon keres: először azt, ami pontosan ehhez a fájlhoz készült, különben a cím alapján. A film mellé kerül. Naponta öt ingyenes. A szolgáltató a fájl ujjlenyomatát,
-a nyelveket és az ablakban látható címet kapja meg, magát a fájlt soha. Egy másik gomb egy másik oldalt nyit meg a böngésződben; ennek a címe a beállításokban átírható.
+A **Felirat → Felirat keresése az interneten** egy feliratos oldalt nyit meg a böngésződben a film nevével: a feliratok.eu-t, vagy amit a **Beállítások → Lejátszás** oldalon megadsz. Maga az ExoMotion senkitől nem kérdez semmit. A letöltött
+fájlt húzd rá a videóra, vagy tedd a film mellé ugyanazzal a névvel.
 
 ## Képernyőfelvétel
 
@@ -288,7 +288,7 @@ A bal felső mező beállítást, parancsot vagy bővítményt keres. Minden azo
 | **Általános** | egy ablak, ikon az óra mellett, értesítések |
 | **Megjelenés** | világos vagy sötét, nyelv, a program ikonja, elrendezés, skin és a színei: [fent](#saját-gombsor-és-kinézet) |
 | **Gombok** | a gombok és a sorrendjük, menüsor, ikonsor: [fent](#saját-gombsor-és-kinézet) |
-| **Lejátszás** | a mappa többi fájlja, folytatás, magától induló felirat, zenék azonos hangerővel, erősítő |
+| **Lejátszás** | a mappa többi fájlja, folytatás, magától induló felirat, zenék azonos hangerővel, feliratos weboldal, erősítő |
 | **Videó** | mi csomagolja ki, az ablak rajzolása a processzorral, HDR |
 | **Rendszer** | az asztal menüje és a „Megnyitás ezzel” |
 | **Billentyűk** | minden parancs a billentyűivel: nyomd meg a **Módosítás** gombot, aztán az új billentyűt |
@@ -310,7 +310,7 @@ A bal felső mező beállítást, parancsot vagy bővítményt keres. Minden azo
 
 ![A „Bővítmények” oldal](../pictures/plugins-hu.webp)
 
-A felvevő, a vágás és átalakítás, a lejátszás másik eszközön, a távvezérlés és az internetes felirat ennek a projektnek a bővítményei. Kezdettől be vannak kapcsolva, és ki is kapcsolhatod őket. Mindegyik külön program: ha
+A felvevő, a vágás és átalakítás, a lejátszás másik eszközön és a távvezérlés ennek a projektnek a bővítményei. Kezdettől be vannak kapcsolva, és ki is kapcsolhatod őket. Mindegyik külön program: ha
 összeomlik, a videó megy tovább.
 
 Mások bővítményei ki vannak kapcsolva, amíg be nem kapcsolod őket. Egy bővítmény mindent megtehet, amit te ezen a gépen: csak olyat használj, amiben megbízol. Hogyan készül egy: [fejlesztőknek](../developer/hu.md#az-első-bővítmény).
@@ -337,7 +337,7 @@ Ha az ExoMotion már nyitva van, a fájlok abban az ablakban nyílnak meg. Ezt a
 
 ### Küld valamit az internetre?
 
-Csak ahhoz, amit kérsz: egy cím megnyitásához, feliratkereséshez (a film ujjlenyomata és címe), egy hiányzó program letöltéséhez, új változat kereséséhez. Nincs fiók, és nem gyűjt adatot.
+Csak ahhoz, amit kérsz: egy cím megnyitásához, egy hiányzó program letöltéséhez, új változat kereséséhez. Nincs fiók, és nem gyűjt adatot.
 
 ### Hol van minden?
 

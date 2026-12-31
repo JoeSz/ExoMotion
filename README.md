@@ -37,7 +37,7 @@ The headings lead to the detailed description in the [user guide](docs/guide/en.
 | **[Video sites and live streams](docs/guide/en.md#video-sites-and-live-streams)** | YouTube and many others (with yt-dlp), live streams, web radio; saves a video, or a stream while it runs |
 | **[Picture](docs/guide/en.md#picture)** | Brightness, contrast, colours, sharpness, less noise; zoom, turning, black bars cut off, combs of old recordings removed, 3D films; HDR |
 | **[Sound](docs/guide/en.md#sound)** | Equalizer, quiet and loud parts nearer together, surround sound for headphones, music equally loud, Dolby Digital and DTS as they are to an amplifier |
-| **[Subtitles](docs/guide/en.md#subtitles)** | From files or from the internet, two at the same time, put in time by ear, size, colour and font |
+| **[Subtitles](docs/guide/en.md#subtitles)** | From files, two at the same time, put in time by ear, size, colour and font |
 | **[Recording](docs/guide/en.md#recording-the-screen)** | A screen, a part of it, a window or the camera, with sound and microphone on tracks of their own; the last 1 to 30 minutes, saved afterwards |
 | **[Cutting](docs/guide/en.md#cutting) and [converting](docs/guide/en.md#converting)** | Without packing again, or exactly to the picture; whole folders with x265, x264, AV1 or the graphics card; HDR10+ and Dolby Vision (kinds 8 and 10) stay |
 | **[Televisions](docs/guide/en.md#on-a-television) and [phones](docs/guide/en.md#from-the-phone)** | Plays on a Chromecast or a DLNA television; controlled with the apps for Kodi, VLC and MPD, with KDE Connect, or in the browser of the phone |
@@ -63,7 +63,7 @@ On the [releases page](https://github.com/JoeSz/ExoMotion/releases/latest):
 
 ### Plugins
 
-Recording, cutting and converting, televisions, the remote control and subtitles from the internet are plugins. They are in every download and can be switched off one by one. More of them belong into the
+Recording, cutting and converting, televisions and the remote control are plugins. They are in every download and can be switched off one by one. More of them belong into the
 folder that **Settings → Plugins → Open folder** shows; how to write one: [for developers](docs/developer/en.md#a-first-plugin).
 
 ## For developers

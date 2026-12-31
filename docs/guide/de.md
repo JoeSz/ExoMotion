@@ -170,8 +170,8 @@ Untertitel neben dem Video (`film.srt`, `film.en.srt`) beginnen von selbst; ande
 - **Aussehen der Untertitel** (Strg+Alt+E): Größe, Position, Kontur, Farbe, Schriftart oder auf dunklem Kasten. Untertitel mit eigenem Aussehen (`.ass`) behalten es.
 - **G** und **H** verschieben sie in der Zeit. Oder nach Gehör: Drücken Sie **Umschalt+H**, wenn Sie einen Satz hören, und **Umschalt+J**, wenn Sie ihn lesen.
 
-**Untertitel → Untertitel im Internet suchen** sieht bei OpenSubtitles.com nach: zuerst nach solchen, die genau für diese Datei gemacht wurden, sonst nach dem Namen. Sie kommen neben den Film. Fünf am Tag sind kostenlos. Der Dienst bekommt einen Fingerabdruck der Datei,
-die Sprachen und den Namen, den Sie im Fenster sehen, nie die Datei selbst. Ein zweiter Knopf öffnet eine andere Website in Ihrem Browser; ihre Adresse lässt sich in den Einstellungen ändern.
+**Untertitel → Untertitel im Internet suchen** öffnet eine Website für Untertitel in Ihrem Browser, mit dem Namen des Films: feliratok.eu oder eine andere, die Sie unter **Einstellungen → Wiedergabe** angeben. ExoMotion selbst fragt niemanden.
+Ziehen Sie die geladene Datei auf das Video, oder legen Sie sie unter demselben Namen neben den Film.
 
 ## Den Bildschirm aufnehmen
 
@@ -288,7 +288,7 @@ Das Feld oben links sucht eine Einstellung, einen Befehl oder eine Erweiterung. 
 | **Allgemein** | ein Fenster, Symbol neben der Uhr, Meldungen |
 | **Darstellung** | hell oder dunkel, Sprache, Symbol des Programms, Anordnung, Skin und seine Farben: [siehe oben](#eigene-knöpfe-und-eigenes-aussehen) |
 | **Knöpfe** | die Knöpfe und ihre Reihenfolge, Menüleiste, Symbolleiste: [siehe oben](#eigene-knöpfe-und-eigenes-aussehen) |
-| **Wiedergabe** | die übrigen Dateien des Ordners, Fortsetzen, Untertitel, die von selbst beginnen, Musik gleich laut, Verstärker |
+| **Wiedergabe** | die übrigen Dateien des Ordners, Fortsetzen, Untertitel, die von selbst beginnen, Musik gleich laut, Website für Untertitel, Verstärker |
 | **Video** | wer es entpackt, das Fenster mit dem Prozessor zeichnen, HDR |
 | **System** | Menü der Arbeitsfläche und „Öffnen mit“ |
 | **Tasten** | jeder Befehl mit seinen Tasten: Klicken Sie auf **Ändern** und drücken Sie dann die neue Taste |
@@ -310,7 +310,7 @@ Das Feld oben links sucht eine Einstellung, einen Befehl oder eine Erweiterung. 
 
 ![Die Seite „Erweiterungen“](../pictures/plugins-de.webp)
 
-Die Aufnahme, das Schneiden und Umwandeln, das Abspielen auf anderen Geräten, die Fernbedienung und die Untertitel aus dem Internet sind Erweiterungen dieses Projekts. Sie sind von Anfang an eingeschaltet und lassen sich ausschalten. Jede ist ein eigenes Programm: Stürzt
+Die Aufnahme, das Schneiden und Umwandeln, das Abspielen auf anderen Geräten und die Fernbedienung sind Erweiterungen dieses Projekts. Sie sind von Anfang an eingeschaltet und lassen sich ausschalten. Jede ist ein eigenes Programm: Stürzt
 sie ab, läuft das Video weiter.
 
 Erweiterungen von anderen sind aus, bis Sie sie einschalten. Eine Erweiterung kann alles tun, was Sie an diesem Computer tun können: Verwenden Sie nur solche, denen Sie vertrauen. Wie man eine schreibt: [für Entwickler](../developer/de.md#eine-erste-erweiterung).
@@ -337,7 +337,7 @@ Ist ExoMotion schon offen, öffnen sich die Dateien in diesem Fenster. **Einstel
 
 ### Sendet es etwas ins Internet?
 
-Nur für das, worum Sie es bitten: eine Adresse öffnen, Untertitel suchen (ein Fingerabdruck und der Name des Films), ein fehlendes Programm laden, nach einer neueren Version suchen. Es gibt kein Konto, und es werden keine Daten gesammelt.
+Nur für das, worum Sie es bitten: eine Adresse öffnen, ein fehlendes Programm laden, nach einer neueren Version suchen. Es gibt kein Konto, und es werden keine Daten gesammelt.
 
 ### Wo liegt alles?
 

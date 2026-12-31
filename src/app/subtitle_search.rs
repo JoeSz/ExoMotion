@@ -1,25 +1,8 @@
-//! Subtitles from the internet (plugins/subtitles): the window that looks for them. Nothing goes to the internet before it is opened.
+//! Subtitles from the internet: a website that the user can choose is opened in the browser, with the name of the film. The program itself asks nobody.
+//! (Until 0.23.0 there was a search at OpenSubtitles.com, too: plugins/subtitles in the history.)
 use super::App;
-use crate::plugins::{Worker, SUBTITLES};
-use crate::talk_subtitles::{Answer, Order, Subtitle, Why};
-use crate::tracks::{language, Kind};
-use crate::{AppIcons, FoundSubtitle, SubtitleWindow, Words};
-use slint::{ComponentHandle, Global, ModelRc, SharedString, VecModel};
-use std::cell::RefCell;
-use std::path::{Path, PathBuf};
-use std::rc::Rc;
-use std::time::{SystemTime, UNIX_EPOCH};
-
-const SERVICE: &str = "https://www.opensubtitles.com";
-
-#[derive(Default)]
-pub struct SubtitleSearch {
-    worker: RefCell<Option<Worker<Answer>>>,
-    pub window: RefCell<Option<SubtitleWindow>>,
-    /// The film for which was searched.
-    film: RefCell<String>,
-    found: RefCell<Vec<Subtitle>>,
-}
+use crate::MainWindow;
+use std::path::Path;
 
 /// Behind these the name of a file is no longer the name of the film.
 const TAGS: [&str; 44] = [
@@ -64,19 +47,6 @@ pub fn words_of(name: &str) -> String {
     words.join(" ")
 }
 
-/// "hu, en de" → hu, en, de. (Some languages of the service have a country: pt-br.)
-pub fn codes(text: &str) -> Vec<String> {
-    let mut all = Vec::new();
-    for word in text.to_lowercase().split([',', ';', ' ']) {
-        let good = (2..=5).contains(&word.len())
-            && word.bytes().all(|byte| byte.is_ascii_lowercase() || byte == b'-');
-        if good && !all.iter().any(|one| one == word) {
-            all.push(word.to_string());
-        }
-    }
-    all
-}
-
 /// "https://www.a.eu/x?s={}" → a.eu, and the address with these words. `None`: that is no address of a website.
 pub fn site(pattern: &str, words: &str) -> Option<(String, String)> {
     let rest = pattern.strip_prefix("https://").or_else(|| pattern.strip_prefix("http://"))?;
@@ -96,213 +66,20 @@ pub fn site(pattern: &str, words: &str) -> Option<(String, String)> {
     Some((host.into(), pattern.replace("{}", &safe)))
 }
 
-/// The service counts anew at midnight (UTC).
-fn hours_left() -> i32 {
-    let now = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |now| now.as_secs());
-    (24 - now / 3600 % 24) as i32
-}
-
-/// "12345" → "12 345"
-fn thousands(number: u64) -> String {
-    let digits = number.to_string();
-    let mut text = String::new();
-    for (at, digit) in digits.chars().enumerate() {
-        if at > 0 && (digits.len() - at).is_multiple_of(3) {
-            text.push('\u{202f}');
-        }
-        text.push(digit);
-    }
-    text
-}
-
 impl App {
-    pub fn show_subtitle_search(self: &Rc<App>) {
+    /// The entry in the menu, and the button: only when there is a website for it.
+    pub fn fit_subtitle_site(&self, window: &MainWindow) {
+        window.set_can_find_subtitles(site(&self.settings.borrow().subtitle_site, "").is_some());
+    }
+
+    pub fn find_subtitles(&self) {
         let state = self.player.state();
-        let (Some(file), true) = (state.file.clone(), self.plugin(SUBTITLES).is_some()) else { return };
-        if self.subtitle_search.window.borrow().is_none() {
-            match SubtitleWindow::new() {
-                Ok(window) => {
-                    self.connect_subtitle_search(&window);
-                    self.subtitle_search.window.replace(Some(window));
-                }
-                Err(err) => return eprintln!("exomotion: subtitles: {err}"),
-            }
+        let Some(file) = &state.file else { return };
+        let words = words_of(&crate::player::name(file));
+        let words = if words.is_empty() { state.title() } else { words };
+        if let Some((_, address)) = site(&self.settings.borrow().subtitle_site, &words) {
+            super::plugins::open_address(&address);
         }
-        let search = &self.subtitle_search;
-        let borrowed = search.window.borrow();
-        let Some(window) = &*borrowed else { return };
-        super::skins::dress(window);
-        window
-            .set_app_icon(window.global::<AppIcons>().invoke_at(self.settings.borrow().icon_number() as i32));
-        let place = site(&self.settings.borrow().subtitle_site, "");
-        window.set_site(place.map(|(name, _)| name).unwrap_or_default().into());
-        let other = *search.film.borrow() != file;
-        if other {
-            let of_file = words_of(&crate::player::name(&file));
-            window.set_words(if of_file.is_empty() { state.title() } else { of_file }.into());
-            window.set_languages(self.subtitle_languages().join(", ").into());
-            window.set_for_file(Path::new(&file).is_file());
-            search.film.replace(file);
-        }
-        let _ = window.show();
-        window.invoke_focus_words();
-        if other && !window.get_busy() {
-            self.search_subtitles(window, true);
-        }
-    }
-
-    /// Those of the settings, or the language of the window and English.
-    fn subtitle_languages(&self) -> Vec<String> {
-        let chosen = codes(&self.settings.borrow().subtitle_languages.join(","));
-        if !chosen.is_empty() {
-            return chosen;
-        }
-        let own = self.window.upgrade().map(|window| super::options::language(&window)).unwrap_or_default();
-        codes(&format!("{own},en"))
-    }
-
-    fn connect_subtitle_search(self: &Rc<App>, window: &SubtitleWindow) {
-        let (app, weak) = (self.clone(), window.as_weak());
-        window.on_search(move || {
-            if let Some(window) = weak.upgrade() {
-                app.search_subtitles(&window, false);
-            }
-        });
-        let (app, weak) = (self.clone(), window.as_weak());
-        window.on_take(move |number| {
-            if let Some(window) = weak.upgrade() {
-                app.take_subtitles(&window, number);
-            }
-        });
-        window.on_open_service(|| super::plugins::open_address(SERVICE));
-        let (app, weak) = (self.clone(), window.as_weak());
-        window.on_open_site(move || {
-            let Some(window) = weak.upgrade() else { return };
-            if let Some((_, address)) = site(&app.settings.borrow().subtitle_site, &window.get_words()) {
-                super::plugins::open_address(&address);
-            }
-        });
-        let weak = window.as_weak();
-        window.on_done(move || {
-            if let Some(window) = weak.upgrade() {
-                let _ = window.hide();
-            }
-        });
-    }
-
-    fn tell_subtitles(&self, window: &SubtitleWindow, order: &Order) {
-        let mut worker = self.subtitle_search.worker.borrow_mut();
-        if worker.is_none() {
-            let started = self.plugin(SUBTITLES).ok_or_else(|| "plugins/subtitles".to_string());
-            match started.and_then(|plugin| Worker::start(&plugin.path()?)) {
-                Ok(started) => *worker = Some(started),
-                Err(reason) => {
-                    return window.set_message(Words::get(window).invoke_subtitles_failed(reason.into()))
-                }
-            }
-        }
-        if worker.as_mut().is_some_and(|worker| worker.say(order)) {
-            window.set_busy(true);
-            window.set_message(SharedString::new());
-        } else {
-            *worker = None;
-            window.set_message(Words::get(window).invoke_subtitles_failed("the plugin has ended".into()));
-        }
-    }
-
-    /// `by_file`: first those that were made for exactly this file.
-    fn search_subtitles(&self, window: &SubtitleWindow, by_file: bool) {
-        let languages = codes(&window.get_languages());
-        if languages.is_empty() || window.get_busy() {
-            return;
-        }
-        if languages != self.subtitle_languages() {
-            self.settings.borrow_mut().subtitle_languages = languages.clone();
-            self.settings.borrow().save();
-        }
-        self.show_found(window, Vec::new());
-        let film = self.subtitle_search.film.borrow().clone();
-        let path = if by_file && Path::new(&film).is_file() { film } else { String::new() };
-        self.tell_subtitles(window, &Order::Search { path, words: window.get_words().into(), languages });
-    }
-
-    fn take_subtitles(&self, window: &SubtitleWindow, number: i32) {
-        let chosen =
-            usize::try_from(number).ok().and_then(|at| self.subtitle_search.found.borrow().get(at).cloned());
-        let Some(chosen) = chosen.filter(|_| !window.get_busy()) else { return };
-        let instead = crate::settings::recent().map(|file| file.with_file_name("subtitles"));
-        let order = Order::Take {
-            id: chosen.id,
-            language: chosen.language,
-            path: self.subtitle_search.film.borrow().clone(),
-            words: window.get_words().into(),
-            instead: instead.unwrap_or_else(|| PathBuf::from("subtitles")).to_string_lossy().into_owned(),
-        };
-        self.tell_subtitles(window, &order);
-    }
-
-    fn show_found(&self, window: &SubtitleWindow, found: Vec<Subtitle>) {
-        let row = |one: &Subtitle| FoundSubtitle {
-            language: language(&one.language).into(),
-            release: one.release.as_str().into(),
-            downloads: thousands(one.downloads).into(),
-            exact: one.exact,
-            hearing: one.hearing,
-            machine: one.machine,
-        };
-        let rows: Vec<FoundSubtitle> = found.iter().map(row).collect();
-        window.set_chosen(if rows.is_empty() { -1 } else { 0 });
-        window.set_found(ModelRc::new(VecModel::from(rows)));
-        self.subtitle_search.found.replace(found);
-    }
-
-    /// Ten times a second.
-    pub fn watch_subtitle_search(&self) {
-        let heard = match &*self.subtitle_search.worker.borrow() {
-            Some(worker) => worker.hear(),
-            None => return,
-        };
-        let borrowed = self.subtitle_search.window.borrow();
-        let Some(window) = &*borrowed else { return };
-        let words = Words::get(window);
-        let answer = match heard {
-            Ok(Some(answer)) => answer,
-            Ok(None) => return,
-            Err(()) => {
-                self.subtitle_search.worker.replace(None);
-                Answer::Failed { why: Why::Strange, reason: "the plugin has ended".into() }
-            }
-        };
-        window.set_busy(false);
-        match answer {
-            Answer::Found { subtitles } => {
-                if subtitles.is_empty() {
-                    window.set_message(words.invoke_no_subtitles_found());
-                }
-                self.show_found(window, subtitles);
-            }
-            Answer::Taken { path, left } => {
-                window.set_message(
-                    words.invoke_subtitles_taken(path.as_str().into(), left.map_or(-1, |left| left as i32)),
-                );
-                // (Meanwhile another film may play.)
-                if self.player.state().file.as_deref() == Some(self.subtitle_search.film.borrow().as_str()) {
-                    self.chose_track(Kind::Subtitle);
-                    self.player.add(Kind::Subtitle, &path);
-                }
-            }
-            Answer::Failed { why, reason } => window.set_message(match why {
-                Why::NoKey => words.invoke_subtitles_no_key(),
-                Why::Limit => words.invoke_subtitles_limit(hours_left()),
-                Why::Network => words.invoke_subtitles_no_network(reason.into()),
-                Why::Refused | Why::Strange => words.invoke_subtitles_failed(reason.into()),
-                Why::Write => words.invoke_subtitles_not_written(reason.into()),
-            }),
-        }
-    }
-
-    pub fn end_subtitle_search(&self) {
-        drop(self.subtitle_search.worker.take());
     }
 }
 
@@ -347,13 +124,5 @@ mod tests {
         ] {
             assert_eq!(site(bad, "x"), None, "{bad}");
         }
-    }
-
-    #[test]
-    fn languages_and_numbers() {
-        assert_eq!(codes("HU, en;de  hu pt-br x toolong 12"), ["hu", "en", "de", "pt-br"]);
-        assert!(codes(" , ").is_empty());
-        assert_eq!((thousands(7), thousands(1234567)), ("7".into(), "1\u{202f}234\u{202f}567".into()));
-        assert!((1..=24).contains(&hours_left()));
     }
 }

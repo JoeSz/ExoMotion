@@ -1,8 +1,8 @@
 // The panels for the sound and for the look of the subtitles.
-import { Icons, Theme } from "theme.slint";
-import { Button, CheckBox, ComboBox, LineEdit } from "std-widgets.slint";
+import { Icons } from "theme.slint";
+import { Button, ChoiceBox, ExoLook, LineEdit, Note, Say } from "@exo/settings.slint";
+import { Option } from "parts.slint";
 import { IconButton } from "icon_button.slint";
-import { JumpSlider } from "jump_slider.slint";
 import { Row } from "picture.slint";
 import { Entry } from "playlist.slint";
 import { Words } from "words.slint";
@@ -16,44 +16,83 @@ export struct SoundValues {
 }
 export struct SubtitleValues { size: int, place: int, font: string, colour: int, outline: int, on-box: bool }
 
-component Label inherits Text { color: Theme.foreground; vertical-alignment: center; }
+// One band of the equalizer: 0 is in the middle.
+component Upright inherits Rectangle {
+    in property <string> name;
+    in property <int> value;
+    in property <int> most: 12;
+    callback moved(int);
+    property <float> part: (root.value + root.most) / (2 * root.most);
+    property <length> way: root.height - 14px;
+    function set(to: float) { root.moved(clamp(round(to), -root.most, root.most)); }
+    width: 24px;
+    accessible-role: slider;
+    accessible-label: root.name;
+    accessible-value: root.value;
+    accessible-value-minimum: -root.most;
+    accessible-value-maximum: root.most;
+    accessible-value-step: 1;
+    accessible-action-increment => { root.set(root.value + 1); }
+    accessible-action-decrement => { root.set(root.value - 1); }
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.UpArrow || event.text == Key.RightArrow) { root.set(root.value + 1); return accept; }
+            if (event.text == Key.DownArrow || event.text == Key.LeftArrow) { root.set(root.value - 1); return accept; }
+            reject
+        }
+    }
+    Rectangle { width: 4px; border-radius: 2px; background: ExoLook.raised; }
+    // From the middle to where it is.
+    Rectangle {
+        y: 7px + root.way * (1 - max(root.part, 0.5));
+        width: 4px;
+        height: root.way * abs(root.part - 0.5);
+        background: ExoLook.accent;
+    }
+    Rectangle { width: 10px; height: 1px; background: ExoLook.branch; }
+    Rectangle {
+        y: root.way * (1 - root.part);
+        width: 14px;
+        height: 14px;
+        border-radius: 7px;
+        background: ExoLook.accent;
+        border-width: keys.has-focus ? 2px : 0px;
+        border-color: ExoLook.text;
+    }
+    TouchArea {
+        mouse-cursor: pointer;
+        function at() { root.set((1 - clamp((self.mouse-y - 7px) / root.way, 0, 1)) * 2 * root.most - root.most); }
+        moved => { self.at(); }
+        pointer-event(event) => { if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) { self.at(); } }
+    }
+}
 
 component Band inherits VerticalLayout {
     in property <string> name;
     in property <int> value;
     callback moved(int);
     width: 38px;
-    spacing: 2px;
-    Label { text: (root.value > 0 ? "+" : "") + root.value; horizontal-alignment: center; font-size: 12px; }
+    spacing: 4px;
+    Note { text: (root.value > 0 ? "+" : "") + root.value; horizontal-alignment: center; wrap: no-wrap; }
     HorizontalLayout {
         alignment: center;
-        slider := JumpSlider {
-            name: root.name + " Hz";
-            upright: true;
-            width: 24px;
-            height: 120px;
-            minimum: -12;
-            maximum: 12;
-            changed(to) => { root.moved(round(to)); }
-        }
+        Upright { name: root.name + " Hz"; height: 120px; value: root.value; moved(to) => { root.moved(to); } }
     }
-    Label { text: root.name; horizontal-alignment: center; font-size: 12px; }
-    init => { slider.value = root.value; }
-    changed value => { if (round(slider.value) != root.value) { slider.value = root.value; } }
+    Note { text: root.name; horizontal-alignment: center; wrap: no-wrap; }
 }
 
 component Panel inherits Rectangle {
     in property <string> title;
     callback done;
     height: rows.preferred-height;
-    border-radius: 8px;
-    background: Theme.background.with-alpha(0.93);
+    border-radius: 10px;
+    background: ExoLook.window.with-alpha(0.94);
     TouchArea { }
     rows := VerticalLayout {
         padding: 12px;
         spacing: 6px;
         HorizontalLayout {
-            Label { horizontal-stretch: 1; text: root.title; font-weight: 600; }
+            Say { horizontal-stretch: 1; text: root.title; font-weight: 700; }
             IconButton { name: @tr("Close"); icon: Icons.cross; clicked => { root.done(); } }
         }
         @children
@@ -79,12 +118,11 @@ export component SoundPanel inherits Panel {
     init => { root.show-choices(); }
     changed sound => { root.show-choices(); }
 
-    if root.untouched: Text { text: @tr("The sound goes to the amplifier as it is: this counts for other sound only."); color: Theme.foreground; wrap: word-wrap; }
+    if root.untouched: Note { text: @tr("The sound goes to the amplifier as it is: this counts for other sound only."); }
     HorizontalLayout {
         spacing: 8px;
-        Label { text: @tr("Equalizer"); }
-        presets := ComboBox {
-            horizontal-stretch: 1;
+        Say { horizontal-stretch: 1; text: @tr("Equalizer"); }
+        presets := ChoiceBox {
             model: [Words.preset(0), Words.preset(1), Words.preset(2), Words.preset(3), Words.preset(4), @tr("Own")];
             selected => { if (self.current-index < 5) { root.preset(self.current-index); } }
         }
@@ -97,18 +135,17 @@ export component SoundPanel inherits Panel {
             moved(to) => { root.band(number, to); }
         }
     }
-    CheckBox { text: @tr("This equalizer only for this video"); checked: root.sound.own; toggled => { root.sound.own = self.checked; root.sound-changed(); } }
-    CheckBox { text: @tr("Bring quiet and loud parts nearer to each other"); checked: root.sound.level; toggled => { root.sound.level = self.checked; root.sound-changed(); } }
+    Option { text: @tr("This equalizer only for this video"); checked: root.sound.own; toggled => { root.sound.own = self.checked; root.sound-changed(); } }
+    Option { text: @tr("Bring quiet and loud parts nearer to each other"); checked: root.sound.level; toggled => { root.sound.level = self.checked; root.sound-changed(); } }
     HorizontalLayout {
         spacing: 8px;
-        Label { text: @tr("Channels"); }
-        channels := ComboBox {
-            horizontal-stretch: 1;
+        Say { horizontal-stretch: 1; text: @tr("Channels"); }
+        channels := ChoiceBox {
             model: [@tr("As in the file"), @tr("Mono"), @tr("Only left"), @tr("Only right"), @tr("Left and right exchanged")];
             selected => { root.sound.channels = self.current-index; root.sound-changed(); }
         }
     }
-    Text { text: @tr("Apart from the equalizer, this is remembered for this video only."); color: Theme.foreground.with-alpha(0.65); font-size: 12px; wrap: word-wrap; }
+    Note { text: @tr("Apart from the equalizer, this is remembered for this video only."); }
     HorizontalLayout {
         alignment: start;
         Button { text: @tr("Usual for all videos"); clicked => { root.for-all(); } }
@@ -128,19 +165,19 @@ export component SubtitlePanel inherits Panel {
     Row { name: @tr("Outline"); least: 0; most: 60; value: root.look.outline; moved(to) => { root.look.outline = to; root.look-changed(); } }
     HorizontalLayout {
         spacing: 8px;
-        Label { width: 86px; text: @tr("Colour"); }
-        colours := ComboBox {
+        Say { horizontal-stretch: 1; text: @tr("Colour"); }
+        colours := ChoiceBox {
             model: [@tr("White"), @tr("Yellow"), @tr("Light grey"), @tr("Green")];
             selected => { root.look.colour = self.current-index; root.look-changed(); }
         }
     }
     HorizontalLayout {
         spacing: 8px;
-        Label { width: 86px; text: @tr("Font"); }
-        LineEdit { text: root.look.font; placeholder-text: @tr("The usual one"); accepted(text) => { root.look.font = text; root.look-changed(); } edited(text) => { root.look.font = text; root.look-changed(); } }
+        Say { width: 92px; text: @tr("Font"); }
+        LineEdit { horizontal-stretch: 1; text: root.look.font; placeholder-text: @tr("The usual one"); accepted(text) => { root.look.font = text; root.look-changed(); } edited(text) => { root.look.font = text; root.look-changed(); } }
     }
-    CheckBox { text: @tr("On a dark box"); checked: root.look.on-box; toggled => { root.look.on-box = self.checked; root.look-changed(); } }
-    Text { text: @tr("Counts for all videos. Subtitles with a look of their own (.ass) keep it."); color: Theme.foreground.with-alpha(0.65); font-size: 12px; wrap: word-wrap; }
+    Option { text: @tr("On a dark box"); checked: root.look.on-box; toggled => { root.look.on-box = self.checked; root.look-changed(); } }
+    Note { text: @tr("Counts for all videos. Subtitles with a look of their own (.ass) keep it."); }
     HorizontalLayout {
         alignment: start;
         Button { text: @tr("As usual"); clicked => { root.look = { size: 100, place: 100, font: "", colour: 0, outline: 17, on-box: false }; root.look-changed(); } }
@@ -159,7 +196,7 @@ export component DevicePanel inherits Panel {
         enabled: !device.chosen;
         clicked => { root.pick(device.id); }
     }
-    if root.devices.length == 0: Label { text: root.searching ? @tr("Looking for devices…") : @tr("Nothing was found. The device has to be switched on and in the same network."); wrap: word-wrap; }
+    if root.devices.length == 0: Say { text: root.searching ? @tr("Looking for devices…") : @tr("Nothing was found. The device has to be switched on and in the same network."); wrap: word-wrap; }
     HorizontalLayout {
         spacing: 8px;
         if root.casting != "": Button { text: @tr("On this computer"); clicked => { root.pick("here"); } }

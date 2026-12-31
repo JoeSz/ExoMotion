@@ -1271,7 +1271,7 @@ version = "0.5.0"
 
 [[package]]
 name = "exomotion"
-version = "0.23.0"
+version = "0.24.0"
 dependencies = [
  "ab_glyph",
  "arboard",
@@ -4628,15 +4628,6 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.119",
-]
-
-[[package]]
-name = "subtitles"
-version = "1.0.0"
-dependencies = [
- "serde",
- "serde_json",
- "ureq",
 ]
 
 [[package]]

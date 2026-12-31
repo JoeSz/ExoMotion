@@ -142,12 +142,3 @@ A projekt két további különleges programja, a `plugin.toml` fájljukban `[ca
   - `page` (8010-es port, Windowson nincs): saját oldal a telefon böngészőjének, QR-kóddal.
 
   Ha egy port foglalt, a következő három egyikét használja; az `opened` megmondja, melyiket. A más helyről származó weboldalak kéréseit elutasítja.
-
-## Felirat az internetről
-
-A [plugins/subtitles](../plugins/subtitles), a `plugin.toml` fájljában `[subtitles]` résszel, feliratot keres az [OpenSubtitles.com](https://www.opensubtitles.com) oldalon. Az üzenetei a
-[talk_subtitles.rs](../src/talk_subtitles.rs) fájlban vannak. A szolgáltatónak a fájl ujjlenyomatát és a nyelveket adja meg, és ha a fájlhoz nincs találat, azokat a szavakat is, amelyeket a felhasználó az ablakban
-lát. A felirat a film mellé kerül `FILM.NYELV.srt` néven; a már meglévő fájlt soha nem írja felül.
-
-A szolgáltató minden programhoz külön kulcsot kér. Ez nincs benne ebben a kódban: fordítás előtt tedd a sajátodat a `Cargo.toml` melletti `opensubtitles.key` fájlba
-(<https://www.opensubtitles.com/en/consumers>, ingyenes). Nélküle ezen a keresésen kívül minden működik.

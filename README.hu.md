@@ -37,7 +37,7 @@ A címek a [használati útmutató](docs/guide/hu.md) részletes leírásához v
 | **[Videóoldalak és élő adások](docs/guide/hu.md#videóoldalak-és-élő-adások)** | YouTube és sok más oldal (yt-dlp-vel), élő adások, webrádió; elment egy videót, vagy egy adást, miközben megy |
 | **[Kép](docs/guide/hu.md#kép)** | Fényerő, kontraszt, színek, élesség, zajszűrés; nagyítás, forgatás, a fekete sávok levágása, a régi felvételek csíkozásának eltüntetése, 3D-s filmek; HDR |
 | **[Hang](docs/guide/hu.md#hang)** | Hangszínszabályzó, a halk és hangos részek kiegyenlítése, térhatás fejhallgatóhoz, zenék azonos hangerővel, Dolby Digital és DTS változtatás nélkül az erősítőnek |
-| **[Felirat](docs/guide/hu.md#felirat)** | Fájlból vagy az internetről, egyszerre kettő is, hallás után igazítva; méret, szín és betűtípus |
+| **[Felirat](docs/guide/hu.md#felirat)** | Fájlból, egyszerre kettő is, hallás után igazítva; méret, szín és betűtípus |
 | **[Felvétel](docs/guide/hu.md#képernyőfelvétel)** | Egy képernyő, egy része, egy ablak vagy a kamera, a gép hangja és a mikrofon külön sávon; az utolsó 1-30 perc, utólag elmentve |
 | **[Vágás](docs/guide/hu.md#vágás) és [átalakítás](docs/guide/hu.md#átalakítás)** | Újratömörítés nélkül, vagy pontosan, képkockára; egész mappák x265-tel, x264-gyel, AV1-gyel vagy a videókártyával; a HDR10+ és a Dolby Vision (8-as és 10-es fajta) megmarad |
 | **[Tévé](docs/guide/hu.md#lejátszás-a-tévén) és [telefon](docs/guide/hu.md#vezérlés-telefonról)** | Lejátszás Chromecaston vagy DLNA-s tévén; vezérlés a Kodi, a VLC és az MPD alkalmazásaival, a KDE Connecttel vagy a telefon böngészőjéből |
@@ -63,7 +63,7 @@ A [kiadások oldalán](https://github.com/JoeSz/ExoMotion/releases/latest):
 
 ### Bővítmények
 
-A felvétel, a vágás és átalakítás, a tévé, a távvezérlés és az internetes felirat egy-egy bővítmény. Minden letöltésben benne vannak, és egyenként kikapcsolhatók. További bővítmények abba a
+A felvétel, a vágás és átalakítás, a tévé és a távvezérlés egy-egy bővítmény. Minden letöltésben benne vannak, és egyenként kikapcsolhatók. További bővítmények abba a
 mappába valók, amelyet a **Beállítások → Bővítmények → Mappa megnyitása** mutat; hogyan készül egy: [fejlesztőknek](docs/developer/hu.md#az-első-bővítmény).
 
 ## Fejlesztőknek

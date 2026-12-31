@@ -1,6 +1,6 @@
 // One question before other programs are set up (src/app/setup.rs): what it is, where it comes from, how large it is, where it goes.
-import { Theme } from "theme.slint";
-import { Button, ProgressIndicator, LineEdit } from "std-widgets.slint";
+import { Button, ExoLook, LineEdit, Note, Say } from "@exo/settings.slint";
+import { Working } from "parts.slint";
 
 export struct SetupRow { name: string, from: string, size: int, place: string }
 
@@ -21,7 +21,8 @@ export component SetupWindow inherits Window {
     title: @tr("Something is missing") + " – ExoMotion";
     preferred-width: 520px;
     min-width: 420px;
-    background: Theme.background;
+    background: ExoLook.window;
+    default-font-size: ExoLook.size;
     forward-focus: keys;
 
     keys := FocusScope {
@@ -40,24 +41,27 @@ export component SetupWindow inherits Window {
                     : root.reason == 2 ? @tr("Recording under Wayland needs another program:")
                     : root.reason == 3 ? @tr("Cutting and converting need another program:")
                     : @tr("Playing needs mpv:");
-                color: Theme.foreground; font-size: 16px; font-weight: 600; wrap: word-wrap;
+                color: ExoLook.text;
+                font-size: ExoLook.size * 1.15;
+                font-weight: 700;
+                wrap: word-wrap;
             }
-            if root.state == 0: Text { text: @tr("One moment…"); color: Theme.foreground; }
+            if root.state == 0: Text { text: @tr("One moment…"); color: ExoLook.text; }
             for row in root.rows: VerticalLayout {
                 spacing: 2px;
                 HorizontalLayout {
                     spacing: 10px;
-                    Text { horizontal-stretch: 1; text: row.name; color: Theme.foreground; font-weight: 600; wrap: word-wrap; }
-                    Text { text: row.size > 0 ? @tr("about {} MB", row.size) : ""; color: Theme.foreground; vertical-alignment: center; }
+                    Text { horizontal-stretch: 1; text: row.name; color: ExoLook.text; font-weight: 600; wrap: word-wrap; }
+                    Text { text: row.size > 0 ? @tr("about {} MB", row.size) : ""; color: ExoLook.text; vertical-alignment: center; }
                 }
-                Text { text: row.place == "" ? @tr("from the packages of your system ({})", row.from) : @tr("from {}, into {}", row.from, row.place); color: Theme.foreground.with-alpha(0.65); font-size: 12px; wrap: word-wrap; }
+                Note { text: row.place == "" ? @tr("from the packages of your system ({})", row.from) : @tr("from {}, into {}", row.from, row.place); }
             }
-            if root.state == 1 && root.password: Text { text: @tr("Your system asks for your password for that. ExoMotion does not see it."); color: Theme.foreground.with-alpha(0.65); font-size: 12px; wrap: word-wrap; }
-            if root.state == 2: ProgressIndicator { indeterminate: root.done < 0; progress: max(0, root.done); }
-            if root.state == 3: Text { text: @tr("It did not work:"); color: #d04040; wrap: word-wrap; }
+            if root.state == 1 && root.password: Note { text: @tr("Your system asks for your password for that. ExoMotion does not see it."); }
+            if root.state == 2: Working { done: root.done; }
+            if root.state == 3: Text { text: @tr("It did not work:"); color: ExoLook.bad; wrap: word-wrap; }
             // (A field, so that it can be copied.)
             if root.state == 3: LineEdit { read-only: true; text: root.problem; }
-            if root.state == 4: Text { text: @tr("ExoMotion cannot get it by itself on this system. Please install it with your package manager."); color: Theme.foreground; wrap: word-wrap; }
+            if root.state == 4: Text { text: @tr("ExoMotion cannot get it by itself on this system. Please install it with your package manager."); color: ExoLook.text; wrap: word-wrap; }
             HorizontalLayout {
                 alignment: end;
                 spacing: 8px;

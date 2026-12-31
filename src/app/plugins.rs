@@ -2,7 +2,6 @@
 use super::{options, App};
 use crate::plugins::{
     self, in_language, Found, Given, Input, Kind, Media, Plugin, Switched, CAST, CUTTER, RECORDER, REMOTE,
-    SUBTITLES,
 };
 use crate::{Entry, MainWindow, SettingsTexts, TextWindow, Words};
 use exocommon::Looks;
@@ -76,7 +75,6 @@ impl App {
         self.plugins.offered.replace(offered);
         window.set_can_record(self.plugin(RECORDER).is_some());
         window.set_can_cast(self.plugin(CAST).is_some());
-        window.set_can_find_subtitles(self.plugin(SUBTITLES).is_some());
         window.set_can_cut(self.plugin(CUTTER).is_some());
         if !window.get_can_cut() {
             window.set_cutting(false);
@@ -150,7 +148,7 @@ impl App {
     }
 
     pub fn dress_text_window(&self) {
-        self.plugins.text.borrow().iter().for_each(super::skins::dress);
+        self.plugins.text.borrow().iter().for_each(super::skins::dress_all_parts);
     }
 
     fn show_text(&self, title: &str, text: &str) {
@@ -159,7 +157,7 @@ impl App {
             *borrowed = TextWindow::new().ok();
         }
         let Some(window) = &*borrowed else { return };
-        super::skins::dress(window);
+        super::skins::dress_all_parts(window);
         window.set_name(title.into());
         window.set_text(text.into());
         let weak = window.as_weak();
@@ -271,7 +269,6 @@ impl App {
                     page.button("open-converter", &*t.convert, &*t.convert_what, &t.open);
                 }
                 CAST if row.own => drop(page.note(&*t.cast_what)),
-                SUBTITLES if row.own => self.list_site(page.note(&*t.subtitles_what), t),
                 REMOTE if row.own && usable => self.list_remote(page, t),
                 _ => (),
             }

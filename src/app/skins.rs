@@ -3,7 +3,7 @@ use super::App;
 use crate::picture;
 use crate::settings::Settings;
 use crate::skin::{Colors, Rgb, Skin};
-use crate::{Icons, MainWindow, SettingsTexts, SkinColors, Theme};
+use crate::{Exo, ExoColors, ExoWords, Icons, MainWindow, SettingsTexts, SkinColors, Theme};
 use exocommon::settings::Maker;
 use exocommon::{CardSize, Looks, Plain, Sample};
 use slint::{Color, ComponentHandle, Global, Image, ModelRc, VecModel};
@@ -47,7 +47,7 @@ const ICONS: [&str; 31] = [
 ];
 
 /// The pages of the settings that only ExoMotion has, and their icons; a skin that has these names changes them. (The others: ui/icons of exocommon.)
-const PAGES: [(&str, &str); 10] = [
+const PAGES: [(&str, &str); 9] = [
     ("page-toolbar", include_str!("../../ui/icons/pages/page-toolbar.svg")),
     ("page-keys", include_str!("../../ui/icons/pages/page-keys.svg")),
     ("page-playback", include_str!("../../ui/icons/pages/page-playback.svg")),
@@ -56,7 +56,6 @@ const PAGES: [(&str, &str); 10] = [
     ("page-cut", include_str!("../../ui/icons/pages/page-cut.svg")),
     ("page-cast", include_str!("../../ui/icons/pages/page-cast.svg")),
     ("page-remote", include_str!("../../ui/icons/pages/page-remote.svg")),
-    ("page-subtitles", include_str!("../../ui/icons/pages/page-subtitles.svg")),
     ("page-other", include_str!("../../ui/icons/pages/page-other.svg")),
 ];
 
@@ -139,6 +138,8 @@ struct Dress {
     dark: bool,
     /// There is no skin (or it is gone).
     without: bool,
+    /// The two letters of the language of the windows.
+    language: String,
     /// With those of the user; None: as the system has it.
     now: Colors,
     colors: SkinColors,
@@ -201,8 +202,19 @@ pub fn put_on(window: &MainWindow, settings: &Settings) {
     };
     let (one_colour, without) = (drawn.is_some_and(Skin::is_one_color), skin.is_none());
     let shown = for_slint(&colors);
-    DRESS.set(Dress { scheme, dark, without, now: colors, colors: shown, icons, colored, one_colour });
-    dress(window);
+    let language = super::options::language(window);
+    DRESS.set(Dress {
+        scheme,
+        dark,
+        without,
+        language,
+        now: colors,
+        colors: shown,
+        icons,
+        colored,
+        one_colour,
+    });
+    dress_all_parts(window);
     BUSY.set(false);
 }
 
@@ -226,6 +238,36 @@ where
     icons.set_skin(dress.icons);
 }
 
+/// Also for a window that has the controls of the settings (exocommon) in it.
+pub fn dress_all_parts<W>(window: &W)
+where
+    W: ComponentHandle,
+    for<'a> Theme<'a>: Global<'a, W>,
+    for<'a> Icons<'a>: Global<'a, W>,
+    for<'a> Exo<'a>: Global<'a, W>,
+{
+    dress(window);
+    let now = now();
+    let shown = |rgb: Option<Rgb>| rgb.map(color).unwrap_or_default();
+    let exo = window.global::<Exo>();
+    exo.set_colors(ExoColors {
+        window: shown(now.window),
+        text: shown(now.text),
+        side: shown(now.alternate()),
+        accent: shown(now.accent),
+    });
+    // (The menu of a field; the others belong to the settings.)
+    let (words, at) =
+        (&exocommon::words::WORDS, DRESS.with_borrow(|dress| exocommon::words::language(&dress.language)));
+    exo.set_words(ExoWords {
+        cut: words.cut[at].into(),
+        copy: words.copy[at].into(),
+        paste: words.paste[at].into(),
+        select_all: words.select_all[at].into(),
+        ..ExoWords::default()
+    });
+}
+
 extern "C" fn system_changed() {
     if BUSY.get() {
         return;
@@ -244,12 +286,11 @@ impl App {
     /// All windows that are there, apart from the main one.
     pub fn dress_all(&self) {
         self.options.borrow().iter().for_each(|options| dress(&options.window));
-        self.cutter.window.borrow().iter().for_each(dress);
-        self.subtitle_search.window.borrow().iter().for_each(dress);
+        self.cutter.window.borrow().iter().for_each(dress_all_parts);
         self.dress_text_window();
         super::about::dress();
-        #[cfg(windows)]
-        self.recorder.window.borrow().iter().for_each(dress);
+        #[cfg(any(windows, target_os = "linux"))]
+        self.recorder.window.borrow().iter().for_each(dress_all_parts);
     }
 
     /// The settings have changed, or the files of the skin.
@@ -404,7 +445,6 @@ pub fn plugin_icon(skin: Option<&Skin>, plugin: &str) -> String {
         "cutter" => "page-cut",
         "cast" => "page-cast",
         "remote" => "page-remote",
-        "subtitles" => "page-subtitles",
         _ => "page-other",
     };
     page_icon(skin, name)

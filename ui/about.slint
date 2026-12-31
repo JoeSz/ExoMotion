@@ -1,7 +1,8 @@
 // Help → About (src/app/about.rs). The picture on top is drawn here, not a file: the curtain of a cinema opens, "3, 2, 1", then the film writes the
 // logo, and a penguin with popcorn and 3D glasses looks at the mouse. A click throws the popcorn into the air. (The penguin is that of ExoImageViewer.)
 import { Theme } from "theme.slint";
-import { Button, ProgressIndicator, LineEdit } from "std-widgets.slint";
+import { Button, LineEdit } from "@exo/settings.slint";
+import { Working } from "parts.slint";
 
 component Eye inherits Rectangle {
     in property <float> look-x;
@@ -418,7 +419,7 @@ export component AboutWindow inherits Window {
                 font-size: 12px;
                 wrap: word-wrap;
             }
-            if root.state == 4: ProgressIndicator { indeterminate: root.done < 0; progress: max(0, root.done); }
+            if root.state == 4: Working { done: root.done; }
             // (A field, so that it can be copied.)
             if root.state == 6 || root.state == 8: LineEdit { read-only: true; text: root.problem; }
             HorizontalLayout {

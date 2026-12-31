@@ -51,7 +51,7 @@ flowchart LR
 
 ### Wie die Erweiterungen damit zusammenarbeiten
 
-Aufnehmen, Schneiden, Fernseher, die Fernbedienung und Untertitel aus dem Internet sind eigene Programme. ExoMotion startet sie, und beide Seiten schreiben JSON, eine Nachricht je Zeile. Die Nachrichten stehen in `src/talk_*.rs`, und beide Seiten werden
+Aufnehmen, Schneiden, Fernseher und die Fernbedienung sind eigene Programme. ExoMotion startet sie, und beide Seiten schreiben JSON, eine Nachricht je Zeile. Die Nachrichten stehen in `src/talk_*.rs`, und beide Seiten werden
 damit kompiliert. Stürzt eine Erweiterung ab, läuft das Video weiter; endet ExoMotion während einer Aufnahme, schließt das Aufnahmeprogramm seine Datei trotzdem ab.
 
 ### Andere Programme
@@ -80,7 +80,7 @@ und MinGW.
 Die Erweiterungen werden zusammen mit dem Programm gebaut, aber es sucht jedes neben sich in `plugins/NAME`, zusammen mit seiner `plugin.toml`, und die Skins in `skins`:
 
 ```bash
-for p in recorder cutter cast remote subtitles; do
+for p in recorder cutter cast remote; do
   mkdir -p target/debug/plugins/$p
   cp target/debug/$p plugins/$p/plugin.toml target/debug/plugins/$p/
 done
@@ -88,8 +88,6 @@ cp -r ../exocommon/skins target/debug/
 ```
 
 Die fertigen Archive erstellt `packaging/archives.sh ORDNER` nach `cargo build --release --workspace`, das AppImage `packaging/appimage.sh`.
-
-Für die Suche nach Untertiteln brauchen Sie einen eigenen Schlüssel für [OpenSubtitles.com](https://www.opensubtitles.com/en/consumers) in der Datei `opensubtitles.key` neben `Cargo.toml`. Alles andere funktioniert ohne ihn.
 
 ## Testen
 

@@ -142,12 +142,3 @@ Noch zwei besondere Programme dieses Projekts, mit einem Teil `[cast]` und `[rem
   - `page` (Port 8010, nicht unter Windows): eine eigene Seite für den Browser des Handys, mit einem QR-Code.
 
   Ist ein Port belegt, wird einer der nächsten drei verwendet; `opened` sagt, welcher. Anfragen von Webseiten anderer Orte werden abgelehnt.
-
-## Untertitel aus dem Internet
-
-[plugins/subtitles](../plugins/subtitles), mit einem Teil `[subtitles]` in seiner `plugin.toml`, sucht Untertitel auf [OpenSubtitles.com](https://www.opensubtitles.com). Seine Nachrichten stehen in
-[talk_subtitles.rs](../src/talk_subtitles.rs). Es gibt dem Dienst einen Fingerabdruck der Datei und die Sprachen, und die Wörter, die der Benutzer im Fenster sieht, wenn nichts zur Datei
-passt. Die Untertitel kommen als `FILM.SPRACHE.srt` neben den Film; eine Datei, die es dort schon gibt, wird nie überschrieben.
-
-Der Dienst möchte für jedes Programm einen Schlüssel. Er steht nicht in diesem Code: Legen Sie Ihren eigenen in `opensubtitles.key` neben `Cargo.toml`, bevor Sie bauen
-(<https://www.opensubtitles.com/en/consumers>, kostenlos). Ohne ihn funktioniert alles außer dieser Suche.

@@ -170,8 +170,8 @@ Those beside the video (`film.srt`, `film.en.srt`) begin by themselves; others a
 - **Look of the subtitles** (Ctrl+Alt+E): size, place, outline, colour, font, or on a dark box. Subtitles with a look of their own (`.ass`) keep it.
 - **G** and **H** move them in time. Or by ear: press **Shift+H** when you hear a sentence and **Shift+J** when you read it.
 
-**Subtitles → Find subtitles on the internet** looks at OpenSubtitles.com: first for those that were made for exactly this file, else by the name. They come beside the film. Five a day are free. The service gets a fingerprint of the file,
-the languages and the name that you see in the window, never the file itself. A second button opens another website in your browser; its address can be changed in the settings.
+**Subtitles → Find subtitles on the internet** opens a website for subtitles in your browser, with the name of the film: feliratok.eu, or another one that you write under **Settings → Playback**. ExoMotion itself asks nobody. Drop the file
+that you have loaded on the video, or put it beside the film under the same name.
 
 ## Recording the screen
 
@@ -288,7 +288,7 @@ The field at the top left looks for a setting, a command or a plugin. Everything
 | **General** | one window, icon beside the clock, messages |
 | **Appearance** | light or dark, language, icon of the program, layout, skin, its colours: [above](#your-own-buttons-and-look) |
 | **Buttons** | the buttons and their order, menu bar, icon bar: [above](#your-own-buttons-and-look) |
-| **Playback** | the rest of the folder, going on, subtitles that begin by themselves, music equally loud, amplifier |
+| **Playback** | the rest of the folder, going on, subtitles that begin by themselves, music equally loud, website for subtitles, amplifier |
 | **Video** | who unpacks it, drawing the window with the processor, HDR |
 | **System** | menu of the desktop and "Open with" |
 | **Keys** | every command with its keys: press **Change** and then the new key |
@@ -310,7 +310,7 @@ The field at the top left looks for a setting, a command or a plugin. Everything
 
 ![The page "Plugins"](../pictures/plugins-en.webp)
 
-The recorder, cutting and converting, playing on other devices, the remote control and the subtitles from the internet are plugins of this project. They are on from the start and can be switched off. Each is a program of its own: if it
+The recorder, cutting and converting, playing on other devices and the remote control are plugins of this project. They are on from the start and can be switched off. Each is a program of its own: if it
 crashes, the video goes on.
 
 Plugins of others are off until you switch them on. A plugin can do everything that you can do on this computer: take only those that you trust. How to write one: [for developers](../developer/en.md#a-first-plugin).
@@ -337,7 +337,7 @@ If ExoMotion is already open, the files open in that window. **Settings → Gene
 
 ### Does it send anything into the internet?
 
-Only for what you ask it to do: opening an address, looking for subtitles (a fingerprint and the name of the film), loading a program that is missing, looking for a newer version. There is no account and nothing is collected.
+Only for what you ask it to do: opening an address, loading a program that is missing, looking for a newer version. There is no account and nothing is collected.
 
 ### Where is everything?
 

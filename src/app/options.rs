@@ -173,9 +173,10 @@ impl App {
     ) {
         let skin = looks.icons_from();
         let icon = |name: &str| skins::page_icon(skin, name);
+        let tongue = all.language;
         skins::with_icon(all.common("general"), skin, "page-general")
             .switch("one_window", &*t.one_window, &*t.next_start, now.one_window)
-            .switch("tray", &*t.tray, "", now.tray)
+            .tray(tongue, now.tray, None)
             .switch("notify", &*t.notify, &*t.not_in_front, now.notify);
 
         let languages = [&*t.as_system, "Magyar", "Deutsch", "English"];
@@ -218,6 +219,9 @@ impl App {
             .list("go_on", &*t.go_on, "", &go_on, now.go_on as usize)
             .button("forget", &*t.forget_all, &*t.forget_what, &t.forget)
             .list("subtitles", &*t.subtitles, "", &subtitles, now.subtitles as usize)
+            .text("subtitle_site", &*t.site, &*t.site_what, "", &now.subtitle_site)
+            .full()
+            .usual(SUBTITLE_SITE)
             .list("evenly", &*t.evenly, "", &evenly, place(&EVENLY, &now.evenly))
             .head(&*t.amplifier)
             .note(&*t.amplifier_what)
@@ -525,11 +529,12 @@ impl App {
         {
             self.fit_bar(&main);
         }
+        if new.subtitle_site != before.subtitle_site {
+            self.fit_subtitle_site(&main);
+            self.fit_bar(&main);
+        }
         if new.evenly != before.evenly {
             self.player.set_evenly(new.evenly);
-        }
-        if (new.tray, &new.icon) != (before.tray, &before.icon) {
-            self.fit_tray();
         }
         if new.encode != before.encode {
             self.player.set_encode(new.encode);
@@ -541,13 +546,10 @@ impl App {
             self.new_icon_for_menu();
             self.show_options();
         }
+        if (new.tray, &new.icon, &new.language) != (before.tray, &before.icon, &before.language) {
+            self.fit_tray();
+        }
         self.player.set_subtitle_rule(new.subtitles, language(&main));
-    }
-
-    /// The website for subtitles that is offered in the browser.
-    pub fn list_site(&self, page: exocommon::settings::Maker<'_>, t: &SettingsTexts) {
-        let site = self.settings.borrow().subtitle_site.clone();
-        page.text("subtitle_site", &*t.site, &*t.site_what, "", &site).full().usual(SUBTITLE_SITE);
     }
 }
 

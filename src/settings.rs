@@ -195,8 +195,6 @@ pub struct Settings {
     pub repeat: Repeat,
     /// Two letters; empty: the one of the system.
     pub language: String,
-    /// In which subtitles are looked for on the internet, the best one first; empty: the one of the window, and English.
-    pub subtitle_languages: Vec<String>,
     /// 0 as the system, 1 light, 2 dark.
     pub appearance: i32,
     /// The buttons below the picture in their order (src/toolbar.rs); empty: the usual ones.
@@ -268,7 +266,6 @@ impl Default for Settings {
             shuffle: false,
             repeat: Repeat::Off,
             language: String::new(),
-            subtitle_languages: Vec::new(),
             appearance: 0,
             bar: Vec::new(),
             menu_bar: true,

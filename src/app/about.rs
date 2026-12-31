@@ -55,7 +55,7 @@ impl App {
         }
         WINDOW.with_borrow(|window| {
             let Some(window) = window else { return };
-            super::skins::dress(window);
+            super::skins::dress_all_parts(window);
             window.invoke_begin();
             if let Err(err) = window.show() {
                 eprintln!("exomotion: about: {err}");
@@ -115,7 +115,7 @@ impl App {
 
 /// The colours have changed.
 pub fn dress() {
-    WINDOW.with_borrow(|window| window.iter().for_each(super::skins::dress));
+    WINDOW.with_borrow(|window| window.iter().for_each(super::skins::dress_all_parts));
 }
 
 /// The program ends.

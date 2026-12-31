@@ -23,8 +23,6 @@ jobs:
     container: debian:13
     env:
       QMAKE: /usr/bin/qmake6
-      # Finding subtitles needs the key of the program for OpenSubtitles.com (repository → Settings → Secrets). Without it that plugin tells that it has none.
-      EXO_OPENSUBTITLES_KEY: ${{ secrets.OPENSUBTITLES_KEY }}
     steps:
       - name: Packages
         run: |

@@ -1,10 +1,10 @@
-// The window of the recorder. While it records it stays, with its red point: nobody records without being seen.
-import { Icons, Theme } from "theme.slint";
-import { Button, CheckBox, ComboBox, ProgressIndicator } from "std-widgets.slint";
+// The window of the recorder, with the controls of the settings (exocommon). While it records it stays, with its red point: nobody records without being seen.
+import { Icons } from "theme.slint";
+import { Button, ChoiceBox, ExoLook, Note, Progress, Say, Setting, Switch, Toggle } from "@exo/settings.slint";
 import { IconButton } from "icon_button.slint";
 
-component Label inherits Text { width: 110px; color: Theme.foreground; vertical-alignment: center; wrap: word-wrap; }
-component Hint inherits Text { color: Theme.foreground.with-alpha(0.65); font-size: 12px; wrap: word-wrap; }
+// A list with long names in it: it does not push the name of the line away.
+component Chosen inherits ChoiceBox { max-width: 250px; }
 
 export component RecorderWindow inherits Window {
     // 0 ready, 1 looking for the best way, 2 recording, 3 finishing, 4 ffmpeg is missing, 5 loading it, 6 counting, 7 paused, 8 only keeping the last minutes.
@@ -14,9 +14,10 @@ export component RecorderWindow inherits Window {
     title: state == 2 ? "● " + time + " – ExoMotion" : state == 7 ? "❚❚ " + time + " – ExoMotion" : state == 8 ? "◉ " + @tr("The last {} min", keeps) + " – ExoMotion" : @tr("Record the screen") + " – ExoMotion";
     in property <image> app-icon;
     icon: app-icon;
-    preferred-width: 480px;
-    min-width: 400px;
-    background: Theme.background;
+    preferred-width: 500px;
+    min-width: 440px;
+    background: ExoLook.window;
+    default-font-size: ExoLook.size;
 
     in property <[string]> sources;
     in-out property <int> source;
@@ -79,7 +80,7 @@ export component RecorderWindow inherits Window {
 
             if root.state == 6: HorizontalLayout {
                 spacing: 12px;
-                Text { horizontal-stretch: 1; text: root.time; color: Theme.foreground; font-size: 44px; font-weight: 700; horizontal-alignment: center; }
+                Text { horizontal-stretch: 1; text: root.time; color: ExoLook.text; font-size: 44px; font-weight: 700; horizontal-alignment: center; }
                 Button { text: @tr("Cancel"); clicked => { root.stop(); } }
             }
 
@@ -87,10 +88,10 @@ export component RecorderWindow inherits Window {
                 spacing: 12px;
                 VerticalLayout {
                     alignment: center;
-                    Rectangle { width: 16px; height: 16px; border-radius: 8px; background: root.state == 2 ? #e03030 : Theme.foreground.with-alpha(0.4); }
+                    Rectangle { width: 16px; height: 16px; border-radius: 8px; background: root.state == 2 ? #e03030 : ExoLook.quiet; }
                 }
-                Text { text: root.time; color: Theme.foreground; font-size: 26px; font-weight: 600; vertical-alignment: center; }
-                Text { horizontal-stretch: 1; text: root.size; color: Theme.foreground.with-alpha(0.65); vertical-alignment: center; }
+                Text { text: root.time; color: ExoLook.text; font-size: 26px; font-weight: 600; vertical-alignment: center; }
+                Text { horizontal-stretch: 1; text: root.size; color: ExoLook.quiet; vertical-alignment: center; }
                 if root.state != 3: Button { text: root.state == 7 ? @tr("Go on") : @tr("Pause"); clicked => { root.pause(); } }
                 Button { text: root.state == 3 ? @tr("Finishing…") : @tr("Stop"); primary: true; enabled: root.state != 3; clicked => { root.stop(); } }
             }
@@ -103,8 +104,8 @@ export component RecorderWindow inherits Window {
                         alignment: center;
                         Rectangle { width: 16px; height: 16px; border-radius: 8px; border-width: 4px; border-color: #e03030; }
                     }
-                    Text { text: @tr("The last {} min", root.keeps); color: Theme.foreground; font-size: 20px; font-weight: 600; vertical-alignment: center; }
-                    Text { horizontal-stretch: 1; text: root.time + ", " + root.size; color: Theme.foreground.with-alpha(0.65); vertical-alignment: center; }
+                    Text { text: @tr("The last {} min", root.keeps); color: ExoLook.text; font-size: 20px; font-weight: 600; vertical-alignment: center; }
+                    Text { horizontal-stretch: 1; text: root.time + ", " + root.size; color: ExoLook.quiet; vertical-alignment: center; }
                 }
                 HorizontalLayout {
                     spacing: 8px;
@@ -112,84 +113,67 @@ export component RecorderWindow inherits Window {
                     if root.has-last: Button { text: @tr("Play the last one"); clicked => { root.play-last(); } }
                     Button { text: @tr("Switch off"); enabled: !root.saving; clicked => { root.stop(); } }
                 }
-                if root.save-key != "": Hint { text: @tr("{} saves them from everywhere.", root.save-key); }
+                if root.save-key != "": Note { text: @tr("{} saves them from everywhere.", root.save-key); }
             }
 
             if root.state == 4 || root.state == 5: VerticalLayout {
                 spacing: 10px;
-                if root.is-linux: Text { text: @tr("Recording needs ffmpeg."); color: Theme.foreground; wrap: word-wrap; }
-                if !root.is-linux: Text { text: @tr("Recording needs ffmpeg. It is loaded from the builds that the ffmpeg project recommends, and checked."); color: Theme.foreground; wrap: word-wrap; }
-                if root.state == 5: ProgressIndicator { progress: root.loaded; }
+                if root.is-linux: Text { text: @tr("Recording needs ffmpeg."); color: ExoLook.text; wrap: word-wrap; }
+                if !root.is-linux: Text { text: @tr("Recording needs ffmpeg. It is loaded from the builds that the ffmpeg project recommends, and checked."); color: ExoLook.text; wrap: word-wrap; }
+                if root.state == 5: Progress { percent: root.loaded * 100; }
                 if root.state == 4: HorizontalLayout { alignment: start; if root.is-linux: Button { text: @tr("Set it up"); primary: true; clicked => { root.load-ffmpeg(); } } if !root.is-linux: Button { text: @tr("Load ffmpeg (90 MB)"); primary: true; clicked => { root.load-ffmpeg(); } } }
             }
 
             if root.state < 2: VerticalLayout {
-                spacing: 10px;
-                HorizontalLayout {
-                    spacing: 8px;
-                    Label { text: @tr("What"); }
-                    ComboBox { horizontal-stretch: 1; model: root.sources; current-index <=> root.source; selected => { root.source-chosen(); } }
+                Setting {
+                    name: @tr("What");
+                    Chosen { model: root.sources; current-index <=> root.source; selected => { root.source-chosen(); } }
                     IconButton { name: @tr("Look again"); icon: Icons.again; clicked => { root.look-again(); } }
                 }
-                HorizontalLayout {
-                    spacing: 8px;
-                    Label { text: @tr("Sound"); }
-                    CheckBox { text: @tr("Everything that is heard"); checked <=> root.with-computer; }
+                Switch { name: @tr("Everything that is heard"); checked <=> root.with-computer; }
+                if root.is-window && !root.is-linux: Switch { name: @tr("Of this window's program only"); enabled: root.with-computer; checked <=> root.only-program; }
+                Setting {
+                    name: @tr("Microphone");
+                    if root.with-microphone: Chosen { model: root.microphones; current-index <=> root.microphone; }
+                    VerticalLayout { alignment: center; Toggle { name: @tr("Microphone"); checked <=> root.with-microphone; } }
                 }
-                if root.is-window && !root.is-linux: HorizontalLayout {
-                    spacing: 8px;
-                    Label { }
-                    CheckBox { text: @tr("Of this window's program only"); enabled: root.with-computer; checked <=> root.only-program; }
+                Setting {
+                    name: @tr("Quality");
+                    ChoiceBox { model: [@tr("Small files"), @tr("Good"), @tr("Very good")]; current-index <=> root.quality; }
+                    ChoiceBox { model: ["30 fps", "60 fps"]; current-index <=> root.fps; }
                 }
-                HorizontalLayout {
-                    spacing: 8px;
-                    Label { }
-                    CheckBox { text: @tr("Microphone"); checked <=> root.with-microphone; }
-                    ComboBox { horizontal-stretch: 1; enabled: root.with-microphone; model: root.microphones; current-index <=> root.microphone; }
+                if root.cameras.length > 0 && !root.is-camera: Setting {
+                    name: @tr("Camera");
+                    what: !root.with-camera ? @tr("In the corner") : root.is-window ? @tr("In the recording of a single window the camera would not be seen.")
+                        : @tr("Drag it with the mouse; the wheel makes it larger or smaller, also while it records.");
+                    if root.with-camera: Chosen { enabled: !root.is-window; model: root.cameras; current-index <=> root.camera; selected => { root.camera-changed(); } }
+                    VerticalLayout { alignment: center; Toggle { name: @tr("Camera"); enabled: !root.is-window; checked <=> root.with-camera; toggled => { root.camera-changed(); } } }
                 }
-                HorizontalLayout {
-                    spacing: 8px;
-                    Label { text: @tr("Quality"); }
-                    ComboBox { model: [@tr("Small files"), @tr("Good"), @tr("Very good")]; current-index <=> root.quality; }
-                    ComboBox { model: ["30 fps", "60 fps"]; current-index <=> root.fps; }
+                if !root.is-camera: Switch { name: @tr("With the mouse pointer"); checked <=> root.pointer; }
+                if !root.is-camera && !root.is-window: Switch { name: @tr("Show clicks"); checked <=> root.clicks; }
+                Setting {
+                    name: @tr("Begins");
+                    ChoiceBox { model: [@tr("At once"), @tr("In {} seconds", 3), @tr("In {} seconds", 5), @tr("In {} seconds", 10)]; current-index <=> root.countdown; }
                 }
-                if root.cameras.length > 0 && !root.is-camera: HorizontalLayout {
-                    spacing: 8px;
-                    Label { text: @tr("Camera"); }
-                    CheckBox { text: @tr("In the corner"); enabled: !root.is-window; checked <=> root.with-camera; toggled => { root.camera-changed(); } }
-                    ComboBox { horizontal-stretch: 1; enabled: !root.is-window; model: root.cameras; current-index <=> root.camera; selected => { root.camera-changed(); } }
-                }
-                if root.with-camera && !root.is-camera: Hint {
-                    text: root.is-window ? @tr("In the recording of a single window the camera would not be seen.") : @tr("Drag it with the mouse; the wheel makes it larger or smaller, also while it records.");
-                }
-                if !root.is-camera: HorizontalLayout {
-                    spacing: 8px;
-                    Label { }
-                    CheckBox { text: @tr("With the mouse pointer"); checked <=> root.pointer; }
-                    if !root.is-window: CheckBox { text: @tr("Show clicks"); checked <=> root.clicks; }
+                Switch { name: @tr("As MP4 at the end"); checked <=> root.mp4; }
+                Setting {
+                    name: @tr("Afterwards");
+                    ChoiceBox { model: [@tr("The last {} min", 1), @tr("The last {} min", 2), @tr("The last {} min", 5), @tr("The last {} min", 10), @tr("The last {} min", 15), @tr("The last {} min", 30)]; current-index <=> root.keep; }
+                    Button { text: @tr("Keep them"); enabled: root.state == 0; clicked => { root.keep-last(); } }
                 }
                 HorizontalLayout {
-                    spacing: 8px;
-                    Label { text: @tr("Begins"); }
-                    ComboBox { model: [@tr("At once"), @tr("In {} seconds", 3), @tr("In {} seconds", 5), @tr("In {} seconds", 10)]; current-index <=> root.countdown; }
-                    CheckBox { text: @tr("As MP4 at the end"); checked <=> root.mp4; }
-                }
-                HorizontalLayout {
+                    padding-top: 14px;
+                    padding-bottom: 2px;
                     spacing: 8px;
                     Button { text: root.state == 1 ? @tr("One moment…") : @tr("Record"); primary: true; enabled: root.state == 0; clicked => { root.record(); } }
                     if root.has-last: Button { text: @tr("Play the last one"); clicked => { root.play-last(); } }
                     Button { text: @tr("Folder"); clicked => { root.show-folder(); } }
+                    Rectangle { }
                 }
-                HorizontalLayout {
-                    spacing: 8px;
-                    Label { text: @tr("Afterwards"); }
-                    ComboBox { model: [@tr("The last {} min", 1), @tr("The last {} min", 2), @tr("The last {} min", 5), @tr("The last {} min", 10), @tr("The last {} min", 15), @tr("The last {} min", 30)]; current-index <=> root.keep; }
-                    Button { text: @tr("Keep them"); enabled: root.state == 0; clicked => { root.keep-last(); } }
-                }
-                if root.hot-key != "": Hint { text: @tr("{} starts and stops it from everywhere.", root.hot-key); }
             }
-            if root.message != "": Text { text: root.message; color: Theme.foreground; wrap: word-wrap; }
-            if root.way != "" && (root.state < 4 || root.state >= 7): Hint { text: root.way; }
+            if root.state < 2 && root.hot-key != "": Note { text: @tr("{} starts and stops it from everywhere.", root.hot-key); }
+            if root.message != "": Say { text: root.message; wrap: word-wrap; }
+            if root.way != "" && (root.state < 4 || root.state >= 7): Note { text: root.way; }
         }
     }
 }

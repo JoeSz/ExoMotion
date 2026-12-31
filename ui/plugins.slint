@@ -1,6 +1,5 @@
-// Plugins (src/app/plugins.rs): the window for a text that one gives.
-import { Theme } from "theme.slint";
-import { Button, TextEdit } from "std-widgets.slint";
+// Plugins (src/app/plugins.rs): the window for a text that one gives. With the controls of the settings (exocommon).
+import { Button, Exo, ExoLook, Scroll } from "@exo/settings.slint";
 
 export component TextWindow inherits Window {
     in property <string> name;
@@ -8,17 +7,54 @@ export component TextWindow inherits Window {
     callback done;
     title: name + " – ExoMotion";
     preferred-width: 560px;
-    preferred-height: 360px;
-    min-width: 300px;
-    min-height: 200px;
-    background: Theme.background;
-    VerticalLayout {
-        padding: 10px;
-        spacing: 8px;
-        TextEdit { vertical-stretch: 1; read-only: true; wrap: word-wrap; text: root.text; }
-        HorizontalLayout {
-            alignment: end;
-            Button { text: @tr("Close"); clicked => { root.done(); } }
+    preferred-height: 380px;
+    min-width: 320px;
+    min-height: 220px;
+    background: ExoLook.window;
+    default-font-size: ExoLook.size;
+    forward-focus: shown;
+    FocusScope {
+        capture-key-pressed(event) => {
+            if (event.text == Key.Escape) { root.done(); return accept; }
+            reject
+        }
+        VerticalLayout {
+            padding: 16px;
+            spacing: 12px;
+            Rectangle {
+                vertical-stretch: 1;
+                border-radius: 8px;
+                background: ExoLook.well;
+                clip: true;
+                area := ContextMenuArea {
+                    Menu {
+                        MenuItem { title: Exo.words.copy; activated => { shown.copy(); } }
+                        MenuItem { title: Exo.words.select-all; activated => { shown.select-all(); } }
+                    }
+                    Scroll {
+                        long: shown.preferred-height + 24px;
+                        shown := TextInput {
+                            x: 14px;
+                            y: 12px;
+                            width: parent.width - 28px;
+                            height: self.preferred-height;
+                            text: root.text;
+                            read-only: true;
+                            single-line: false;
+                            wrap: word-wrap;
+                            color: ExoLook.text;
+                            selection-background-color: ExoLook.accent;
+                            selection-foreground-color: ExoLook.on-accent;
+                            accessible-role: text-input;
+                            accessible-label: root.name;
+                        }
+                    }
+                }
+            }
+            HorizontalLayout {
+                alignment: end;
+                Button { text: @tr("Close"); clicked => { root.done(); } }
+            }
         }
     }
 }

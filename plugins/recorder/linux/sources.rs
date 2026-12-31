@@ -24,6 +24,13 @@ pub fn is_wayland() -> bool {
     std::env::var_os("WAYLAND_DISPLAY").is_some_and(|name| !name.is_empty())
 }
 
+/// What of a screen lies on the desktop, as (x, y, width, height). (A virtual screen may tell more than there is: ffmpeg would refuse all of it.)
+fn on_desktop(one: (i32, i32, i32, i32), desktop: (i32, i32)) -> Option<(i32, i32, i32, i32)> {
+    let (left, top) = (one.0.max(0), one.1.max(0));
+    let (right, bottom) = ((one.0 + one.2).min(desktop.0), (one.1 + one.3).min(desktop.1));
+    (right - left > 1 && bottom - top > 1).then_some((left, top, right - left, bottom - top))
+}
+
 /// The main one first.
 pub fn screens() -> Vec<Found> {
     if is_wayland() {
@@ -33,11 +40,13 @@ pub fn screens() -> Vec<Found> {
     let told = x11.randr_get_monitors(root, true).ok().and_then(|asked| asked.reply().ok());
     let mut all = told.map(|told| told.monitors).unwrap_or_default();
     all.sort_by_key(|one| !one.primary);
-    let found = all.into_iter().enumerate().map(|(number, one)| {
-        let (width, height) = (i32::from(one.width), i32::from(one.height));
-        let source =
-            Source::Screen { handle: number as u64 + 1, x: one.x.into(), y: one.y.into(), width, height };
-        Found { source, process: 0, name: format!("{width} × {height}") }
+    let desktop = x11.get_geometry(root).ok().and_then(|asked| asked.reply().ok());
+    let desktop = desktop.map_or((i32::MAX, i32::MAX), |all| (all.width.into(), all.height.into()));
+    let found = all.into_iter().enumerate().filter_map(|(number, one)| {
+        let told = (one.x.into(), one.y.into(), one.width.into(), one.height.into());
+        let (x, y, width, height) = on_desktop(told, desktop)?;
+        let source = Source::Screen { handle: number as u64 + 1, x, y, width, height };
+        Some(Found { source, process: 0, name: format!("{width} × {height}") })
     });
     found.collect()
 }
@@ -96,4 +105,18 @@ pub fn windows(not_of: u32) -> Vec<Found> {
         (!name.is_empty()).then_some(Found { source, process, name })
     };
     all.into_iter().rev().filter_map(one).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_screen_ends_where_the_desktop_ends() {
+        let desktop = (3840, 1080);
+        assert_eq!(on_desktop((1920, 0, 1920, 1080), desktop), Some((1920, 0, 1920, 1080)));
+        assert_eq!(on_desktop((0, 0, 1280, 1024), (1300, 820)), Some((0, 0, 1280, 820)));
+        assert_eq!(on_desktop((-10, 0, 100, 100), desktop), Some((0, 0, 90, 100)));
+        assert_eq!(on_desktop((3840, 0, 1920, 1080), desktop), None);
+    }
 }

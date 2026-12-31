@@ -1,8 +1,8 @@
 // The panel with the sliders for the picture.
-import { Icons, Theme } from "theme.slint";
-import { Button, CheckBox } from "std-widgets.slint";
+import { Icons } from "theme.slint";
+import { Button, ExoLook, Note, Say, Slider } from "@exo/settings.slint";
+import { Option } from "parts.slint";
 import { IconButton } from "icon_button.slint";
-import { JumpSlider } from "jump_slider.slint";
 
 export struct LookValues {
     fit: int, eyes: int, swap-eyes: bool, mirror: bool, flip: bool, without-bars: bool, zoomed: bool,
@@ -18,17 +18,18 @@ export component Row inherits HorizontalLayout {
     in property <int> most: 100;
     callback moved(int);
     spacing: 8px;
-    Text { width: 86px; text: root.name; color: Theme.foreground; vertical-alignment: center; overflow: elide; }
-    slider := JumpSlider {
-        name: root.name;
+    Say { width: 92px; text: root.name; overflow: elide; }
+    slider := Slider {
+        horizontal-stretch: 1;
+        accessible-label: root.name;
         minimum: root.least;
         maximum: root.most;
-        changed(to) => { root.moved(round(to)); }
+        moved(to) => { root.moved(to); }
     }
-    Text { width: 34px; text: root.value; color: Theme.foreground; vertical-alignment: center; horizontal-alignment: right; }
+    Say { width: 36px; text: root.value; horizontal-alignment: right; }
     // (No binding: the slider ends it with the first touch.)
     init => { slider.value = root.value; }
-    changed value => { if (round(slider.value) != root.value) { slider.value = root.value; } }
+    changed value => { if (slider.value != root.value) { slider.value = root.value; } }
 }
 
 export component PicturePanel inherits Rectangle {
@@ -39,15 +40,15 @@ export component PicturePanel inherits Rectangle {
     callback done;
     width: 360px;
     height: rows.preferred-height;
-    border-radius: 8px;
-    background: Theme.background.with-alpha(0.93);
+    border-radius: 10px;
+    background: ExoLook.window.with-alpha(0.94);
     TouchArea { }
 
     rows := VerticalLayout {
         padding: 12px;
-        spacing: 4px;
+        spacing: 2px;
         HorizontalLayout {
-            Text { horizontal-stretch: 1; text: @tr("Picture"); color: Theme.foreground; font-weight: 600; vertical-alignment: center; }
+            Say { horizontal-stretch: 1; text: @tr("Picture"); font-weight: 700; }
             IconButton { name: @tr("Close"); icon: Icons.cross; clicked => { root.done(); } }
         }
         Row { name: @tr("Brightness"); value: root.look.brightness; moved(to) => { root.look.brightness = to; root.look-changed(); } }
@@ -57,13 +58,15 @@ export component PicturePanel inherits Rectangle {
         Row { name: @tr("Hue"); value: root.look.hue; moved(to) => { root.look.hue = to; root.look-changed(); } }
         Row { name: @tr("Sharpness"); least: 0; value: root.look.sharpness; moved(to) => { root.look.sharpness = to; root.look-changed(); } }
         Row { name: @tr("Less noise"); least: 0; value: root.look.noise; moved(to) => { root.look.noise = to; root.look-changed(); } }
-        CheckBox { text: @tr("Smooth bands in even colours"); checked: root.look.smooth-bands; toggled => { root.look.smooth-bands = self.checked; root.look-changed(); } }
-        CheckBox { text: @tr("Remove the combs of old television recordings"); checked: root.look.deinterlace; toggled => { root.look.deinterlace = self.checked; root.look-changed(); } }
-        Text { text: @tr("Remembered for this video only."); color: Theme.foreground.with-alpha(0.65); font-size: 12px; wrap: word-wrap; }
+        Option { text: @tr("Smooth bands in even colours"); checked: root.look.smooth-bands; toggled => { root.look.smooth-bands = self.checked; root.look-changed(); } }
+        Option { text: @tr("Remove the combs of old television recordings"); checked: root.look.deinterlace; toggled => { root.look.deinterlace = self.checked; root.look-changed(); } }
+        Note { text: @tr("Remembered for this video only."); }
         HorizontalLayout {
-            spacing: 6px;
+            padding-top: 6px;
+            spacing: 8px;
             Button { text: @tr("As usual"); clicked => { root.usual(); } }
             Button { text: @tr("Usual for all videos"); clicked => { root.for-all(); } }
+            Rectangle { }
         }
     }
 }

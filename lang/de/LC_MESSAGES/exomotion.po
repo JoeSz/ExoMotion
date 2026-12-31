@@ -1278,68 +1278,8 @@ msgstr "Eine Seite für den Browser des Handys, ohne App"
 msgid "Without"
 msgstr "Ohne Skin"
 
-msgid "Subtitles from the internet"
-msgstr "Untertitel aus dem Internet"
-
-msgid "Name of the film"
-msgstr "Name des Films"
-
-msgid "Languages"
-msgstr "Sprachen"
-
-msgid "Search"
-msgstr "Suchen"
-
-msgid "Languages by their letters, the best one first: hu, en, de. If a series does not come up, write it like this: Name S02E05"
-msgstr "Sprachen mit ihren Buchstaben, die beste zuerst: hu, en, de. Wenn eine Serie nicht gefunden wird, schreiben Sie sie so: Name S02E05"
-
-msgid "made for exactly this file"
-msgstr "genau für diese Datei gemacht"
-
-msgid "{} downloads"
-msgstr "{} Downloads"
-
-msgid "for the deaf"
-msgstr "für Gehörlose"
-
-msgid "translated by a machine"
-msgstr "maschinell übersetzt"
-
-msgid "The service gets a fingerprint of the file and the languages; if nothing fits the file, or when you search, also the name above. Never the file or where it is."
-msgstr "Der Dienst bekommt einen Fingerabdruck der Datei und die Sprachen; wenn nichts zur Datei passt oder wenn Sie suchen, auch den Namen oben. Nie die Datei oder ihren Ort."
-
-msgid "The service gets the name above and the languages."
-msgstr "Der Dienst bekommt den Namen oben und die Sprachen."
-
-msgid "Take this one"
-msgstr "Diesen nehmen"
-
 msgid "Find subtitles on the internet…"
 msgstr "Untertitel im Internet suchen…"
-
-msgid "Nothing was found. Try other words, for example the original name of the film."
-msgstr "Nichts gefunden. Versuchen Sie andere Wörter, zum Beispiel den Originaltitel des Films."
-
-msgid "It is there: {}"
-msgstr "Er ist da: {}"
-
-msgid "{} more today."
-msgstr "Heute noch {}."
-
-msgid "This build of ExoMotion has no key for OpenSubtitles.com."
-msgstr "Diese Fassung von ExoMotion hat keinen Schlüssel für OpenSubtitles.com."
-
-msgid "OpenSubtitles.com gives five subtitles a day, and they are used up. More in {} hours."
-msgstr "OpenSubtitles.com gibt fünf Untertitel am Tag, und sie sind aufgebraucht. Mehr in {} Stunden."
-
-msgid "OpenSubtitles.com cannot be reached: {}"
-msgstr "OpenSubtitles.com ist nicht erreichbar: {}"
-
-msgid "The file cannot be written: {}"
-msgstr "Die Datei kann nicht geschrieben werden: {}"
-
-msgid "In the menu Subtitles, when a video is open."
-msgstr "Im Menü Untertitel, wenn ein Video offen ist."
 
 msgid "Save this stream from now on"
 msgstr "Diesen Stream ab jetzt speichern"
@@ -1352,9 +1292,6 @@ msgstr "Freier Platz: Was danach kommt, steht rechts"
 
 msgid "Line"
 msgstr "Linie"
-
-msgid "Show the window"
-msgstr "Fenster zeigen"
 
 msgid "Surround sound for headphones"
 msgstr "Raumklang für Kopfhörer"
@@ -1383,23 +1320,11 @@ msgstr "Jedes Lied"
 msgid "Every album"
 msgstr "Jedes Album"
 
-msgid "Icon beside the clock"
-msgstr "Symbol neben der Uhr"
-
 msgid "Message when a new song begins, or something is ready"
 msgstr "Meldung, wenn ein neues Lied beginnt oder etwas fertig ist"
 
 msgid "Only when the window is not in front."
 msgstr "Nur wenn das Fenster nicht vorne ist."
-
-msgid "Another website, for the browser"
-msgstr "Eine andere Website, im Browser"
-
-msgid "{0} becomes the name of the film. Empty: no button for it in the window that looks for subtitles."
-msgstr "{0} wird zum Namen des Films. Leer: kein Knopf dafür im Fenster für die Untertitelsuche."
-
-msgid "Open {} in the browser"
-msgstr "{} im Browser öffnen"
 
 msgid "HDR"
 msgstr "HDR"
@@ -1664,3 +1589,9 @@ msgstr "Drücken Sie „Ändern“ und dann die neue Taste. Esc: Es bleibt, wie 
 
 msgid "Where you were, bookmarks, tracks and the look of every video."
 msgstr "Wo Sie waren, Lesezeichen, Spuren und das Aussehen jedes Videos."
+
+msgid "Website for subtitles"
+msgstr "Website für Untertitel"
+
+msgid "“Find subtitles on the internet” opens it in the browser. {0} becomes the name of the film. Empty: no entry for it in the menu."
+msgstr "„Untertitel im Internet suchen“ öffnet sie im Browser. {0} wird zum Namen des Films. Leer: kein Eintrag dafür im Menü."

@@ -51,7 +51,7 @@ flowchart LR
 
 ### Hogyan működnek együtt vele a bővítmények
 
-A felvétel, a vágás, a tévé, a távvezérlés és az internetes felirat önálló programok. Az ExoMotion indítja el őket, és mindkét fél JSON-t ír, soronként egy üzenetet. Az üzenetek a `src/talk_*.rs` fájlokban vannak, és mindkét fél ezekkel
+A felvétel, a vágás, a tévé és a távvezérlés önálló programok. Az ExoMotion indítja el őket, és mindkét fél JSON-t ír, soronként egy üzenetet. Az üzenetek a `src/talk_*.rs` fájlokban vannak, és mindkét fél ezekkel
 fordul. Ha egy bővítmény összeomlik, a videó megy tovább; ha az ExoMotion felvétel közben áll le, a felvevő akkor is befejezi a fájlját.
 
 ### Más programok
@@ -80,7 +80,7 @@ kapcsolóval és MinGW-vel.
 A bővítmények a programmal együtt fordulnak, de a program mindegyiket maga mellett, a `plugins/NÉV` mappában keresi, a `plugin.toml` fájljával együtt, a skineket pedig a `skins` mappában:
 
 ```bash
-for p in recorder cutter cast remote subtitles; do
+for p in recorder cutter cast remote; do
   mkdir -p target/debug/plugins/$p
   cp target/debug/$p plugins/$p/plugin.toml target/debug/plugins/$p/
 done
@@ -88,8 +88,6 @@ cp -r ../exocommon/skins target/debug/
 ```
 
 A kész csomagokat a `packaging/archives.sh MAPPA` készíti a `cargo build --release --workspace` után, az AppImage-et a `packaging/appimage.sh`.
-
-A feliratkereséshez saját kulcs kell az [OpenSubtitles.com](https://www.opensubtitles.com/en/consumers) oldalról, a `Cargo.toml` melletti `opensubtitles.key` fájlba. Minden más enélkül is működik.
 
 ## Tesztelés
 

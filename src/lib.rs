@@ -43,7 +43,6 @@ mod talk_cutter;
 #[cfg(any(windows, target_os = "linux"))]
 mod talk_recorder;
 mod talk_remote;
-mod talk_subtitles;
 mod toolbar;
 mod tracks;
 mod unzip;
@@ -57,6 +56,7 @@ use exocommon::skin;
 
 slint::include_modules!();
 exocommon::settings_window!(SettingsWindow);
+exocommon::tray_icon!();
 
 /// A mistake in the program itself: what and where is written beside the settings. (On Windows it would be seen nowhere.)
 fn write_down_crashes() {

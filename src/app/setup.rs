@@ -42,7 +42,7 @@ pub fn offer(things: &[Thing], reason: Reason, asked_for: bool, then: impl Fn() 
         Ok(window) => window,
         Err(err) => return eprintln!("exomotion: setup: {err}"),
     };
-    super::skins::dress(&window);
+    super::skins::dress_all_parts(&window);
     window.set_reason(reason as i32);
     window.set_state(0);
     let steps: Rc<RefCell<Vec<Step>>> = Rc::default();

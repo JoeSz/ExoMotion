@@ -4,7 +4,7 @@ import { Button, LineEdit } from "std-widgets.slint";
 import { Act, Bar } from "bar.slint";
 import { Controls } from "controls.slint";
 import { Arranged, BarGroup, BigPlay, CornerStrip, IconBar, MiddleStrip, TopStrip } from "layouts.slint";
-import { Tray } from "tray.slint";
+import { ExoTray } from "@exo/tray.slint";
 import { SetupRow, SetupWindow } from "setup.slint";
 import { AboutWindow } from "about.slint";
 import { DevicePanel, SoundPanel, SoundValues, SubtitlePanel, SubtitleValues } from "panels.slint";
@@ -12,11 +12,11 @@ import { Entry, PlaylistBar } from "playlist.slint";
 import { LookValues, PicturePanel } from "picture.slint";
 import { Keys, Words } from "words.slint";
 import { RecorderWindow } from "recorder.slint";
-import { ConvertRow, ConvertValues, ConvertWindow, CutBar, CutPart } from "cutter.slint";
+import { CutBar, CutPart } from "cutter.slint";
+import { ConvertRow, ConvertValues, ConvertWindow } from "converter.slint";
 import { TextWindow } from "plugins.slint";
-import { FoundSubtitle, SubtitleWindow } from "subtitle_search.slint";
 import { AppIcons, Exo, SettingsTexts, SettingsWindow, SettingsWords } from "settings.slint";
-export { AboutWindow, Act, AppIcons, BarGroup, Bar, Icons, ConvertRow, ConvertValues, ConvertWindow, CutPart, Entry, Exo, FoundSubtitle, Keys, LookValues, RecorderWindow, SettingsTexts, SettingsWindow, SettingsWords, SetupRow, SetupWindow, SkinColors, SoundValues, SubtitleValues, SubtitleWindow, TextWindow, Theme, Tray, Words }
+export { AboutWindow, Act, AppIcons, BarGroup, Bar, Icons, ConvertRow, ConvertValues, ConvertWindow, CutPart, Entry, Exo, Keys, LookValues, RecorderWindow, SettingsTexts, SettingsWindow, SettingsWords, SetupRow, SetupWindow, SkinColors, SoundValues, SubtitleValues, TextWindow, Theme, ExoTray, Words }
 
 export struct Info {
     file: string, container: string, video: string, colours: string, decoder: string, sound: string, untouched: bool, lost: string

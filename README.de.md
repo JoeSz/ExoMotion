@@ -37,7 +37,7 @@ Die Überschriften führen zur ausführlichen Beschreibung im [Benutzerhandbuch]
 | **[Videoportale und Livestreams](docs/guide/de.md#videoportale-und-livestreams)** | YouTube und viele andere (mit yt-dlp), Livestreams, Webradio; speichert ein Video, oder einen Stream, während er läuft |
 | **[Bild](docs/guide/de.md#bild)** | Helligkeit, Kontrast, Farben, Schärfe, weniger Rauschen; Zoom, Drehen, schwarze Balken abschneiden, Streifen alter Aufnahmen entfernen, 3D-Filme; HDR |
 | **[Ton](docs/guide/de.md#ton)** | Equalizer, leise und laute Stellen angleichen, Raumklang für Kopfhörer, Musik gleich laut, Dolby Digital und DTS unverändert an einen Verstärker |
-| **[Untertitel](docs/guide/de.md#untertitel)** | Aus Dateien oder aus dem Internet, zwei gleichzeitig, nach Gehör angepasst, Größe, Farbe und Schriftart |
+| **[Untertitel](docs/guide/de.md#untertitel)** | Aus Dateien, zwei gleichzeitig, nach Gehör angepasst, Größe, Farbe und Schriftart |
 | **[Aufnehmen](docs/guide/de.md#den-bildschirm-aufnehmen)** | Einen Bildschirm, einen Teil davon, ein Fenster oder die Kamera, mit Ton und Mikrofon auf eigenen Spuren; die letzten 1 bis 30 Minuten, nachträglich gespeichert |
 | **[Schneiden](docs/guide/de.md#schneiden) und [Umwandeln](docs/guide/de.md#umwandeln)** | Ohne neu zu komprimieren oder genau auf das Bild; ganze Ordner mit x265, x264, AV1 oder der Grafikkarte; HDR10+ und Dolby Vision (Arten 8 und 10) bleiben erhalten |
 | **[Fernseher](docs/guide/de.md#auf-dem-fernseher) und [Handys](docs/guide/de.md#vom-handy-aus)** | Spielt auf einem Chromecast oder einem DLNA-Fernseher; lässt sich mit den Apps für Kodi, VLC und MPD steuern, mit KDE Connect oder im Browser des Handys |
@@ -63,7 +63,7 @@ Auf der [Seite der Veröffentlichungen](https://github.com/JoeSz/ExoMotion/relea
 
 ### Erweiterungen
 
-Aufnehmen, Schneiden und Umwandeln, Fernseher, die Fernbedienung und Untertitel aus dem Internet sind Erweiterungen. Sie stecken in jedem Download und lassen sich einzeln ausschalten. Weitere gehören in den
+Aufnehmen, Schneiden und Umwandeln, Fernseher und die Fernbedienung sind Erweiterungen. Sie stecken in jedem Download und lassen sich einzeln ausschalten. Weitere gehören in den
 Ordner, den **Einstellungen → Erweiterungen → Ordner öffnen** zeigt; wie man eine schreibt: [für Entwickler](docs/developer/de.md#eine-erste-erweiterung).
 
 ## Für Entwickler

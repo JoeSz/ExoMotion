@@ -152,7 +152,7 @@ impl App {
             };
             self.connect_recorder(&window);
             let settings = self.settings.borrow();
-            super::skins::dress(&window);
+            super::skins::dress_all_parts(&window);
             window.set_app_icon(window.global::<AppIcons>().invoke_at(settings.icon_number() as i32));
             let recorder = &settings.recorder;
             window.set_with_computer(recorder.computer);
