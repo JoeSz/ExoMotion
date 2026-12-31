@@ -1,6 +1,6 @@
 // The window that converts, with the controls of the settings (exocommon). The work is done by the plugin "cutter" (src/app/cutter.rs).
 import { ListView } from "std-widgets.slint";
-import { Button, ChoiceBox, ExoLook, LineEdit, Note, Progress, Say, Scroll, Setting, SpinBox, Switch, Toggle } from "@exo/settings.slint";
+import { Button, ChoiceBox, ExoLook, LineEdit, MenuDress, Note, Progress, Say, Scroll, Setting, SpinBox, Switch, Toggle } from "@exo/settings.slint";
 
 // `state`: 0 waiting, 1 at work, 2 done, 3 left out, 4 failed.
 export struct ConvertRow { name: string, about: string, chosen: bool, state: int, part: float, note: string }
@@ -15,12 +15,13 @@ export component ConvertWindow inherits Window {
     title: (state >= 2 ? round(all * 100) + " % – " : "") + @tr("Convert videos") + " – ExoMotion";
     in property <image> app-icon;
     icon: app-icon;
-    preferred-width: 820px;
+    preferred-width: max(820px, ExoLook.size * 58);
     preferred-height: 800px;
     min-width: 640px;
     min-height: 480px;
     background: ExoLook.window;
     default-font-size: ExoLook.size;
+    MenuDress { }
 
     in property <[ConvertRow]> files;
     in-out property <ConvertValues> wishes;

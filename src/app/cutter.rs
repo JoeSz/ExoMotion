@@ -183,7 +183,7 @@ impl App {
             }
             Err(reason) => {
                 if let Some(window) = self.window.upgrade() {
-                    window.invoke_show_note(window.global::<Words>().invoke_not_cut(reason.into()));
+                    window.invoke_tell(window.global::<Words>().invoke_not_cut(reason.into()), 2, "".into());
                 }
             }
         }
@@ -245,7 +245,7 @@ impl App {
                 parts.sort_by(|a, b| a.from.total_cmp(&b.from));
             } else {
                 self.cutter.begun.set(Some(from));
-                window.invoke_show_note(window.global::<Words>().invoke_ends_before());
+                window.invoke_tell(window.global::<Words>().invoke_ends_before(), 3, "".into());
             }
         }
         self.show_parts(window);
@@ -522,8 +522,12 @@ impl App {
             return true;
         }
         self.cutter.warned.set(Some(Instant::now()));
+        // (It has to be seen.)
+        if self.away.get() {
+            self.come_forward();
+        }
         if let Some(window) = self.window.upgrade() {
-            window.invoke_show_note(window.global::<Words>().invoke_still_works());
+            window.invoke_tell(window.global::<Words>().invoke_still_works(), 3, "".into());
         }
         false
     }
@@ -569,7 +573,11 @@ impl App {
         match loaded {
             Ok(()) => self.show_parts(window),
             Err(reason) => {
-                window.invoke_show_note(window.global::<Words>().invoke_ffmpeg_failed(reason.into()));
+                window.invoke_tell(
+                    window.global::<Words>().invoke_ffmpeg_failed(reason.into()),
+                    2,
+                    "".into(),
+                );
             }
         }
         self.show_missing();
@@ -603,8 +611,10 @@ impl App {
                 Err(()) => {
                     self.cutter.worker.replace(None);
                     if self.cutter.doing.get() != Doing::Nothing {
-                        window.invoke_show_note(
+                        window.invoke_tell(
                             window.global::<Words>().invoke_not_cut("the plugin has ended".into()),
+                            2,
+                            "".into(),
                         );
                         self.end_of_work(&window);
                     }
@@ -688,10 +698,14 @@ impl App {
                 let doing_cut = doing == Doing::Cutting;
                 if doing_cut {
                     let told = told.join(" ");
-                    window.invoke_show_note(match end {
-                        End::Done => words.invoke_cut_saved(name_of(&path).into(), told.into()),
-                        _ => words.invoke_not_cut(told.into()),
-                    });
+                    window.invoke_tell(
+                        match end {
+                            End::Done => words.invoke_cut_saved(name_of(&path).into(), told.into()),
+                            _ => words.invoke_not_cut(told.into()),
+                        },
+                        if end == End::Done { 1 } else { 2 },
+                        "".into(),
+                    );
                     return;
                 }
                 let (mut count, mut bytes_before, mut bytes_after) = self.cutter.count.get();

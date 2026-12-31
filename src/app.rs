@@ -5,6 +5,7 @@ mod cast;
 mod cutter;
 mod hdr;
 mod list;
+mod media;
 mod options;
 mod panels;
 mod plugins;
@@ -25,7 +26,7 @@ use crate::keys::{self, Keys, Wish};
 use crate::media_keys::{MediaKeys, Order};
 use crate::memory::{self, Memory};
 use crate::picture::{self, Area};
-use crate::player::{clock, name, seconds, Player, State, DELAY, LOUDER};
+use crate::player::{self, clock, name, seconds, Player, State, DELAY, LOUDER};
 use crate::playlist::Playlist;
 use crate::preview::Previews;
 use crate::settings::{self, Settings};
@@ -45,6 +46,16 @@ use watching::Watching;
 
 struct App {
     window: slint::Weak<MainWindow>,
+    /// The window was closed, and the program is only an icon beside the clock.
+    away: Cell<bool>,
+    /// So long it is written in the picture where one is.
+    place_until: Cell<Option<Instant>>,
+    /// The window with the information about the file, once it was opened.
+    media: RefCell<Option<media::Shown>>,
+    /// Whether the place beside the clock is dark, and when that was asked.
+    tray_dark: Cell<(bool, Instant)>,
+    /// The list before something was taken out of it, and what it was afterwards.
+    list_before: RefCell<Option<(Playlist, Vec<u64>)>>,
     player: Arc<Player>,
     /// Where the last file was, for the file dialog.
     folder: RefCell<Option<PathBuf>>,
@@ -299,10 +310,20 @@ impl App {
             }
             Act::FrameForward => player.step(true),
             Act::FrameBack => player.step(false),
-            Act::NextChapter => player.change_chapter(1),
-            Act::PreviousChapter => player.change_chapter(-1),
+            Act::NextChapter => {
+                player.change_chapter(1);
+                self.show_place();
+            }
+            Act::PreviousChapter => {
+                player.change_chapter(-1);
+                self.show_place();
+            }
             Act::AskTime => window.set_asking_time(player.state().file.is_some()),
             Act::Information => window.set_info_open(!window.get_info_open()),
+            Act::NextAspect => self.next_ratio(&window, false),
+            Act::NextCrop => self.next_ratio(&window, true),
+            Act::MediaInformation => self.show_media(&window, false),
+            Act::CodecInformation => self.show_media(&window, true),
             Act::NextFit => self.next_fit(&window),
             Act::BlackBars => self.toggle_bars(&window, &player.state()),
             Act::ZoomIn => self.zoom(&window, Some(true)),
@@ -315,7 +336,10 @@ impl App {
             Act::SwapEyes => self.change_look(|look| look.swap_eyes = !look.swap_eyes),
             Act::Picture => toggle_panel(&window, 1),
             Act::Sound => toggle_panel(&window, 2),
-            Act::SubtitleLook => toggle_panel(&window, 3),
+            Act::SubtitleLook => {
+                toggle_panel(&window, 3);
+                self.offer_fonts(&window);
+            }
             Act::Level => self.toggle_level(&window),
             Act::Headphones => {
                 let on = !self.settings.borrow().headphones;
@@ -430,6 +454,8 @@ impl App {
         });
         let set = |name: &str| !matches!(state.detail(name), "" | "no");
         window.set_part(i32::from(set("ab-loop-a")) + i32::from(set("ab-loop-b")));
+        self.write_place(&state, position);
+        self.watch_media(&window, &state);
         self.watch(&window, &state);
         self.fit_sound();
         self.watch_web(&window, &state);
@@ -532,12 +558,39 @@ impl App {
     }
 
     /// Tells the picture where it belongs.
+    /// It was jumped somewhere: for a moment the picture tells where that is.
+    fn show_place(&self) {
+        self.place_until.set(Some(Instant::now() + Duration::from_millis(1600)));
+    }
+
+    /// Ten times a second. (Music has no picture, and another device its own.)
+    fn write_place(&self, state: &State, position: f64) {
+        if !self.place_until.get().is_some_and(|until| until > Instant::now()) {
+            return self.place_until.set(None);
+        }
+        if state.file.is_some() && !state.is_music() && self.cast_state().is_none() {
+            self.player.write_in_picture(&player::place(position, state.duration));
+        }
+    }
+
     fn place(&self) {
         let Some(window) = self.window.upgrade() else { return };
         let (size, scale) = (window.window().size(), window.window().scale_factor());
         let (width, height) = (size.width as f32 / scale, size.height as f32 / scale);
         // The menu bar lies above what the .slint file knows of.
         let menu = (height - window.get_content_height()).max(0.0);
+        // What is written at the upper right does not lie behind a bar. (On Linux mpv draws only where the picture is. In mpv 720 is the height of all of it.)
+        let (above, beside, whole) = if cfg!(target_os = "linux") {
+            (0.0, 0.0, window.get_picture_height())
+        } else {
+            (menu + window.get_picture_y(), width - window.get_picture_width(), height)
+        };
+        let buttons = if matches!(window.get_layout(), 4 | 7) { 56.0 } else { 0.0 };
+        let mpv = |length: f32| length * 720.0 / whole.max(1.0);
+        self.player
+            .mpv()
+            .set("osd-margin-y", &(18.0 + mpv(above + buttons)).clamp(0.0, 600.0).round().to_string());
+        self.player.mpv().set("osd-margin-x", &(20.0 + mpv(beside)).clamp(0.0, 300.0).round().to_string());
         picture::place(
             &self.player,
             Area {
@@ -585,6 +638,11 @@ pub fn run(
     picture::attach(&window, &player)?;
     let app = Rc::new(App {
         window: window.as_weak(),
+        away: Cell::new(false),
+        place_until: Cell::default(),
+        media: RefCell::default(),
+        tray_dark: Cell::new((false, Instant::now())),
+        list_before: RefCell::default(),
         player: player.clone(),
         folder: RefCell::default(),
         settings: RefCell::new(settings),
@@ -666,17 +724,22 @@ pub fn run(
         }
         true
     });
-    let (on, weak) = (app.clone(), window.as_weak());
-    window.global::<crate::Keys>().on_of(move |id, _version| {
-        let language = weak.upgrade().map(|window| options::language(&window)).unwrap_or_default();
-        options::in_menu(&on.keys.borrow(), &id, &language).into()
-    });
+    let behind_title = |in_menu| {
+        let (on, weak) = (app.clone(), window.as_weak());
+        move |id: SharedString, _version| {
+            let language = weak.upgrade().map(|window| options::language(&window)).unwrap_or_default();
+            options::behind_title(&on.keys.borrow(), &id, &language, in_menu).into()
+        }
+    };
+    window.global::<crate::Keys>().on_of(behind_title(true));
+    window.global::<crate::Keys>().on_beside(behind_title(false));
     app.show_keys();
     let on = app.clone();
     // (Another device only jumps when the slider is let go.)
     window.on_drag(move |to| {
         if on.cast_state().is_none() {
             on.player.drag(f64::from(to));
+            on.show_place();
         }
     });
     let on = app.clone();
@@ -707,6 +770,14 @@ pub fn run(
     window.on_list_remove(move |id| on.remove_item(&id));
     let on = app.clone();
     window.on_list_move(move |id, place| on.move_item(&id, place));
+    let (on, weak) = (app.clone(), window.as_weak());
+    window.on_fonts_found(move || {
+        if let Some(window) = weak.upgrade() {
+            on.offer_fonts(&window);
+        }
+    });
+    let on = app.clone();
+    window.on_toast_done(move || on.take_list_back());
     let on = app.clone();
     window.on_list_searched(move || on.show_list());
     let on = app.clone();
@@ -814,7 +885,10 @@ pub fn run(
         on.player.set_output(&id);
     });
     let on = app.clone();
-    window.on_pick_chapter(move |id| on.player.set_chapter(id.parse().unwrap_or_default()));
+    window.on_pick_chapter(move |id| {
+        on.player.set_chapter(id.parse().unwrap_or_default());
+        on.show_place();
+    });
     let on = app.clone();
     window.on_typed_time(move |text| {
         let to = seconds(&text);
@@ -848,6 +922,9 @@ pub fn run(
     // Also when the settings or the recorder are still open: without the main window there is no program.
     let on = app.clone();
     window.window().on_close_requested(move || {
+        if on.goes_beside_clock() {
+            return slint::CloseRequestResponse::HideWindow;
+        }
         if !on.may_close() {
             return slint::CloseRequestResponse::KeepWindowShown;
         }
@@ -859,6 +936,7 @@ pub fn run(
     let clockwork = slint::Timer::default();
     clockwork.start(slint::TimerMode::Repeated, Duration::from_millis(100), move || {
         on.refresh();
+        on.watch_taskbar();
         on.watch_plugins();
         on.watch_cutter();
         on.watch_cast();
@@ -890,27 +968,22 @@ pub fn run(
             Err(err) => eprintln!("exomotion: media keys: {err}"),
         }
     });
-    let ended = slint::run_event_loop();
+    // (Not until the last window is closed: the program may only be an icon beside the clock then.)
+    let ended = slint::run_event_loop_until_quit();
     app.finish_options();
     app.end_watching();
     app.stop_saving();
     app.end_cutter();
     app.end_cast();
     app.end_remote();
+    drop(app.media.take());
     setup::end();
     about::end();
     drop(app.tray.take());
     #[cfg(any(windows, target_os = "linux"))]
     app.end_recorder();
     // First what matters: the rest is only tidying up.
-    let mut settings = app.settings.borrow().clone();
-    // (Without mpv the window began with its bars, whatever the settings say.)
-    if player.is_usable() {
-        settings.only_video = window.get_only_video();
-    }
-    settings.list_open = window.get_list_open();
-    settings.volume = player.state().volume;
-    settings.save();
+    app.save_settings(&window);
     clockwork.stop();
     picture::detach();
     let hidden = window.hide();

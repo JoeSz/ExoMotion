@@ -36,6 +36,8 @@ Von oben nach unten: das Menü, die Symbolleiste, das Bild und die Zeitleiste mi
 - **Die Liste** (Strg+L) öffnet sich rechts.
 - **Die rechte Maustaste** auf dem Bild öffnet ein kurzes Menü; damit holen Sie auch die Menüleiste zurück.
 - **Ansicht → Dateiinformationen** (Strg+I) zeigt Größe, Codecs, Bitrate und wie viele Bilder ausgelassen wurden.
+- **Ansicht → Medieninformationen** (Strg+Umschalt+I) öffnet ein Fenster mit dem, was in der Datei gespeichert ist (Titel, Interpret, Jahr …), **Codec-Informationen** (Strg+J) dasselbe Fenster mit allen Spuren: Codec, Bildgröße, Bitrate, Sprache. Die Werte lassen sich markieren und kopieren.
+- Wenn Sie im Film springen, steht oben rechts im Bild, wo Sie sind, in Schrift, Größe und Farbe der Untertitel.
 - **T** zeigt für einen Moment die Zeit und wie viel noch übrig ist.
 
 ![Das Feld mit den Dateiinformationen](../pictures/information-de.webp)
@@ -125,6 +127,7 @@ Für die Seiten von Videoportalen braucht es das Programm yt-dlp, für YouTube a
 - **Entrauschen** hilft bei alten oder dunklen Aufnahmen. Das erledigt die Grafikkarte.
 - **Farbabstufungen glätten** hilft, wenn ein Himmel Stufen hat.
 - **Video → Größe** (A): das ganze Bild, das Fenster füllen, so breit oder so hoch wie das Fenster, oder die Originalgröße. **Video → Zoom** und **Strg** mit dem Mausrad vergrößern es, Ziehen verschiebt es.
+- **Video → Seitenverhältnis** (Umschalt+A) streckt das Bild, wenn das Video ein falsches angibt; **Video → Auf ein Verhältnis zuschneiden** (Umschalt+C) schneidet ab, was darüber hinausgeht, für Balken, die C nicht findet. Nur beim Ansehen, und für dieses Video gemerkt; die Datei bleibt, wie sie ist.
 - **Video → Schwarze Balken abschneiden** (C) sucht sie und schneidet sie ab. Von selbst geschieht das nie.
 - **Video → Drehen** dreht und spiegelt Filme vom Handy, die auf der Seite liegen.
 - **Streifen** in bewegten Dingen (altes Fernsehen, Camcorder, DVDs) verschwinden von selbst, wenn das Video angibt, dass es sie hat. Sehen Sie trotzdem welche, drücken Sie **D**: Dann werden sie immer entfernt.
@@ -167,7 +170,7 @@ Untertitel neben dem Video (`film.srt`, `film.en.srt`) beginnen von selbst; ande
 
 - **Untertitel**: welche, oder keine; **V** nimmt die nächsten, **Umschalt+V** blendet sie aus.
 - **Zweite Untertitel (oben)** zeigt gleichzeitig eine andere Sprache: gut zum Lernen.
-- **Aussehen der Untertitel** (Strg+Alt+E): Größe, Position, Kontur, Farbe, Schriftart oder auf dunklem Kasten. Untertitel mit eigenem Aussehen (`.ass`) behalten es.
+- **Aussehen der Untertitel** (Strg+Alt+E): Schriftart (alle dieses Computers), fett, kursiv, Größe, Position, Kontur, beliebige Farbe oder auf dunklem Kasten. Auch unter **Einstellungen → Wiedergabe**. Untertitel mit eigenem Aussehen (`.ass`) behalten es.
 - **G** und **H** verschieben sie in der Zeit. Oder nach Gehör: Drücken Sie **Umschalt+H**, wenn Sie einen Satz hören, und **Umschalt+J**, wenn Sie ihn lesen.
 
 **Untertitel → Untertitel im Internet suchen** öffnet eine Website für Untertitel in Ihrem Browser, mit dem Namen des Films: feliratok.eu oder eine andere, die Sie unter **Einstellungen → Wiedergabe** angeben. ExoMotion selbst fragt niemanden.
@@ -285,7 +288,7 @@ Das Feld oben links sucht eine Einstellung, einen Befehl oder eine Erweiterung. 
 
 | Seite | Was dort ist |
 |---|---|
-| **Allgemein** | ein Fenster, Symbol neben der Uhr, Meldungen |
+| **Allgemein** | nur eines zur gleichen Zeit; Symbol neben der Uhr, sein Aussehen, und ob das Programm dort bleibt, wenn sein Fenster geschlossen wird; Meldungen; Größe der Schrift |
 | **Darstellung** | hell oder dunkel, Sprache, Symbol des Programms, Anordnung, Skin und seine Farben: [siehe oben](#eigene-knöpfe-und-eigenes-aussehen) |
 | **Knöpfe** | die Knöpfe und ihre Reihenfolge, Menüleiste, Symbolleiste: [siehe oben](#eigene-knöpfe-und-eigenes-aussehen) |
 | **Wiedergabe** | die übrigen Dateien des Ordners, Fortsetzen, Untertitel, die von selbst beginnen, Musik gleich laut, Website für Untertitel, Verstärker |
@@ -345,6 +348,8 @@ Nur für das, worum Sie es bitten: eine Adresse öffnen, ein fehlendes Programm 
 |---|---|---|
 | Einstellungen, was zu den Videos gemerkt wird, Skins, Erweiterungen | `%APPDATA%\exomotion` | `~/.config/exomotion` |
 | Geladene Programme (yt-dlp, Deno, ffmpeg) | `%LOCALAPPDATA%\exomotion\tools` | `~/.local/share/exomotion/tools` |
+
+Neue Einstellungen liegen im Ordner `exomotion-data` neben dem Programm, mit allem anderen aus der ersten Zeile: So lässt sich der Ordner des Programms ganz mitnehmen. Die Orte in der Tabelle gelten, wenn dort schon Einstellungen sind oder wenn neben das Programm nichts geschrieben werden kann.
 
 Aufnahmen und gespeicherte Videos liegen bei Ihren Videos im Ordner „ExoMotion“.
 

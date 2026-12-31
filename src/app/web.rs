@@ -213,7 +213,7 @@ impl App {
                 let _ = child.kill();
             }
             window.set_saving("".into());
-            window.invoke_show_note(words.invoke_saving_stopped());
+            window.invoke_tell(words.invoke_saving_stopped(), 0, "".into());
             return;
         }
         let state = self.player.state();
@@ -231,7 +231,7 @@ impl App {
             drop(search);
             // (Not looked for yet: then it is known in a moment.)
             self.look_for_tools();
-            window.invoke_show_note(words.invoke_yt_dlp_missing());
+            window.invoke_tell(words.invoke_yt_dlp_missing(), 3, "".into());
             return;
         };
         let words_for_it = tools.save_words(&file, self.settings.borrow().quality, &folder);
@@ -241,10 +241,10 @@ impl App {
         match started {
             Ok(child) => {
                 window.set_saving("0%".into());
-                window.invoke_show_note(words.invoke_saving_to(folder.display().to_string().into()));
+                window.invoke_tell(words.invoke_saving_to(folder.display().to_string().into()), 0, "".into());
                 self.saving.replace(Some(follow_video(child)));
             }
-            Err(err) => window.invoke_show_note(words.invoke_saving_failed(err.to_string().into())),
+            Err(err) => window.invoke_tell(words.invoke_saving_failed(err.to_string().into()), 2, "".into()),
         }
     }
 
@@ -257,7 +257,7 @@ impl App {
     fn save_stream(&self, window: &MainWindow, parts: &[live::Part], folder: &Path, title: &str) {
         let words = window.global::<Words>();
         let Some(ffmpeg) = super::cutter::tool("ffmpeg") else {
-            return window.invoke_show_note(words.invoke_stream_needs_ffmpeg());
+            return window.invoke_tell(words.invoke_stream_needs_ffmpeg(), 3, "".into());
         };
         let started = std::fs::create_dir_all(folder).and_then(|()| {
             let mut command = web::command(&ffmpeg);
@@ -267,10 +267,10 @@ impl App {
         match started {
             Ok(child) => {
                 window.set_saving("0:00".into());
-                window.invoke_show_note(words.invoke_saving_to(folder.display().to_string().into()));
+                window.invoke_tell(words.invoke_saving_to(folder.display().to_string().into()), 0, "".into());
                 self.saving.replace(Some(follow_stream(child)));
             }
-            Err(err) => window.invoke_show_note(words.invoke_saving_failed(err.to_string().into())),
+            Err(err) => window.invoke_tell(words.invoke_saving_failed(err.to_string().into()), 2, "".into()),
         }
     }
 
@@ -283,12 +283,12 @@ impl App {
             Err(end) => {
                 *saving = None;
                 window.set_saving("".into());
-                let text = match end {
-                    Ok(()) => words.invoke_saving_done(),
-                    Err(reason) => words.invoke_saving_failed(reason.into()),
+                let (text, tone) = match end {
+                    Ok(()) => (words.invoke_saving_done(), 1),
+                    Err(reason) => (words.invoke_saving_failed(reason.into()), 2),
                 };
                 self.notify_ready(window, &text);
-                window.invoke_show_note(text);
+                window.invoke_tell(text, tone, "".into());
             }
         }
     }

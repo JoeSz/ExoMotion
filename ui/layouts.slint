@@ -1,6 +1,7 @@
 // The other ways to arrange the slider and the buttons (Settings → Appearance → Layout). Which buttons there are, the user says in Settings → Buttons;
 // where they lie is decided in `arrange` in src/toolbar.rs. The numbers: 0 the usual one (ui/controls.slint), 1 line, 2 capsules, 3 centre, 4 island,
 // 5 side panel, 6 simple, 7 floating (as in GNOME Showtime: what plays lies in the middle of the picture). The colours and the icons are always those of the skin, or of the system.
+import { BarText } from "parts.slint";
 import { Icon, Icons, Theme } from "theme.slint";
 import { Act, Bar } from "bar.slint";
 import { CutPart } from "cutter.slint";
@@ -87,7 +88,7 @@ component Item inherits HorizontalLayout {
                 value <=> root.volume;
                 changed(to) => { root.set-volume(to); }
             }
-            if root.id == "volume" && root.unfolded: Text {
+            if root.id == "volume" && root.unfolded: BarText {
                 width: 46px;
                 text: root.state.untouched ? "S/PDIF" : root.state.muted ? "–" : round(root.volume) + " %";
                 // Louder than the file: it may distort.
@@ -143,7 +144,7 @@ component Shade inherits Rectangle {
     background: root.above ? @linear-gradient(180deg, #000000a0 0%, #00000000 100%) : @linear-gradient(0deg, #000000c0 0%, #00000000 100%);
 }
 
-component Times inherits Text {
+component Times inherits BarText {
     vertical-alignment: center;
     color: Theme.foreground;
 }
@@ -397,7 +398,7 @@ export component Arranged inherits Rectangle {
     if root.layout == 5: VerticalLayout {
         padding: 14px;
         spacing: 4px;
-        Text { height: 20px; text: root.title; color: Theme.foreground; font-weight: 600; overflow: elide; }
+        BarText { height: 20px; text: root.title; color: Theme.foreground; font-weight: 600; overflow: elide; }
         Text { height: 16px; text: root.about; color: Theme.foreground.with-alpha(0.65); font-size: 12px; overflow: elide; }
         FlatSlider {
             height: 20px;

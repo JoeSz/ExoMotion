@@ -28,7 +28,7 @@ const fn jump(id: &'static str, usual: &'static [&'static str], seconds: f64) ->
 }
 
 /// In the order of the settings window.
-pub const COMMANDS: [Command; 87] = [
+pub const COMMANDS: [Command; 91] = [
     act("toggle", &["Space"], Act::Toggle),
     act("stop", &["S"], Act::Stop),
     act("next-file", &["N"], Act::NextFile),
@@ -67,6 +67,8 @@ pub const COMMANDS: [Command; 87] = [
     act("subtitle-in-time", &[], Act::SubtitleInTime),
     act("next-fit", &["A", "Z"], Act::NextFit),
     act("black-bars", &["C"], Act::BlackBars),
+    act("next-aspect", &["Shift+A"], Act::NextAspect),
+    act("next-crop", &["Shift+C"], Act::NextCrop),
     act("zoom-in", &["Ctrl++"], Act::ZoomIn),
     act("zoom-out", &["Ctrl+-"], Act::ZoomOut),
     act("zoom-normal", &["Ctrl+0"], Act::ZoomNormal),
@@ -89,6 +91,8 @@ pub const COMMANDS: [Command; 87] = [
     act("show-list", &["Ctrl+L"], Act::ShowList),
     act("show-time", &["T"], Act::ShowTime),
     act("information", &["Ctrl+I"], Act::Information),
+    act("media-information", &["Ctrl+Shift+I"], Act::MediaInformation),
+    act("codec-information", &["Ctrl+J"], Act::CodecInformation),
     act("boss", &["Ctrl+Shift+B"], Act::Boss),
     act("open", &["Ctrl+O"], Act::Open),
     act("address", &["Ctrl+N"], Act::Address),

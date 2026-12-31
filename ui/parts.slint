@@ -14,6 +14,9 @@ export component Option inherits HorizontalLayout {
     VerticalLayout { alignment: center; toggle := Toggle { name: root.text; } }
 }
 
+// Numbers and names in the bars: these have their height, so their letters may become smaller, but not larger.
+export component BarText inherits Text { font-size: min(ExoLook.size, 14px); }
+
 // How much is done, 0 to 1; less than 0: nobody knows, but something goes on.
 export component Working inherits VerticalLayout {
     in property <float> done;

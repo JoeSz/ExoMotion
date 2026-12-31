@@ -15,7 +15,8 @@ pub const LOUDER: f64 = 5.0;
 /// One step of the keys for sound or subtitles that come too early or too late, in seconds.
 pub const DELAY: f64 = 0.05;
 /// What "File information" tells and what the look of the picture needs, by the names of mpv.
-const DETAILS: [&str; 31] = [
+const DETAILS: [&str; 32] = [
+    "metadata",
     "metadata/by-key/title",
     "metadata/by-key/artist",
     "metadata/by-key/album",
@@ -88,6 +89,8 @@ pub struct State {
     /// What yt-dlp has told about where the video is; nothing if it was not needed.
     pub page: Option<crate::live::Page>,
     pub tracks: Vec<Track>,
+    /// The same with everything that mpv tells of them (JSON), for the window with the information.
+    pub streams: String,
     pub chapters: Vec<Chapter>,
     /// The one that is played now.
     pub chapter: Option<usize>,
@@ -119,6 +122,7 @@ impl Default for State {
             page_title: None,
             page: None,
             tracks: Vec::new(),
+            streams: String::new(),
             chapters: Vec::new(),
             chapter: None,
             outputs: Vec::new(),
@@ -174,7 +178,10 @@ impl State {
                     self.page_title = told.as_ref().and_then(title_of_page);
                     self.page = told.as_ref().map(crate::live::page);
                 }
-                "track-list" => self.tracks = list(value.as_deref()),
+                "track-list" => {
+                    self.tracks = list(value.as_deref());
+                    self.streams = value.unwrap_or_default();
+                }
                 "chapter-list" => self.chapters = list(value.as_deref()),
                 // (-1: before the first one.)
                 "chapter" => self.chapter = value.and_then(|value| value.parse().ok()),
@@ -308,6 +315,7 @@ impl Player {
         };
         let decoder = crate::decoder::option(&settings.decoder, false);
         let subtitles = settings.subtitle_look.options();
+        let place = settings.subtitle_look.options_for_place();
         // (For trials: "name=value name=value".)
         let extra = std::env::var("EXOMOTION_MPV_OPTIONS").unwrap_or_default();
         let log = std::env::var("EXOMOTION_MPV_LOG").unwrap_or_default();
@@ -359,6 +367,7 @@ impl Player {
             ("af", filters.as_str()),
         ];
         options.extend(subtitles.iter().map(|(name, value)| (*name, value.as_str())));
+        options.extend(place.iter().map(|(name, value)| (name.as_str(), value.as_str())));
         options.extend(extra.split_whitespace().filter_map(|option| option.split_once('=')));
         if !settings.audio_device.is_empty() {
             options.push(("audio-device", &settings.audio_device));
@@ -603,6 +612,14 @@ impl Player {
         for (name, value) in look.options() {
             self.mpv.set(name, &value);
         }
+        for (name, value) in look.options_for_place() {
+            self.mpv.set(&name, &value);
+        }
+    }
+
+    /// A short text at the upper right of the picture, in the look of the subtitles.
+    pub fn write_in_picture(&self, text: &str) {
+        self.mpv.command(&["show-text", text, "350"]);
     }
 
     /// Subtitles in a second language, at the upper edge. `id`: the number of a track, or "no".
@@ -831,6 +848,23 @@ pub fn clock(seconds: f64) -> String {
     }
 }
 
+/// "00:15 / 1:30:20": where one is, written in the picture.
+pub fn place(position: f64, duration: f64) -> String {
+    let long = |seconds: f64| {
+        let text = clock(seconds);
+        if text.len() < 5 {
+            format!("0{text}")
+        } else {
+            text
+        }
+    };
+    if duration > 0.0 {
+        format!("{} / {}", long(position), long(duration))
+    } else {
+        long(position)
+    }
+}
+
 /// What was typed for a time: "90" (seconds), "1:30", "1:02:03", the seconds also with a fraction.
 pub fn seconds(text: &str) -> Option<f64> {
     let parts: Vec<&str> = text.trim().split(':').collect();
@@ -855,8 +889,12 @@ impl State {
     pub fn title(&self) -> String {
         let file = self.file.as_deref().unwrap_or_default();
         let title = self.page_title.as_deref().unwrap_or(self.detail("media-title"));
+        // (Of a file: the title that is written in it, as in VLC. mpv gives the name of the file for `media-title` if there is none.)
+        let written = self.detail("metadata/by-key/title").trim();
         if crate::web::is_address(file) && !title.is_empty() {
             title.into()
+        } else if !crate::web::is_address(file) && !written.is_empty() {
+            written.into()
         } else {
             name(file)
         }
@@ -874,6 +912,12 @@ pub fn name(file: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn where_one_is() {
+        assert_eq!(place(15.4, 5420.0), "00:15 / 1:30:20");
+        assert_eq!(place(754.0, 0.0), "12:34");
+    }
 
     #[test]
     fn clock_has_hours_only_when_needed() {
@@ -965,6 +1009,10 @@ mod tests {
             (state.error.clone(), state.position, state.duration, state.ended),
             (None, 5.0, 60.0, true)
         );
+        assert_eq!(state.title(), "a.mkv");
+        state.take(Event::Text("metadata/by-key/title".into(), Some("Autumn".into())));
+        assert_eq!(state.title(), "Autumn");
+        state.take(Event::Text("metadata/by-key/title".into(), None));
         // "Stop"
         state.take(Event::Text("path".into(), None));
         assert_eq!(state, State { failures: 1, ..State::default() });

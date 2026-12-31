@@ -51,6 +51,11 @@ impl App {
     pub fn come_forward(&self) {
         if let Some(window) = self.window.upgrade() {
             window.set_hidden_name(false);
+            if self.away.take() {
+                if let Err(err) = window.show() {
+                    eprintln!("exomotion: the window: {err}");
+                }
+            }
             picture::come_forward(&window);
         }
     }

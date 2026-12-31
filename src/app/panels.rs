@@ -2,11 +2,12 @@
 use super::App;
 use crate::player::{clock, State};
 use crate::preview::{Previews, Wish};
+use crate::skin::Rgb;
 use crate::sound::{Sound, CHANNELS, MOST, PRESETS};
 use crate::subtitles::SubtitleLook;
 use crate::tracks::Kind;
 use crate::{MainWindow, SoundValues, SubtitleValues, Words};
-use slint::{ComponentHandle, Image, Model};
+use slint::{ComponentHandle, Image, Model, ModelRc, VecModel};
 
 impl App {
     // The sound
@@ -101,9 +102,38 @@ impl App {
             place: look.place,
             font: look.font.as_str().into(),
             colour: look.colour,
+            own_colour: Rgb::typed(&look.own_colour)
+                .map_or(slint::Color::from_rgb_u8(255, 255, 255), |Rgb([r, g, b])| {
+                    slint::Color::from_rgb_u8(r, g, b)
+                }),
+            bold: look.bold,
+            italic: look.italic,
             outline: look.outline,
             on_box: look.on_box,
         });
+    }
+
+    /// The panel is opened: it wants to know which fonts there are.
+    pub fn offer_fonts(&self, window: &MainWindow) {
+        let Some(names) = crate::fonts::known() else {
+            // (That takes a moment.)
+            let weak = window.as_weak();
+            std::thread::spawn(move || {
+                crate::fonts::look();
+                let _ = weak.upgrade_in_event_loop(|window| window.invoke_fonts_found());
+            });
+            return;
+        };
+        let font = self.settings.borrow().subtitle_look.font.trim().to_string();
+        let mut all = vec![window.global::<Words>().invoke_usual_font()];
+        // (One that is not there, or not any more: it stays chosen.)
+        if !font.is_empty() && !names.contains(&font) {
+            all.push(font.as_str().into());
+        }
+        all.extend(names.iter().map(|name| name.as_str().into()));
+        let at = if font.is_empty() { 0 } else { all.iter().position(|name| *name == font).unwrap_or(0) };
+        window.set_font_at(at as i32);
+        window.set_fonts(ModelRc::new(VecModel::from(all)));
     }
 
     pub fn take_subtitle_look(&self, values: &SubtitleValues) {
@@ -112,6 +142,10 @@ impl App {
             place: values.place,
             font: values.font.as_str().into(),
             colour: values.colour,
+            own_colour: Rgb([values.own_colour.red(), values.own_colour.green(), values.own_colour.blue()])
+                .text(),
+            bold: values.bold,
+            italic: values.italic,
             outline: values.outline,
             on_box: values.on_box,
         };

@@ -198,6 +198,6 @@ A [hibajegyek oldalán](https://github.com/JoeSz/ExoMotion/issues). Ezek segíte
 - a verzió (**Súgó → Az ExoMotion névjegye**) és a rendszer, Linuxon az is, hogy X11 vagy Wayland, és melyik csomag
 - mit csináltál, mi történt, és mit vártál
 - széteső képnél: mit ír a **Beállítások → Videó** oldal a „Most” után, és ugyanilyen-e a processzorral is
-- összeomlás után a beállítások melletti `crash.txt` fájl (Linuxon `~/.config/exomotion`, Windowson `%APPDATA%\exomotion`)
+- összeomlás után a beállítások melletti `crash.txt` fájl (a program melletti `exomotion-data`, vagy Linuxon `~/.config/exomotion`, Windowson `%APPDATA%\exomotion`)
 
 Kérjük, ne csatolj olyan filmet, ami másé.

@@ -4,6 +4,7 @@ import { Act, Bar } from "bar.slint";
 import { CutPart } from "cutter.slint";
 import { IconButton } from "icon_button.slint";
 import { JumpSlider } from "jump_slider.slint";
+import { BarText } from "parts.slint";
 
 // One of the buttons, the free space between them, or the volume.
 component BarItem inherits HorizontalLayout {
@@ -33,7 +34,7 @@ component BarItem inherits HorizontalLayout {
             value <=> root.volume;
             changed(to) => { root.set-volume(to); }
         }
-        Text {
+        BarText {
             width: 44px;
             text: root.untouched ? "S/PDIF" : root.muted ? "–" : round(root.volume) + " %";
             // Louder than the file: it may distort.
@@ -114,7 +115,7 @@ export component Controls inherits Rectangle {
                 changed(to) => { root.dragging = true; root.drag(to); }
                 released(to) => { root.dragging = false; root.go-to(to); }
             }
-            Text { text: root.times; color: Theme.foreground; vertical-alignment: center; }
+            BarText { text: root.times; color: Theme.foreground; vertical-alignment: center; }
         }
 
         HorizontalLayout {
@@ -133,8 +134,8 @@ export component Controls inherits Rectangle {
                 act(what) => { root.act(what); }
                 set-volume(to) => { root.set-volume(to); }
             }
-            Text { width: self.text == "" ? 0px : 44px; horizontal-alignment: center; text: root.speed; color: Theme.foreground; vertical-alignment: center; }
-            if root.saving != "": Text { text: @tr("Saving: {}", root.saving); color: Theme.foreground; vertical-alignment: center; }
+            BarText { width: self.text == "" ? 0px : 44px; horizontal-alignment: center; text: root.speed; color: Theme.foreground; vertical-alignment: center; }
+            if root.saving != "": BarText { text: @tr("Saving: {}", root.saving); color: Theme.foreground; vertical-alignment: center; }
         }
     }
 }

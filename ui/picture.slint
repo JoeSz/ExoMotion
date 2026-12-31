@@ -1,6 +1,6 @@
 // The panel with the sliders for the picture.
 import { Icons } from "theme.slint";
-import { Button, ExoLook, Note, Say, Slider } from "@exo/settings.slint";
+import { Button, ExoLook, Note, Say, Scroll, Slider } from "@exo/settings.slint";
 import { Option } from "parts.slint";
 import { IconButton } from "icon_button.slint";
 
@@ -8,7 +8,9 @@ export struct LookValues {
     fit: int, eyes: int, swap-eyes: bool, mirror: bool, flip: bool, without-bars: bool, zoomed: bool,
     brightness: int, contrast: int, saturation: int, gamma: int, hue: int, sharpness: int, noise: int, smooth-bands: bool, deinterlace: bool,
     // 0: where the video says so, 1: always, 2: never.
-    combs: int
+    combs: int,
+    // The places in `RATIOS` of src/look.rs.
+    aspect: int, crop-to: int
 }
 
 export component Row inherits HorizontalLayout {
@@ -18,7 +20,7 @@ export component Row inherits HorizontalLayout {
     in property <int> most: 100;
     callback moved(int);
     spacing: 8px;
-    Say { width: 92px; text: root.name; overflow: elide; }
+    Say { width: ExoLook.size * 6.6; text: root.name; overflow: elide; }
     slider := Slider {
         horizontal-stretch: 1;
         accessible-label: root.name;
@@ -26,7 +28,7 @@ export component Row inherits HorizontalLayout {
         maximum: root.most;
         moved(to) => { root.moved(to); }
     }
-    Say { width: 36px; text: root.value; horizontal-alignment: right; }
+    Say { width: ExoLook.size * 2.6; text: root.value; horizontal-alignment: right; }
     // (No binding: the slider ends it with the first touch.)
     init => { slider.value = root.value; }
     changed value => { if (slider.value != root.value) { slider.value = root.value; } }
@@ -38,13 +40,19 @@ export component PicturePanel inherits Rectangle {
     callback usual;
     callback for-all;
     callback done;
-    width: 360px;
-    height: rows.preferred-height;
+    width: max(360px, ExoLook.size * 25);
+    // So high it may be; the rest is scrolled.
+    in property <length> room: 10000px;
+    height: min(rows.preferred-height, root.room);
     border-radius: 10px;
     background: ExoLook.window.with-alpha(0.94);
     TouchArea { }
 
+    Scroll {
+    long: rows.preferred-height;
     rows := VerticalLayout {
+        y: 0px;
+        height: self.preferred-height;
         padding: 12px;
         spacing: 2px;
         HorizontalLayout {
@@ -68,5 +76,6 @@ export component PicturePanel inherits Rectangle {
             Button { text: @tr("Usual for all videos"); clicked => { root.for-all(); } }
             Rectangle { }
         }
+    }
     }
 }

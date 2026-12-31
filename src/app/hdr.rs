@@ -216,7 +216,10 @@ impl App {
             lit,
             bar: self.hdr.held.get().is_some()
                 || self.hdr.moved.get().is_some_and(|moved| moved.elapsed() < SEEN),
-            note: window.get_note().into(),
+            note: Some(window.get_note())
+                .filter(|note| !note.is_empty())
+                .unwrap_or(window.get_toast())
+                .into(),
             mouse: self.hdr.mouse.get(),
         }
     }

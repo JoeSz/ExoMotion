@@ -1,4 +1,5 @@
-//! What the program remembers: `settings.toml` in the folder for settings of the user.
+//! What the program remembers: `settings.toml` in the folder `exomotion-data` beside the program; or in that of the user, if there are settings already, or where
+//! nothing can be written beside the program (exocommon/src/place.rs, the same for all Exo programs). Everything else that is remembered lies beside this file.
 use crate::look::Look;
 use crate::playlist::Repeat;
 use crate::skin::{Colors, OwnColors, Rgb};
@@ -8,6 +9,7 @@ use crate::talk_remote::Ways;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
+use std::sync::OnceLock;
 
 pub const LANGUAGES: [&str; 3] = ["hu", "de", "en"];
 /// In the order of `AppIcons` in ui/settings.slint and of `PICTURES` in src/app/options.rs; the first one is the usual one.
@@ -197,6 +199,8 @@ pub struct Settings {
     pub language: String,
     /// 0 as the system, 1 light, 2 dark.
     pub appearance: i32,
+    /// The size of the texts in all windows (exocommon::LETTERS).
+    pub letters: i32,
     /// The buttons below the picture in their order (src/toolbar.rs); empty: the usual ones.
     pub bar: Vec<String>,
     /// The bars above the picture, and the buttons of the icon bar; empty: the usual ones.
@@ -207,6 +211,10 @@ pub struct Settings {
     pub layout: String,
     /// An icon beside the clock, and messages of the desktop.
     pub tray: bool,
+    /// Closing the window leaves the program there. (The owner, 2026-12-31: usually not.)
+    pub tray_stays: bool,
+    /// One of `exocommon::tray::LOOKS`.
+    pub tray_look: String,
     pub notify: bool,
     pub headphones: bool,
     /// Who unpacks the video (src/decoder.rs).
@@ -224,7 +232,7 @@ pub struct Settings {
     /// One of `ICONS`.
     pub icon: String,
     pub subtitles: Subtitles,
-    /// A second start hands its files to the window that is there.
+    /// A second start hands its files to the window that is there. Asked with `is_alone`.
     pub one_window: bool,
     pub go_on: GoOn,
     /// Of the videos on web pages: at most so many lines, 0: the best there is, -1: only the sound.
@@ -267,12 +275,15 @@ impl Default for Settings {
             repeat: Repeat::Off,
             language: String::new(),
             appearance: 0,
+            letters: exocommon::USUAL_LETTERS,
             bar: Vec::new(),
             menu_bar: true,
             icon_bar: true,
             icons: Vec::new(),
             layout: String::new(),
             tray: true,
+            tray_stays: false,
+            tray_look: exocommon::tray::LOOKS[0].into(),
             notify: true,
             headphones: false,
             decoder: crate::decoder::AUTOMATIC.into(),
@@ -307,7 +318,13 @@ fn path() -> Option<PathBuf> {
     if let Some(path) = std::env::var_os("EXOMOTION_SETTINGS").filter(|path| !path.is_empty()) {
         return Some(path.into());
     }
-    Some(directories::BaseDirs::new()?.config_dir().join("exomotion").join("settings.toml"))
+    // (Asked once: the answer would be another one as soon as something is written.)
+    static FOLDER: OnceLock<PathBuf> = OnceLock::new();
+    let folder = FOLDER.get_or_init(|| {
+        let user = exocommon::place::user_folder("exomotion");
+        exocommon::place::choose("exomotion-data", &user, "settings.toml")
+    });
+    folder.is_absolute().then(|| folder.join("settings.toml"))
 }
 
 /// Where the program keeps what was opened last.
@@ -325,6 +342,11 @@ impl Settings {
             eprintln!("exomotion: settings: {err}");
             Settings::default()
         })
+    }
+
+    /// Only one of this program at a time. With the icon beside the clock always, what was chosen stays for later. (The owner, 2026-12-31.)
+    pub fn is_alone(&self) -> bool {
+        self.one_window || self.tray
     }
 
     /// Where the icon is in `ICONS`; one that is not there any more is the usual one.
@@ -372,6 +394,15 @@ mod tests {
         let odd: Settings = toml::from_str(odd).unwrap();
         let dark = odd.own_colors["garuda"].of(true);
         assert_eq!((odd.volume, dark.accent, dark.window), (130.0, None, color("#000000")));
+    }
+
+    #[test]
+    fn with_the_icon_there_is_only_one() {
+        let usual = Settings::default();
+        assert!(usual.tray && !usual.tray_stays && usual.tray_look == "auto" && usual.is_alone());
+        let several = Settings { one_window: false, ..usual };
+        assert!(several.is_alone());
+        assert!(!Settings { tray: false, ..several }.is_alone());
     }
 
     #[test]

@@ -378,8 +378,11 @@ msgstr "Az mpv-t nem sikerült letölteni: {}"
 msgid "Load mpv (55 MB)"
 msgstr "Az mpv letöltése (55 MB)"
 
-msgid "One window: another file opens in it"
-msgstr "Egy ablak: a másik fájl is ebben nyílik meg"
+msgid "Only one ExoMotion at a time: another file opens in it"
+msgstr "Csak egy példány: a másik fájl is ebben nyílik meg"
+
+msgid "With the icon beside the clock there is always only one."
+msgstr "Az óra melletti ikonnal mindig csak egy példány van."
 
 msgid "Counts from the next start on."
 msgstr "A következő indítástól érvényes."
@@ -1595,3 +1598,153 @@ msgstr "Feliratos weboldal"
 
 msgid "“Find subtitles on the internet” opens it in the browser. {0} becomes the name of the film. Empty: no entry for it in the menu."
 msgstr "A „Felirat keresése az interneten” ezt nyitja meg a böngészőben. A {0} helyére a film neve kerül. Ha üres, nincs ilyen menüpont."
+
+msgid "The list is empty now."
+msgstr "A lista most üres."
+
+msgid "Taken out of the list: {}"
+msgstr "Kikerült a listából: {}"
+
+msgid "Undo"
+msgstr "Visszavonás"
+
+msgid "Choose the colour"
+msgstr "Szín választása"
+
+msgid "Bold"
+msgstr "Félkövér"
+
+msgid "Italic"
+msgstr "Dőlt"
+
+msgid "Font, size, colour and place. Opens beside the video, so you see at once how it looks."
+msgstr "Betűtípus, méret, szín és hely. A videó mellett nyílik meg, így rögtön látod az eredményt."
+
+msgid "Media information…"
+msgstr "Médiaadatok…"
+
+msgid "Codec information…"
+msgstr "Kodekadatok…"
+
+msgid "Media information"
+msgstr "Médiaadatok"
+
+msgid "Codecs"
+msgstr "Kodekek"
+
+msgid "Copy all"
+msgstr "Összes másolása"
+
+msgid "Duration"
+msgstr "Hossz"
+
+msgid "Title"
+msgstr "Cím"
+
+msgid "Artist"
+msgstr "Előadó"
+
+msgid "Album"
+msgstr "Album"
+
+msgid "Artist of the album"
+msgstr "Az album előadója"
+
+msgid "Genre"
+msgstr "Műfaj"
+
+msgid "Date"
+msgstr "Dátum"
+
+msgid "Number"
+msgstr "Sorszám"
+
+msgid "Composer"
+msgstr "Zeneszerző"
+
+msgid "Director"
+msgstr "Rendező"
+
+msgid "Comment"
+msgstr "Megjegyzés"
+
+msgid "Description"
+msgstr "Leírás"
+
+msgid "Copyright"
+msgstr "Szerzői jog"
+
+msgid "Made with"
+msgstr "Készítő program"
+
+msgid "Language"
+msgstr "Nyelv"
+
+msgid "Written in the file"
+msgstr "A fájlba írt adatok"
+
+msgid "Nothing is written in this file."
+msgstr "Ebbe a fájlba semmi nincs beleírva."
+
+msgid "Cover"
+msgstr "Borító"
+
+msgid "Codec"
+msgstr "Kodek"
+
+msgid "Profile"
+msgstr "Profil"
+
+msgid "Size of the picture"
+msgstr "Képméret"
+
+msgid "Pictures per second"
+msgstr "Képkocka másodpercenként"
+
+msgid "Bit rate"
+msgstr "Bitráta"
+
+msgid "Kind of pixels"
+msgstr "Képpontformátum"
+
+msgid "Turned"
+msgstr "Elforgatva"
+
+msgid "Sampling rate"
+msgstr "Mintavétel"
+
+msgid "Marked as"
+msgstr "Jelölés"
+
+msgid "usual one"
+msgstr "alapértelmezett"
+
+msgid "only foreign parts"
+msgstr "csak az idegen nyelvű részek"
+
+msgid "From the file"
+msgstr "Ebből a fájlból"
+
+msgid "is played now"
+msgstr "most ez szól vagy látszik"
+
+msgid "General"
+msgstr "Általános"
+
+msgid "Aspect ratio: the next one"
+msgstr "Képarány: a következő"
+
+msgid "Cut to a ratio: the next one"
+msgstr "Levágás arányra: a következő"
+
+msgid "Nothing is cut off"
+msgstr "Semmit nem vág le"
+
+msgid "As in the video"
+msgstr "Ahogy a videóban van"
+
+msgid "Cut to a ratio"
+msgstr "Levágás arányra"
+
+msgid "Aspect ratio"
+msgstr "Képarány"

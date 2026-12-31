@@ -1,9 +1,10 @@
 // The settings: the window is that of all Exo programs (exocommon), what can be set is listed in src/app/options.rs. Here are only the texts, and what is drawn by
 // ExoMotion itself. Everything counts at once, there is nothing to confirm.
-import { Exo, Head, SettingsFrame } from "@exo/settings.slint";
+import { Exo, Head, MenuDress, SettingsFrame } from "@exo/settings.slint";
+import { ExoMenu } from "@exo/menu_colors.slint";
 import { LayoutCard, Layouts } from "layouts.slint";
 
-export { Exo }
+export { Exo, ExoMenu }
 
 // The icons of the program, in the order of `ICONS` in src/settings.rs.
 export global AppIcons {
@@ -23,7 +24,7 @@ export global AppIcons {
 export struct SettingsTexts {
     as-system: string, app-icon: string,
     layout: string, choose-buttons: string, canvas: string, without: string,
-    one-window: string, next-start: string, notify: string, not-in-front: string,
+    one-window: string, one-with-icon: string, next-start: string, notify: string, not-in-front: string,
     buttons: string, show-menu: string, show-icons: string, buttons-what: string, buttons-play: string, buttons-icons: string, as-usual: string,
     keys: string, keys-note: string, keys-usual: string,
     playback: string, with-folder: string, go-on: string, go-on-ask: string, go-on-there: string, go-on-never: string, forget-all: string, forget-what: string, forget: string,
@@ -36,7 +37,7 @@ export struct SettingsTexts {
     plugins-note: string, no-plugin: string, settings: string, plugins-folder: string, open-folder: string, plugin-problem: string, plugin-library: string, plugin-program: string,
     switched-on: string, version: string, offers: string,
     record: string, record-what: string, convert: string, convert-what: string, open: string, cast-what: string,
-    site: string, site-what: string,
+    site: string, site-what: string, subtitle-look: string, subtitle-look-what: string,
     phones: string, code: string, no-code: string, code-what: string, new-code: string, ways: string, apps-for: string, address: string, only-ads: string, mpc-what: string,
     page: string, page-what: string, kde: string
 }
@@ -46,7 +47,7 @@ export global SettingsWords {
     out property <SettingsTexts> texts: {
         as-system: @tr("As the system"), app-icon: @tr("Icon of the program"),
         layout: @tr("Layout: how the slider and the buttons lie"), choose-buttons: @tr("Choose the buttons…"), canvas: @tr("Around the video"), without: @tr("Without"),
-        one-window: @tr("One window: another file opens in it"), next-start: @tr("Counts from the next start on."),
+        one-window: @tr("Only one ExoMotion at a time: another file opens in it"), one-with-icon: @tr("With the icon beside the clock there is always only one."), next-start: @tr("Counts from the next start on."),
         notify: @tr("Message when a new song begins, or something is ready"), not-in-front: @tr("Only when the window is not in front."),
         buttons: @tr("Buttons"), show-menu: @tr("Show the menu bar"), show-icons: @tr("Show the icon bar"),
         buttons-what: @tr("Switch the buttons on and off, and drag the rows to put them in order. This counts for every layout and every skin. What does not fit into a narrow window is left out there."),
@@ -76,6 +77,7 @@ export global SettingsWords {
         record: @tr("Record the screen…"), record-what: @tr("{} starts and stops it from everywhere.", "Ctrl+Shift+F9"), convert: @tr("Convert videos…"),
         convert-what: @tr("Cutting is in the menu File, when a video is open."), open: @tr("Open"), cast-what: @tr("In the menu Playback, when a video is open."),
         site: @tr("Website for subtitles"), site-what: @tr("“Find subtitles on the internet” opens it in the browser. {0} becomes the name of the film. Empty: no entry for it in the menu.", "{}"),
+        subtitle-look: @tr("Look of the subtitles"), subtitle-look-what: @tr("Font, size, colour and place. Opens beside the video, so you see at once how it looks."),
         phones: @tr("Phones in my network may control ExoMotion"), code: @tr("Code"), no-code: @tr("Without a code everybody in your network can control ExoMotion."),
         code-what: @tr("The app asks for it as the password; the user name does not matter."), new-code: @tr("New code"), ways: @tr("Ways"), apps-for: @tr("Apps for {}", "{}"),
         address: @tr("Address: {0}, port: {1}", "{0}", "{1}"), only-ads: @tr("iPhone: only with advertisements."),
@@ -98,6 +100,7 @@ export component SettingsWindow inherits Window {
     in property <int> layout;
     callback layout-chosen(int);
 
+    MenuDress { }
     SettingsFrame {
         // How the slider and the buttons lie: small drawings, above the skins.
         if Exo.own == "layouts": VerticalLayout {

@@ -18,7 +18,7 @@ pub struct Item {
     pub file: String,
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Playlist {
     pub items: Vec<Item>,
     now: Option<u64>,
@@ -175,6 +175,10 @@ impl Playlist {
 
     pub fn clear(&mut self) {
         self.replace(&[], None);
+    }
+
+    pub fn ids(&self) -> Vec<u64> {
+        self.items.iter().map(|item| item.id).collect()
     }
 
     pub fn files(&self) -> Vec<String> {

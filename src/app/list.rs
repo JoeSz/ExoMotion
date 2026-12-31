@@ -2,9 +2,9 @@
 use super::App;
 use crate::files::{beside, unfold, write_list, SOUND, VIDEOS};
 use crate::player::name;
-use crate::playlist::Repeat;
+use crate::playlist::{Playlist, Repeat};
 use crate::{Entry, MainWindow, Words};
-use slint::{ComponentHandle, ModelRc, VecModel};
+use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::mpsc::channel;
@@ -119,10 +119,13 @@ impl App {
     }
 
     pub fn remove_item(&self, id: &str) {
-        if let Ok(id) = id.parse() {
-            self.list.borrow_mut().remove(id);
-            self.show_list();
-        }
+        let Ok(id) = id.parse() else { return };
+        let before = self.list.borrow().clone();
+        let Some(file) = before.items.iter().find(|item| item.id == id).map(|item| name(&item.file)) else {
+            return;
+        };
+        self.list.borrow_mut().remove(id);
+        self.offer_list_back(before, |words| words.invoke_taken_out(file.into()));
     }
 
     pub fn move_item(&self, id: &str, place: i32) {
@@ -133,8 +136,29 @@ impl App {
     }
 
     pub fn clear_list(&self) {
+        let before = self.list.borrow().clone();
         self.list.borrow_mut().clear();
+        self.offer_list_back(before, |words| words.invoke_list_emptied());
+    }
+
+    /// Something was taken out of the list: the message has "Undo" on it.
+    fn offer_list_back(&self, before: Playlist, text: impl FnOnce(&Words) -> SharedString) {
         self.show_list();
+        let now = self.list.borrow().ids();
+        self.list_before.replace(Some((before, now)));
+        if let Some(window) = self.window.upgrade() {
+            let words = window.global::<Words>();
+            window.invoke_tell(text(&words), 0, words.invoke_undo());
+        }
+    }
+
+    /// "Undo". (Not when the list has changed since.)
+    pub fn take_list_back(&self) {
+        let Some((before, after)) = self.list_before.take() else { return };
+        if self.list.borrow().ids() == after {
+            self.list.replace(before);
+            self.show_list();
+        }
     }
 
     pub fn toggle_shuffle(&self) {
@@ -237,8 +261,11 @@ impl App {
             let files = app.list.borrow().files();
             if let Err(err) = write_list(target.path(), &files) {
                 if let Some(window) = app.window.upgrade() {
-                    window
-                        .invoke_show_note(window.global::<Words>().invoke_not_saved(err.to_string().into()));
+                    window.invoke_tell(
+                        window.global::<Words>().invoke_not_saved(err.to_string().into()),
+                        2,
+                        "".into(),
+                    );
                 }
             }
         });

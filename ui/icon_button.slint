@@ -1,5 +1,7 @@
 
 import { Icon, Theme } from "theme.slint";
+import { ExoTip } from "@exo/look.slint";
+// Its name is shown while the mouse stands on it: the window has a `Tip` for that.
 // Flat, as in other players. (The push button of Qt does not become as narrow as an icon.)
 export component IconButton inherits Rectangle {
     in property <string> name;
@@ -14,6 +16,10 @@ export component IconButton inherits Rectangle {
     // White on a picture: a trace of dark behind it.
     in property <bool> shadow;
     callback clicked;
+    property <bool> over: area.has-hover;
+    changed over => { ExoTip.point(root.over, root.name, root.absolute-position, root.width, root.height); }
+    // (It has another name now: that of before is not true any more.)
+    changed name => { if (root.over) { ExoTip.hide(); } }
     width: 38px;
     height: 32px;
     border-radius: 5px;
@@ -27,8 +33,11 @@ export component IconButton inherits Rectangle {
     accessible-action-default => { root.clicked(); }
 
     area := TouchArea {
-        enabled: root.enabled;
-        clicked => { root.clicked(); }
+        // (Also of one that cannot be pressed now the name is told.)
+        clicked => {
+            ExoTip.hide();
+            if (root.enabled) { root.clicked(); }
+        }
     }
     if root.shadow: Image {
         y: (parent.height - self.height) / 2 + 1px;

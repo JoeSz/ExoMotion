@@ -3,7 +3,7 @@ use super::App;
 use crate::picture;
 use crate::settings::Settings;
 use crate::skin::{Colors, Rgb, Skin};
-use crate::{Exo, ExoColors, ExoWords, Icons, MainWindow, SettingsTexts, SkinColors, Theme};
+use crate::{Exo, ExoDress, ExoWords, Icons, MainWindow, SettingsTexts, SkinColors, Theme};
 use exocommon::settings::Maker;
 use exocommon::{CardSize, Looks, Plain, Sample};
 use slint::{Color, ComponentHandle, Global, Image, ModelRc, VecModel};
@@ -134,6 +134,8 @@ const SAMPLES: [(&str, &str); 4] = [
 struct Dress {
     /// 0 as the system, 1 light, 2 dark.
     scheme: i32,
+    /// How large the texts are.
+    letters: i32,
     /// The look that is seen now is the dark one.
     dark: bool,
     /// There is no skin (or it is gone).
@@ -203,8 +205,10 @@ pub fn put_on(window: &MainWindow, settings: &Settings) {
     let (one_colour, without) = (drawn.is_some_and(Skin::is_one_color), skin.is_none());
     let shown = for_slint(&colors);
     let language = super::options::language(window);
+    let letters = settings.letters.clamp(*exocommon::LETTERS.start(), *exocommon::LETTERS.end());
     DRESS.set(Dress {
         scheme,
+        letters,
         dark,
         without,
         language,
@@ -241,21 +245,14 @@ where
 /// Also for a window that has the controls of the settings (exocommon) in it.
 pub fn dress_all_parts<W>(window: &W)
 where
-    W: ComponentHandle,
+    W: ComponentHandle + ExoDress,
     for<'a> Theme<'a>: Global<'a, W>,
     for<'a> Icons<'a>: Global<'a, W>,
     for<'a> Exo<'a>: Global<'a, W>,
 {
     dress(window);
-    let now = now();
-    let shown = |rgb: Option<Rgb>| rgb.map(color).unwrap_or_default();
+    window.exo_dress(&now(), DRESS.with_borrow(|dress| dress.letters));
     let exo = window.global::<Exo>();
-    exo.set_colors(ExoColors {
-        window: shown(now.window),
-        text: shown(now.text),
-        side: shown(now.alternate()),
-        accent: shown(now.accent),
-    });
     // (The menu of a field; the others belong to the settings.)
     let (words, at) =
         (&exocommon::words::WORDS, DRESS.with_borrow(|dress| exocommon::words::language(&dress.language)));
@@ -288,6 +285,7 @@ impl App {
         self.options.borrow().iter().for_each(|options| dress(&options.window));
         self.cutter.window.borrow().iter().for_each(dress_all_parts);
         self.dress_text_window();
+        self.dress_media();
         super::about::dress();
         #[cfg(any(windows, target_os = "linux"))]
         self.recorder.window.borrow().iter().for_each(dress_all_parts);
@@ -316,6 +314,7 @@ impl App {
             if own {
                 app.dress_anew();
             }
+            app.fit_tray();
             app.show_options();
         })));
         picture::on_system_change(system_changed);

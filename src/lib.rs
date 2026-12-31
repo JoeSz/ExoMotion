@@ -8,6 +8,7 @@ mod app;
 mod decoder;
 mod drawn_bar;
 mod files;
+mod fonts;
 mod hdr;
 #[cfg(windows)]
 mod hotkey;
@@ -21,6 +22,7 @@ mod live;
 #[cfg(windows)]
 mod load_mpv;
 mod look;
+mod media;
 mod media_keys;
 mod memory;
 mod mpv;
@@ -57,6 +59,16 @@ use exocommon::skin;
 slint::include_modules!();
 exocommon::settings_window!(SettingsWindow);
 exocommon::tray_icon!();
+exocommon::common_look!(
+    MainWindow,
+    SettingsWindow,
+    AboutWindow,
+    ConvertWindow,
+    MediaWindow,
+    RecorderWindow,
+    SetupWindow,
+    TextWindow
+);
 
 /// A mistake in the program itself: what and where is written beside the settings. (On Windows it would be seen nowhere.)
 fn write_down_crashes() {
@@ -89,6 +101,8 @@ pub fn main() {
         println!("ExoMotion {}", env!("CARGO_PKG_VERSION"));
         return;
     }
+    // (Before there is a second thread.)
+    exocommon::own_menus();
     #[cfg(windows)]
     std::thread::spawn(|| update::clean_up(&integrate::program_file()));
     let settings = settings::Settings::load();
@@ -99,7 +113,7 @@ pub fn main() {
     }
     let (send, orders) = std::sync::mpsc::channel();
     // (Without mpv this program loads it and starts itself again: the new one must not hand its files back to it.)
-    if settings.one_window && mpv::is_there() {
+    if settings.is_alone() && mpv::is_there() {
         match one_instance::claim(&files) {
             one_instance::Claim::Handed => return,
             one_instance::Claim::Primary(listener) => {

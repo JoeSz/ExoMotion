@@ -1,6 +1,6 @@
 [package]
 name = "exomotion"
-version = "0.24.1"
+version = "0.25.0"
 edition = "2021"
 repository = "https://github.com/JoeSz/ExoMotion"
 license = "GPL-3.0-or-later"
@@ -34,6 +34,8 @@ serde_json = "1"
 rusqlite = { version = "0.38", features = ["bundled"] }
 # "2" before "10" (already used by ExoImageViewer).
 natord = "1"
+# The names of the fonts, for the subtitles (already used by Slint); on Linux the window of the starter needs it, too.
+fontdb = "0.24"
 # The language of the system.
 sys-locale = "0.3"
 toml = "1"
@@ -59,7 +61,6 @@ zbus = "5"
 x11rb = { version = "0.13", features = ["resource_manager"] }
 # That window, for when Qt is missing: letters and shapes (all already used by Slint), and loading the program.
 ab_glyph = "0.2"
-fontdb = "0.24"
 tiny-skia = { version = "0.12", default-features = false, features = ["std", "simd"] }
 libc = "0.2"
 # Copying the command there (as in ExoImageViewer; only through X11, so that the starter needs no library of the desktop).
@@ -78,6 +79,10 @@ windows-sys = { version = "0.59", features = [
 exocommon-build = { path = "../exocommon/build-help" }
 slint-build = "1.19"
 cpp_build = "0.5"
+
+# Slint's compiler with one change of ours: a menu inside a menu lies a little over the one it belongs to (exocommon/slint-compiler/README-exo.md).
+[patch.crates-io]
+i-slint-compiler = { path = "../exocommon/slint-compiler" }
 
 [profile.release]
 strip = true

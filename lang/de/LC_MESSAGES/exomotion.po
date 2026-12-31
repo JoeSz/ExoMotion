@@ -378,8 +378,11 @@ msgstr "mpv konnte nicht geladen werden: {}"
 msgid "Load mpv (55 MB)"
 msgstr "mpv laden (55 MB)"
 
-msgid "One window: another file opens in it"
-msgstr "Ein Fenster: weitere Dateien öffnen sich darin"
+msgid "Only one ExoMotion at a time: another file opens in it"
+msgstr "Nur ein ExoMotion: weitere Dateien öffnen sich darin"
+
+msgid "With the icon beside the clock there is always only one."
+msgstr "Mit dem Symbol neben der Uhr gibt es immer nur eines."
 
 msgid "Counts from the next start on."
 msgstr "Gilt ab dem nächsten Start."
@@ -1595,3 +1598,153 @@ msgstr "Website für Untertitel"
 
 msgid "“Find subtitles on the internet” opens it in the browser. {0} becomes the name of the film. Empty: no entry for it in the menu."
 msgstr "„Untertitel im Internet suchen“ öffnet sie im Browser. {0} wird zum Namen des Films. Leer: kein Eintrag dafür im Menü."
+
+msgid "The list is empty now."
+msgstr "Die Liste ist jetzt leer."
+
+msgid "Taken out of the list: {}"
+msgstr "Aus der Liste genommen: {}"
+
+msgid "Undo"
+msgstr "Rückgängig"
+
+msgid "Choose the colour"
+msgstr "Farbe wählen"
+
+msgid "Bold"
+msgstr "Fett"
+
+msgid "Italic"
+msgstr "Kursiv"
+
+msgid "Font, size, colour and place. Opens beside the video, so you see at once how it looks."
+msgstr "Schriftart, Größe, Farbe und Platz. Öffnet sich neben dem Video, so sehen Sie das Ergebnis sofort."
+
+msgid "Media information…"
+msgstr "Medieninformationen…"
+
+msgid "Codec information…"
+msgstr "Codec-Informationen…"
+
+msgid "Media information"
+msgstr "Medieninformationen"
+
+msgid "Codecs"
+msgstr "Codecs"
+
+msgid "Copy all"
+msgstr "Alles kopieren"
+
+msgid "Duration"
+msgstr "Dauer"
+
+msgid "Title"
+msgstr "Titel"
+
+msgid "Artist"
+msgstr "Interpret"
+
+msgid "Album"
+msgstr "Album"
+
+msgid "Artist of the album"
+msgstr "Interpret des Albums"
+
+msgid "Genre"
+msgstr "Genre"
+
+msgid "Date"
+msgstr "Datum"
+
+msgid "Number"
+msgstr "Nummer"
+
+msgid "Composer"
+msgstr "Komponist"
+
+msgid "Director"
+msgstr "Regie"
+
+msgid "Comment"
+msgstr "Kommentar"
+
+msgid "Description"
+msgstr "Beschreibung"
+
+msgid "Copyright"
+msgstr "Copyright"
+
+msgid "Made with"
+msgstr "Erstellt mit"
+
+msgid "Language"
+msgstr "Sprache"
+
+msgid "Written in the file"
+msgstr "In der Datei gespeichert"
+
+msgid "Nothing is written in this file."
+msgstr "In dieser Datei ist nichts gespeichert."
+
+msgid "Cover"
+msgstr "Cover"
+
+msgid "Codec"
+msgstr "Codec"
+
+msgid "Profile"
+msgstr "Profil"
+
+msgid "Size of the picture"
+msgstr "Bildgröße"
+
+msgid "Pictures per second"
+msgstr "Bilder pro Sekunde"
+
+msgid "Bit rate"
+msgstr "Bitrate"
+
+msgid "Kind of pixels"
+msgstr "Pixelformat"
+
+msgid "Turned"
+msgstr "Gedreht"
+
+msgid "Sampling rate"
+msgstr "Abtastrate"
+
+msgid "Marked as"
+msgstr "Markiert als"
+
+msgid "usual one"
+msgstr "Standard"
+
+msgid "only foreign parts"
+msgstr "nur fremdsprachige Stellen"
+
+msgid "From the file"
+msgstr "Aus der Datei"
+
+msgid "is played now"
+msgstr "wird gerade abgespielt"
+
+msgid "General"
+msgstr "Allgemein"
+
+msgid "Aspect ratio: the next one"
+msgstr "Seitenverhältnis: das nächste"
+
+msgid "Cut to a ratio: the next one"
+msgstr "Auf ein Verhältnis zuschneiden: das nächste"
+
+msgid "Nothing is cut off"
+msgstr "Nichts wird abgeschnitten"
+
+msgid "As in the video"
+msgstr "Wie im Video"
+
+msgid "Cut to a ratio"
+msgstr "Auf ein Verhältnis zuschneiden"
+
+msgid "Aspect ratio"
+msgstr "Seitenverhältnis"

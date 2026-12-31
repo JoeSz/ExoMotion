@@ -1,5 +1,5 @@
 // Plugins (src/app/plugins.rs): the window for a text that one gives. With the controls of the settings (exocommon).
-import { Button, Exo, ExoLook, Scroll } from "@exo/settings.slint";
+import { Button, Exo, ExoLook, MenuDress, Scroll } from "@exo/settings.slint";
 
 export component TextWindow inherits Window {
     in property <string> name;
@@ -12,6 +12,7 @@ export component TextWindow inherits Window {
     min-height: 220px;
     background: ExoLook.window;
     default-font-size: ExoLook.size;
+    MenuDress { }
     forward-focus: shown;
     FocusScope {
         capture-key-pressed(event) => {

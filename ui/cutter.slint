@@ -38,8 +38,8 @@ export component CutBar inherits Rectangle {
         spacing: 6px;
         HorizontalLayout {
             spacing: 8px;
-            Button { text: @tr("Begins here") + Keys.of("cut-begin", Keys.version); clicked => { root.begin(); } }
-            Button { text: @tr("Ends here") + Keys.of("cut-end", Keys.version); enabled: root.parts.length > 0; clicked => { root.end(); } }
+            Button { text: @tr("Begins here") + Keys.beside("cut-begin", Keys.version); clicked => { root.begin(); } }
+            Button { text: @tr("Ends here") + Keys.beside("cut-end", Keys.version); enabled: root.parts.length > 0; clicked => { root.end(); } }
             Option { horizontal-stretch: 0; text: @tr("Exactly to the picture"); checked <=> root.exact; toggled => { root.changed-wishes(); } }
             if root.parts.length > 1: Option { horizontal-stretch: 0; text: @tr("All parts in one file"); checked <=> root.together; toggled => { root.changed-wishes(); } }
             Rectangle { horizontal-stretch: 1; }

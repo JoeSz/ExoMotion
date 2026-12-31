@@ -134,8 +134,10 @@ impl App {
         window.set_plugin_part(0.0);
         let words = window.global::<Words>();
         match end {
-            Err(why) if why.is_empty() => window.invoke_show_note(words.invoke_plugin_stopped(name.into())),
-            Err(why) => window.invoke_show_note(words.invoke_plugin_failed(name.into(), why.into())),
+            Err(why) if why.is_empty() => {
+                window.invoke_tell(words.invoke_plugin_stopped(name.into()), 0, "".into())
+            }
+            Err(why) => window.invoke_tell(words.invoke_plugin_failed(name.into(), why.into()), 2, "".into()),
             Ok(given) => {
                 if let Some(text) = given.text {
                     self.show_text(&name, &text);

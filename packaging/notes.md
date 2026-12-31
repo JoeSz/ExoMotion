@@ -5,7 +5,18 @@ The settings have a new window, the other windows look like it, and ExoMotion sa
 - **Colours of your own:** every colour of a skin can be changed at any time, for light and dark; the skin itself stays as it is. The icons can be those of another skin
 - **Linux:** when Qt is missing or too old, a window says so, tells what helps on your system, and can install what is missing
 - **All other windows and panels** (recorder, converter, cutting, picture, sound, subtitles, About ...) have the same controls as the settings, in the colours of the skin
-- **Icon beside the clock:** the one that all Exo programs share
+- **Icon beside the clock:** the one that all Exo programs share, in one colour that fits the system, or coloured. If you want, the program stays there when its window is closed (Settings → General): a video waits then, music goes on. With the icon there is always only one ExoMotion
+- **Size of the letters:** 10 to 24, for texts, buttons and menus
+- **The settings lie beside the program** (folder `exomotion-data`), so that its folder can be taken along whole. Who has settings already keeps them where they are
+- **Menus** with icons and a soft shadow, in the colours of the skin, on Linux and on Windows
+- **Subtitles:** every font of the computer in a list, bold, italic, and any colour
+- **A start page** as in ExoImageViewer: a field to drop a video on, or to click
+- **Aspect ratio** and **cut to a ratio** while watching (Shift+A, Shift+C): 16:9, 4:3, 2.35:1 and others; the file stays as it is
+- **Media and codec information** in a window of their own (Ctrl+Shift+I, Ctrl+J), to mark and to copy
+- **Where you are in the film** is written in its picture when you jump, in the look of the subtitles
+- **The title that is written in a film** stands in the title bar, not the name of the file
+- **The name of an icon** is shown while the mouse stands on it
+- **Undo** when something was taken out of the list
 
 **Changed**
 - **Subtitles from the internet:** the entry in the menu opens a website in the browser, with the name of the film: feliratok.eu, or another one that you choose under Settings → Playback. The search at OpenSubtitles.com is gone for now

@@ -1,6 +1,9 @@
 // The window. Where nothing is drawn, the picture of mpv is seen (src/picture).
 import { Icons, SkinColors, Theme } from "theme.slint";
-import { Button, LineEdit } from "std-widgets.slint";
+import { Button, ExoLook, LineEdit, MenuDress, Toast } from "@exo/settings.slint";
+import { Tip } from "@exo/controls.slint";
+import { ExoMenuIcons } from "@exo/menu_icons.slint";
+import { ExoMenu } from "@exo/menu_colors.slint";
 import { Act, Bar } from "bar.slint";
 import { Controls } from "controls.slint";
 import { Arranged, BarGroup, BigPlay, CornerStrip, IconBar, MiddleStrip, TopStrip } from "layouts.slint";
@@ -15,8 +18,10 @@ import { RecorderWindow } from "recorder.slint";
 import { CutBar, CutPart } from "cutter.slint";
 import { ConvertRow, ConvertValues, ConvertWindow } from "converter.slint";
 import { TextWindow } from "plugins.slint";
+import { StartPage } from "start_page.slint";
+import { MediaLine, MediaWindow, MediaWords } from "media.slint";
 import { AppIcons, Exo, SettingsTexts, SettingsWindow, SettingsWords } from "settings.slint";
-export { AboutWindow, Act, AppIcons, BarGroup, Bar, Icons, ConvertRow, ConvertValues, ConvertWindow, CutPart, Entry, Exo, Keys, LookValues, RecorderWindow, SettingsTexts, SettingsWindow, SettingsWords, SetupRow, SetupWindow, SkinColors, SoundValues, SubtitleValues, TextWindow, Theme, ExoTray, Words }
+export { AboutWindow, Act, AppIcons, BarGroup, Bar, Icons, ConvertRow, ConvertValues, ConvertWindow, CutPart, Entry, Exo, ExoMenu, Keys, LookValues, RecorderWindow, SettingsTexts, SettingsWindow, SettingsWords, SetupRow, SetupWindow, SkinColors, SoundValues, SubtitleValues, TextWindow, Theme, ExoTray, Words, MediaLine, MediaWindow, MediaWords }
 
 export struct Info {
     file: string, container: string, video: string, colours: string, decoder: string, sound: string, untouched: bool, lost: string
@@ -28,7 +33,7 @@ component InfoRow inherits HorizontalLayout {
     visible: value != "";
     spacing: 10px;
     height: value == "" ? 0px : self.preferred-height;
-    Text { width: 120px; text: root.name; color: Theme.foreground.with-alpha(0.65); wrap: word-wrap; }
+    Text { width: ExoLook.size * 8.6; text: root.name; color: Theme.foreground.with-alpha(0.65); wrap: word-wrap; }
     Text { horizontal-stretch: 1; text: root.value; color: Theme.foreground; wrap: word-wrap; }
 }
 
@@ -44,6 +49,8 @@ export component MainWindow inherits Window {
     min-width: 480px;
     min-height: 300px;
     background: Theme.background;
+    default-font-size: ExoLook.size;
+    MenuDress { }
 
     in-out property <bool> only-video;
     // The window fills the monitor. (Not bound to `full-screen`: under Windows that was taken back before it counted. See `fill_monitor` in src/app.rs.)
@@ -156,6 +163,10 @@ export component MainWindow inherits Window {
     callback set-preset(int);
     callback sound-for-all;
     callback subtitle-look-changed;
+    // The names of all fonts, before them "The usual one"; and which one is chosen.
+    in property <[string]> fonts;
+    in property <int> font-at;
+    callback fonts-found;
     callback pick-second(string);
     in property <[Entry]> bookmarks;
     // How much of the part to repeat is set: its beginning, its end.
@@ -272,6 +283,20 @@ export component MainWindow inherits Window {
     callback system-colours-changed;
     changed system-dark => { root.system-colours-changed(); }
 
+    // The field in the middle, when nothing is open. (Above the controls that lie over the picture.)
+    property <length> start-room: root.picture-height - (root.floats && root.layout != 5 ? 130px : 0px);
+    property <length> start-width: min(root.picture-width - 24px, max(520px, ExoLook.size * 37));
+    property <length> start-height: min(root.start-room - 24px, max(290px, ExoLook.size * 20));
+    property <length> start-x: (root.picture-width - root.start-width) / 2;
+    property <length> start-y: root.picture-y + (root.start-room - root.start-height) / 2;
+    property <bool> over-start: !root.loaded && over-picture.has-hover
+        && over-picture.mouse-x + over-picture.absolute-position.x > root.start-x + drop-here.absolute-position.x && over-picture.mouse-x + over-picture.absolute-position.x < root.start-x + drop-here.absolute-position.x + root.start-width
+        && over-picture.mouse-y + over-picture.absolute-position.y > root.start-y + drop-here.absolute-position.y && over-picture.mouse-y + over-picture.absolute-position.y < root.start-y + drop-here.absolute-position.y + root.start-height;
+    function begin() {
+        if (root.can-load-mpv) { root.load-mpv(); } else if (root.usable) { root.act(Act.open); }
+        keys.focus();
+    }
+
     // A short message on the picture.
     out property <string> note;
     // What was done in the window of mpv (src/app/hdr.rs).
@@ -280,7 +305,26 @@ export component MainWindow inherits Window {
         root.note = text;
         note-end.restart();
     }
-    note-end := Timer { interval: 1.8s; running: root.note != ""; triggered => { root.note = ""; } }
+    // (A long one has to be read.)
+    note-end := Timer { interval: root.note.character-count > 90 ? 6s : 1.8s; running: root.note != ""; triggered => { root.note = ""; } }
+    // Something was done, or could not be done; `tone` as in `Toast`, `action`: "Undo", or nothing.
+    out property <string> toast;
+    property <string> toast-action;
+    property <int> toast-tone;
+    callback toast-done;
+    public function tell(text: string, tone: int, action: string) {
+        // (That one has only one line.)
+        if (action == "" && text.character-count > 90) {
+            root.toast = "";
+            root.show-note(text);
+        } else {
+            root.toast = text;
+            root.toast-tone = tone;
+            root.toast-action = action;
+            toast-end.restart();
+        }
+    }
+    toast-end := Timer { interval: root.toast-tone == 2 || root.toast-action != "" ? 8s : 5s; running: root.toast != ""; triggered => { root.toast = ""; } }
     public function focus-keys() { keys.focus(); }
     function close-address() { root.asking-address = false; keys.focus(); }
     function close-time() { root.asking-time = false; keys.focus(); }
@@ -296,42 +340,42 @@ export component MainWindow inherits Window {
         visible: !root.bare && root.show-menu;
         Menu {
             title: @tr("File");
-            MenuItem { title: @tr("Open…") + Keys.of("open", Keys.version); enabled: root.usable; activated => { root.act(Act.open); } }
-            MenuItem { title: @tr("Open a folder…") + Keys.of("open-folder", Keys.version); enabled: root.usable; activated => { root.act(Act.open-folder); } }
+            MenuItem { icon: ExoMenuIcons.open; title: @tr("Open…") + Keys.of("open", Keys.version); enabled: root.usable; activated => { root.act(Act.open); } }
+            MenuItem { icon: ExoMenuIcons.folder; title: @tr("Open a folder…") + Keys.of("open-folder", Keys.version); enabled: root.usable; activated => { root.act(Act.open-folder); } }
             MenuItem { title: @tr("Open an address…") + Keys.of("address", Keys.version); enabled: root.usable; activated => { root.act(Act.address); } }
             Menu {
                 title: @tr("Opened last");
                 enabled: root.recent.length > 0 && root.usable;
                 for entry in root.recent: MenuItem { title: entry.name; activated => { root.open-recent(entry.id); } }
                 MenuSeparator { }
-                MenuItem { title: @tr("Forget them all"); activated => { root.act(Act.clear-recent); } }
+                MenuItem { icon: ExoMenuIcons.delete; title: @tr("Forget them all"); activated => { root.act(Act.clear-recent); } }
             }
             MenuSeparator { }
             MenuItem { title: @tr("Add to the list…") + Keys.of("add-files", Keys.version); enabled: root.usable; activated => { root.act(Act.add-files); } }
-            MenuItem { title: @tr("Save the list…") + Keys.of("save-list", Keys.version); enabled: root.list-count > 0; activated => { root.act(Act.save-list); } }
-            MenuItem { title: @tr("Empty the list"); enabled: root.list-count > 0; activated => { root.act(Act.clear-list); } }
+            MenuItem { icon: ExoMenuIcons.save; title: @tr("Save the list…") + Keys.of("save-list", Keys.version); enabled: root.list-count > 0; activated => { root.act(Act.save-list); } }
+            MenuItem { icon: ExoMenuIcons.delete; title: @tr("Empty the list"); enabled: root.list-count > 0; activated => { root.act(Act.clear-list); } }
             if root.can-record: MenuItem { title: @tr("Record the screen…") + Keys.of("recorder", Keys.version); activated => { root.act(Act.recorder); } }
-            if root.can-cut: MenuItem { title: @tr("Cut…") + Keys.of("cut", Keys.version); checkable: true; checked: root.cutting; enabled: root.loaded && !root.on-web; activated => { root.act(Act.cut); } }
+            if root.can-cut: MenuItem { icon: ExoMenuIcons.cut; title: @tr("Cut…") + Keys.of("cut", Keys.version); checkable: true; checked: root.cutting; enabled: root.loaded && !root.on-web; activated => { root.act(Act.cut); } }
             if root.can-cut: MenuItem { title: @tr("Convert videos…") + Keys.of("convert", Keys.version); activated => { root.act(Act.convert); } }
             Menu {
                 title: @tr("Plugins");
                 for entry[number] in root.plugin-actions: MenuItem { title: entry.name; enabled: root.plugin-running == "" && (!entry.chosen || root.loaded); activated => { root.run-plugin(number); } }
-                if root.plugin-running != "": MenuItem { title: @tr("Stop: {}", root.plugin-running); activated => { root.act(Act.stop-plugin); } }
+                if root.plugin-running != "": MenuItem { icon: ExoMenuIcons.stop; title: @tr("Stop: {}", root.plugin-running); activated => { root.act(Act.stop-plugin); } }
                 if root.plugin-actions.length > 0: MenuSeparator { }
                 MenuItem { title: @tr("Manage plugins…") + Keys.of("plugins", Keys.version); activated => { root.act(Act.plugins); } }
             }
-            MenuItem { title: @tr("Settings…") + Keys.of("settings", Keys.version); activated => { root.act(Act.settings); } }
+            MenuItem { icon: ExoMenuIcons.settings; title: @tr("Settings…") + Keys.of("settings", Keys.version); activated => { root.act(Act.settings); } }
             MenuSeparator { }
             MenuItem { title: @tr("Take the rest of the folder into the list"); checkable: true; checked: root.with-folder; activated => { root.act(Act.with-folder); } }
             MenuItem { title: @tr("Remember nothing for now") + Keys.of("private", Keys.version); checkable: true; checked: root.private; activated => { root.act(Act.private); } }
-            MenuItem { title: @tr("Forget this video") + Keys.of("forget", Keys.version); enabled: root.loaded; activated => { root.act(Act.forget); } }
+            MenuItem { icon: ExoMenuIcons.delete; title: @tr("Forget this video") + Keys.of("forget", Keys.version); enabled: root.loaded; activated => { root.act(Act.forget); } }
             MenuSeparator { }
             MenuItem { title: @tr("Quit") + Keys.of("quit", Keys.version); activated => { root.act(Act.quit); } }
         }
         Menu {
             title: @tr("Playback");
-            MenuItem { title: (root.playing ? @tr("Pause") : @tr("Play")) + Keys.of("toggle", Keys.version); enabled: root.usable; activated => { root.act(Act.toggle); } }
-            MenuItem { title: @tr("Stop") + Keys.of("stop", Keys.version); enabled: root.loaded; activated => { root.act(Act.stop); } }
+            MenuItem { icon: ExoMenuIcons.play; title: (root.playing ? @tr("Pause") : @tr("Play")) + Keys.of("toggle", Keys.version); enabled: root.usable; activated => { root.act(Act.toggle); } }
+            MenuItem { icon: ExoMenuIcons.stop; title: @tr("Stop") + Keys.of("stop", Keys.version); enabled: root.loaded; activated => { root.act(Act.stop); } }
             if root.old-place != "" && root.loaded: MenuItem { title: @tr("Go on at {}", root.old-place); activated => { root.act(Act.old-place); } }
             MenuItem { title: @tr("Next file") + Keys.of("next-file", Keys.version); enabled: root.can-next; activated => { root.act(Act.next-file); } }
             MenuItem { title: @tr("Previous file") + Keys.of("previous-file", Keys.version); enabled: root.can-previous; activated => { root.act(Act.previous-file); } }
@@ -382,6 +426,16 @@ export component MainWindow inherits Window {
                 enabled: root.usable;
                 for number in 5: MenuItem { title: Words.fit(number); checkable: true; checked: root.look.fit == number; activated => { root.pick-look("fit-" + number); } }
             }
+            Menu {
+                title: @tr("Aspect ratio") + Keys.of("next-aspect", Keys.version);
+                enabled: root.loaded && !root.music;
+                for number in 10: MenuItem { title: Words.ratio(false, number); checkable: true; checked: root.look.aspect == number; activated => { root.pick-look("aspect-" + number); } }
+            }
+            Menu {
+                title: @tr("Cut to a ratio") + Keys.of("next-crop", Keys.version);
+                enabled: root.loaded && !root.music;
+                for number in 10: MenuItem { title: Words.ratio(true, number); checkable: true; checked: root.look.crop-to == number; activated => { root.pick-look("crop-" + number); } }
+            }
             MenuItem { title: @tr("Cut off black bars") + Keys.of("black-bars", Keys.version); checkable: true; checked: root.look.without-bars; enabled: root.loaded && !root.music; activated => { root.act(Act.black-bars); } }
             Menu {
                 title: @tr("Zoom");
@@ -413,7 +467,7 @@ export component MainWindow inherits Window {
                 MenuItem { title: @tr("Always (old television, camcorders)"); checkable: true; checked: root.look.combs == 1; activated => { root.pick-look("combs-1"); } }
                 MenuItem { title: @tr("Off"); checkable: true; checked: root.look.combs == 2; activated => { root.pick-look("combs-2"); } }
             }
-            MenuItem { title: @tr("Brightness and colours…") + Keys.of("picture", Keys.version); enabled: root.loaded; activated => { root.act(Act.picture); } }
+            MenuItem { icon: ExoMenuIcons.picture; title: @tr("Brightness and colours…") + Keys.of("picture", Keys.version); enabled: root.loaded; activated => { root.act(Act.picture); } }
             MenuSeparator { }
             Menu {
                 title: @tr("Quality on web pages");
@@ -425,8 +479,8 @@ export component MainWindow inherits Window {
                 enabled: root.on-web || root.saving != "";
                 activated => { root.act(Act.save-video); }
             }
-            MenuItem { title: @tr("Save this picture") + Keys.of("save-picture", Keys.version); enabled: root.loaded && !root.music; activated => { root.act(Act.save-picture); } }
-            MenuItem { title: @tr("Save and open in ExoImageViewer") + Keys.of("show-picture", Keys.version); enabled: root.loaded && !root.music; activated => { root.act(Act.show-picture); } }
+            MenuItem { icon: ExoMenuIcons.save; title: @tr("Save this picture") + Keys.of("save-picture", Keys.version); enabled: root.loaded && !root.music; activated => { root.act(Act.save-picture); } }
+            MenuItem { icon: ExoMenuIcons.view; title: @tr("Save and open in ExoImageViewer") + Keys.of("show-picture", Keys.version); enabled: root.loaded && !root.music; activated => { root.act(Act.show-picture); } }
         }
         Menu {
             title: @tr("Audio");
@@ -440,14 +494,14 @@ export component MainWindow inherits Window {
                 enabled: root.usable;
                 for entry in root.outputs: MenuItem { title: entry.name; checkable: true; checked: entry.chosen; activated => { root.pick-output(entry.id); } }
             }
-            MenuItem { title: @tr("Add a sound file…") + Keys.of("add-audio", Keys.version); enabled: root.loaded; activated => { root.act(Act.add-audio); } }
+            MenuItem { icon: ExoMenuIcons.open; title: @tr("Add a sound file…") + Keys.of("add-audio", Keys.version); enabled: root.loaded; activated => { root.act(Act.add-audio); } }
             MenuItem { title: @tr("Surround sound for headphones") + Keys.of("headphones", Keys.version); checkable: true; checked: root.headphones; enabled: root.usable; activated => { root.act(Act.headphones); } }
             MenuSeparator { }
             MenuItem { title: @tr("Louder") + Keys.of("louder", Keys.version); enabled: root.usable; activated => { root.act(Act.louder); } }
             MenuItem { title: @tr("Quieter") + Keys.of("quieter", Keys.version); enabled: root.usable; activated => { root.act(Act.quieter); } }
             MenuItem { title: (root.muted ? @tr("Sound on") : @tr("Mute")) + Keys.of("mute", Keys.version); enabled: root.usable; activated => { root.act(Act.mute); } }
             MenuSeparator { }
-            MenuItem { title: @tr("Equalizer and channels…") + Keys.of("sound", Keys.version); enabled: root.usable; activated => { root.act(Act.sound); } }
+            MenuItem { icon: ExoMenuIcons.sound; title: @tr("Equalizer and channels…") + Keys.of("sound", Keys.version); enabled: root.usable; activated => { root.act(Act.sound); } }
             MenuItem { title: @tr("Bring quiet and loud parts nearer to each other") + Keys.of("level", Keys.version); checkable: true; checked: root.sound.level; enabled: root.loaded; activated => { root.act(Act.level); } }
             MenuSeparator { }
             MenuItem { title: @tr("Sound later") + Keys.of("audio-later", Keys.version); enabled: root.loaded; activated => { root.act(Act.audio-later); } }
@@ -466,8 +520,8 @@ export component MainWindow inherits Window {
             MenuItem { title: @tr("No subtitles"); checkable: true; checked: !root.has-subtitle; enabled: root.loaded; activated => { root.pick-subtitle("no"); } }
             for entry in root.subtitle-tracks: MenuItem { title: entry.name; checkable: true; checked: entry.chosen; activated => { root.pick-subtitle(entry.id); } }
             MenuSeparator { }
-            MenuItem { title: @tr("Add a subtitle file…") + Keys.of("add-subtitle", Keys.version); enabled: root.loaded; activated => { root.act(Act.add-subtitle); } }
-            if root.can-find-subtitles: MenuItem { title: @tr("Find subtitles on the internet…") + Keys.of("find-subtitles", Keys.version); enabled: root.loaded && !root.music; activated => { root.act(Act.find-subtitles); } }
+            MenuItem { icon: ExoMenuIcons.subtitles; title: @tr("Add a subtitle file…") + Keys.of("add-subtitle", Keys.version); enabled: root.loaded; activated => { root.act(Act.add-subtitle); } }
+            if root.can-find-subtitles: MenuItem { icon: ExoMenuIcons.find; title: @tr("Find subtitles on the internet…") + Keys.of("find-subtitles", Keys.version); enabled: root.loaded && !root.music; activated => { root.act(Act.find-subtitles); } }
             MenuItem { title: @tr("Hide or show") + Keys.of("toggle-subtitles", Keys.version); enabled: root.has-subtitle; activated => { root.act(Act.toggle-subtitles); } }
             MenuSeparator { }
             MenuItem { title: @tr("Subtitles later") + Keys.of("subtitle-later", Keys.version); enabled: root.has-subtitle; activated => { root.act(Act.subtitle-later); } }
@@ -491,11 +545,13 @@ export component MainWindow inherits Window {
         Menu {
             title: @tr("View");
             MenuItem { title: @tr("List") + Keys.of("show-list", Keys.version); checkable: true; checked: root.list-open; activated => { root.act(Act.show-list); } }
-            MenuItem { title: @tr("Only the video") + Keys.of("only-video", Keys.version); activated => { root.act(Act.only-video); } }
-            MenuItem { title: @tr("Full screen") + Keys.of("full-screen", Keys.version); activated => { root.act(Act.full-screen); } }
+            MenuItem { icon: ExoMenuIcons.window; title: @tr("Only the video") + Keys.of("only-video", Keys.version); activated => { root.act(Act.only-video); } }
+            MenuItem { icon: ExoMenuIcons.whole; title: @tr("Full screen") + Keys.of("full-screen", Keys.version); activated => { root.act(Act.full-screen); } }
             MenuSeparator { }
             MenuItem { title: @tr("Show the time") + Keys.of("show-time", Keys.version); enabled: root.loaded; activated => { root.act(Act.show-time); } }
-            MenuItem { title: @tr("File information") + Keys.of("information", Keys.version); enabled: root.loaded; activated => { root.act(Act.information); } }
+            MenuItem { icon: ExoMenuIcons.info; title: @tr("File information") + Keys.of("information", Keys.version); enabled: root.loaded; activated => { root.act(Act.information); } }
+            MenuItem { title: @tr("Media information…") + Keys.of("media-information", Keys.version); enabled: root.loaded; activated => { root.act(Act.media-information); } }
+            MenuItem { title: @tr("Codec information…") + Keys.of("codec-information", Keys.version); enabled: root.loaded; activated => { root.act(Act.codec-information); } }
             MenuSeparator { }
             MenuItem { title: @tr("Menu bar") + Keys.of("menu-bar", Keys.version); checkable: true; checked: root.show-menu; activated => { root.act(Act.menu-bar); } }
             MenuItem { title: @tr("Icon bar") + Keys.of("icon-bar", Keys.version); checkable: true; checked: root.show-icons; activated => { root.act(Act.icon-bar); } }
@@ -503,7 +559,7 @@ export component MainWindow inherits Window {
         Menu {
             title: @tr("Help");
             MenuItem { title: @tr("User guide") + Keys.of("guide", Keys.version); activated => { root.act(Act.guide); } }
-            MenuItem { title: @tr("About ExoMotion") + Keys.of("about", Keys.version); activated => { root.act(Act.about); } }
+            MenuItem { icon: ExoMenuIcons.info; title: @tr("About ExoMotion") + Keys.of("about", Keys.version); activated => { root.act(Act.about); } }
         }
     }
 
@@ -517,7 +573,7 @@ export component MainWindow inherits Window {
             return root.key(event.text, event.modifiers.control, event.modifiers.shift, event.modifiers.alt) ? accept : reject;
         }
 
-        DropArea {
+        drop-here := DropArea {
             can-drop(event) => { return root.usable ? event.proposed-action : DragAction.none; }
             dropped(event) => {
                 root.dropped(event.data, false);
@@ -526,9 +582,9 @@ export component MainWindow inherits Window {
 
             context := ContextMenuArea {
                 Menu {
-                    MenuItem { title: (root.playing ? @tr("Pause") : @tr("Play")) + Keys.of("toggle", Keys.version); enabled: root.usable; activated => { root.act(Act.toggle); } }
-                    MenuItem { title: @tr("Stop") + Keys.of("stop", Keys.version); enabled: root.loaded; activated => { root.act(Act.stop); } }
-                    MenuItem { title: @tr("Open…") + Keys.of("open", Keys.version); enabled: root.usable; activated => { root.act(Act.open); } }
+                    MenuItem { icon: ExoMenuIcons.play; title: (root.playing ? @tr("Pause") : @tr("Play")) + Keys.of("toggle", Keys.version); enabled: root.usable; activated => { root.act(Act.toggle); } }
+                    MenuItem { icon: ExoMenuIcons.stop; title: @tr("Stop") + Keys.of("stop", Keys.version); enabled: root.loaded; activated => { root.act(Act.stop); } }
+                    MenuItem { icon: ExoMenuIcons.open; title: @tr("Open…") + Keys.of("open", Keys.version); enabled: root.usable; activated => { root.act(Act.open); } }
                     MenuSeparator { }
                     Menu {
                         title: @tr("Sound track");
@@ -540,22 +596,23 @@ export component MainWindow inherits Window {
                         enabled: root.loaded;
                         MenuItem { title: @tr("No subtitles"); checkable: true; checked: !root.has-subtitle; enabled: root.loaded; activated => { root.pick-subtitle("no"); } }
                         for entry in root.subtitle-tracks: MenuItem { title: entry.name; checkable: true; checked: entry.chosen; activated => { root.pick-subtitle(entry.id); } }
-                        MenuItem { title: @tr("Add a subtitle file…") + Keys.of("add-subtitle", Keys.version); activated => { root.act(Act.add-subtitle); } }
-                        if root.can-find-subtitles: MenuItem { title: @tr("Find subtitles on the internet…") + Keys.of("find-subtitles", Keys.version); enabled: root.loaded && !root.music; activated => { root.act(Act.find-subtitles); } }
+                        MenuItem { icon: ExoMenuIcons.subtitles; title: @tr("Add a subtitle file…") + Keys.of("add-subtitle", Keys.version); activated => { root.act(Act.add-subtitle); } }
+                        if root.can-find-subtitles: MenuItem { icon: ExoMenuIcons.find; title: @tr("Find subtitles on the internet…") + Keys.of("find-subtitles", Keys.version); enabled: root.loaded && !root.music; activated => { root.act(Act.find-subtitles); } }
                     }
                     MenuSeparator { }
-                    MenuItem { title: (root.only-video ? @tr("With menu and bars") : @tr("Only the video")) + Keys.of("only-video", Keys.version); activated => { root.act(Act.only-video); } }
+                    MenuItem { icon: ExoMenuIcons.window; title: (root.only-video ? @tr("With menu and bars") : @tr("Only the video")) + Keys.of("only-video", Keys.version); activated => { root.act(Act.only-video); } }
                     if !root.bare: MenuItem { title: @tr("Menu bar") + Keys.of("menu-bar", Keys.version); checkable: true; checked: root.show-menu; activated => { root.act(Act.menu-bar); } }
                     if !root.bare: MenuItem { title: @tr("Icon bar") + Keys.of("icon-bar", Keys.version); checkable: true; checked: root.show-icons; activated => { root.act(Act.icon-bar); } }
-                    MenuItem { title: @tr("Settings…") + Keys.of("settings", Keys.version); activated => { root.act(Act.settings); } }
-                    MenuItem { title: (root.full ? @tr("Leave full screen") : @tr("Full screen")) + Keys.of("full-screen", Keys.version); activated => { root.act(Act.full-screen); } }
+                    MenuItem { icon: ExoMenuIcons.settings; title: @tr("Settings…") + Keys.of("settings", Keys.version); activated => { root.act(Act.settings); } }
+                    MenuItem { icon: ExoMenuIcons.whole; title: (root.full ? @tr("Leave full screen") : @tr("Full screen")) + Keys.of("full-screen", Keys.version); activated => { root.act(Act.full-screen); } }
                     MenuSeparator { }
-                    MenuItem { title: @tr("About ExoMotion") + Keys.of("about", Keys.version); activated => { root.act(Act.about); } }
+                    MenuItem { icon: ExoMenuIcons.info; title: @tr("About ExoMotion") + Keys.of("about", Keys.version); activated => { root.act(Act.about); } }
                     MenuItem { title: @tr("Quit") + Keys.of("quit", Keys.version); activated => { root.act(Act.quit); } }
                 }
 
                 over-picture := TouchArea {
-                    mouse-cursor: root.shown || !root.bare || !root.loaded ? default : none;
+                    mouse-cursor: root.over-start && (root.usable || root.can-load-mpv) ? pointer : root.shown || !root.bare || !root.loaded ? default : none;
+                    clicked => { if (root.over-start) { root.begin(); } }
                     // Dragging moves the picture, when it is larger than the window.
                     property <length> from-x;
                     property <length> from-y;
@@ -572,7 +629,7 @@ export component MainWindow inherits Window {
                     }
                     changed mouse-x => { root.wake(); }
                     changed mouse-y => { root.wake(); }
-                    double-clicked => { root.act(Act.full-screen); }
+                    double-clicked => { if (!root.over-start) { root.act(Act.full-screen); } }
                     scroll-event(event) => {
                         if (event.modifiers.control) {
                             if (event.delta-y != 0) { root.act(event.delta-y > 0 ? Act.zoom-in : Act.zoom-out); }
@@ -607,34 +664,22 @@ export component MainWindow inherits Window {
             titles := VerticalLayout {
                 padding: 24px; padding-top: 40px; padding-bottom: root.floats && root.layout != 5 ? 130px : 20px;
                 spacing: 4px;
-                Text { text: root.music-title; color: white; font-size: 22px; font-weight: 600; horizontal-alignment: center; overflow: elide; }
-                Text { text: root.music-of; color: #d8d8d8; font-size: 15px; horizontal-alignment: center; overflow: elide; }
+                Text { text: root.music-title; color: white; font-size: ExoLook.size * 1.6; font-weight: 600; horizontal-alignment: center; overflow: elide; }
+                Text { text: root.music-of; color: #d8d8d8; font-size: ExoLook.size + 1px; horizontal-alignment: center; overflow: elide; }
             }
         }
-        if !root.loaded: VerticalLayout {
-            x: 0;
-            y: root.picture-y;
-            width: root.picture-width;
-            height: root.picture-height;
-            alignment: center;
-            spacing: 14px;
-            Text {
-                text: root.message != "" ? root.message : @tr("Open a video, or drop it here.");
-                color: root.full ? #d8d8d8 : Theme.on-canvas;
-                font-size: 16px;
-                wrap: word-wrap;
-                horizontal-alignment: center;
-            }
-            HorizontalLayout {
-                alignment: center;
-                if root.can-load-mpv: Button { text: root.mpv-of-system ? @tr("Set it up") : @tr("Load mpv (55 MB)"); clicked => { root.load-mpv(); } }
-                if root.usable: Button {
-                    text: @tr("Open…");
-                    icon: Icons.open.image;
-                    colorize-icon: !Icons.open.colored;
-                    clicked => { root.act(Act.open); keys.focus(); }
-                }
-            }
+        if !root.loaded: StartPage {
+            x: root.start-x;
+            y: root.start-y;
+            width: root.start-width;
+            height: root.start-height;
+            message: root.message != "" ? root.message : @tr("Open a video, or drop it here.");
+            formats: root.usable ? "MKV, MP4, WebM, AVI, MOV, TS, WMV, MP3, FLAC, OGG, Opus, M4A, M3U8" : "";
+            action: root.can-load-mpv ? (root.mpv-of-system ? @tr("Set it up") : @tr("Load mpv (55 MB)")) : root.usable ? @tr("Open…") : "";
+            key: root.usable && !root.can-load-mpv ? Keys.beside("open", Keys.version) : "";
+            ink: root.full ? #d8d8d8 : Theme.on-canvas;
+            lit: (root.usable || root.can-load-mpv) && (root.over-start || drop-here.has-drag);
+            open => { root.begin(); }
         }
 
         // It is being opened or loaded, or a video is being saved.
@@ -645,7 +690,7 @@ export component MainWindow inherits Window {
             height: busy-text.preferred-height + 16px;
             border-radius: 6px;
             background: #000000b8;
-            busy-text := Text { text: root.busy; color: white; font-size: 16px; }
+            busy-text := Text { text: root.busy; color: white; font-size: ExoLook.large; }
         }
 
         // A plugin is at work.
@@ -661,20 +706,20 @@ export component MainWindow inherits Window {
                 padding: 8px;
                 spacing: 8px;
                 Text { text: root.plugin-running + (root.plugin-part > 0 ? "  " + round(root.plugin-part * 100) + " %" : ""); color: Theme.foreground; vertical-alignment: center; }
-                Button { text: @tr("Stop"); clicked => { root.act(Act.stop-plugin); } }
+                Button { text: @tr("Stop"); clicked => { root.act(Act.stop-plugin); keys.focus(); } }
             }
         }
 
         // A short message.
         if root.note != "": Rectangle {
             // (Beside a panel that is open.)
-            x: root.panel == 0 ? 16px : root.panel == 2 ? 448px : 392px;
+            x: root.panel == 0 ? 16px : root.panel == 2 ? max(420px, ExoLook.size * 30) + 28px : max(360px, ExoLook.size * 25) + 32px;
             y: root.picture-y + root.inset;
             width: min(note-text.preferred-width + 24px, root.width - self.x - 16px);
             height: note-text.preferred-height + 14px;
             border-radius: 6px;
             background: #000000b8;
-            note-text := Text { width: parent.width - 24px; text: root.note; color: white; font-size: 16px; wrap: word-wrap; }
+            note-text := Text { width: parent.width - 24px; text: root.note; color: white; font-size: ExoLook.large; wrap: word-wrap; }
         }
 
         if root.info-open && root.loaded: Rectangle {
@@ -711,7 +756,7 @@ export component MainWindow inherits Window {
             there := HorizontalLayout {
                 padding: 14px;
                 spacing: 14px;
-                Text { text: @tr("Plays on: {}", root.casting); color: Theme.foreground; font-size: 16px; vertical-alignment: center; overflow: elide; }
+                Text { text: @tr("Plays on: {}", root.casting); color: Theme.foreground; font-size: ExoLook.large; vertical-alignment: center; overflow: elide; }
                 Button { text: @tr("On this computer"); clicked => { root.pick-device("here"); keys.focus(); } }
             }
         }
@@ -719,6 +764,7 @@ export component MainWindow inherits Window {
         if root.panel == 4: DevicePanel {
             x: 16px;
             y: root.picture-y + root.inset;
+            room: root.picture-height - root.inset - 8px;
             width: min(360px, root.picture-width - 32px);
             devices: root.devices;
             searching: root.searching;
@@ -730,6 +776,7 @@ export component MainWindow inherits Window {
         if root.panel == 1 && root.loaded: PicturePanel {
             x: 16px;
             y: root.picture-y + root.inset;
+            room: root.picture-height - root.inset - 8px;
             look <=> root.look;
             look-changed => { root.look-changed(); }
             usual => { root.usual-look(); }
@@ -740,6 +787,7 @@ export component MainWindow inherits Window {
         if root.panel == 2: SoundPanel {
             x: 16px;
             y: root.picture-y + root.inset;
+            room: root.picture-height - root.inset - 8px;
             sound <=> root.sound;
             bands: root.bands;
             untouched: root.untouched;
@@ -753,7 +801,10 @@ export component MainWindow inherits Window {
         if root.panel == 3: SubtitlePanel {
             x: 16px;
             y: root.picture-y + root.inset;
+            room: root.picture-height - root.inset - 8px;
             look <=> root.subtitle-look;
+            fonts: root.fonts;
+            font-at: root.font-at;
             look-changed => { root.subtitle-look-changed(); }
             done => { root.act(Act.subtitle-look); keys.focus(); }
         }
@@ -772,7 +823,7 @@ export component MainWindow inherits Window {
             border-radius: 5px;
             background: #000000d8;
             if root.has-preview: Image { x: 3px + (parent.width - 6px - self.width) / 2; y: 3px; width: parent.picture-w; height: parent.picture-h; source: root.preview; }
-            time-there := Text { y: parent.height - self.height - 3px; text: root.preview-time; color: white; font-size: 12px; }
+            time-there := Text { y: parent.height - self.height - 3px; text: root.preview-time; color: white; font-size: ExoLook.small; }
         }
 
         if root.question != "": Rectangle {
@@ -788,12 +839,12 @@ export component MainWindow inherits Window {
             ask-to-go-on := VerticalLayout {
                 padding: 18px;
                 spacing: 14px;
-                Text { text: root.question; color: Theme.foreground; font-size: 17px; horizontal-alignment: center; wrap: word-wrap; }
+                Text { text: root.question; color: Theme.foreground; font-size: ExoLook.large; horizontal-alignment: center; wrap: word-wrap; }
                 HorizontalLayout {
                     alignment: center;
                     spacing: 8px;
-                    Button { text: @tr("Go on (Enter)"); primary: true; clicked => { root.answer(true); } }
-                    Button { text: @tr("From the beginning (Esc)"); clicked => { root.answer(false); } }
+                    Button { text: @tr("Go on (Enter)"); primary: true; clicked => { root.answer(true); keys.focus(); } }
+                    Button { text: @tr("From the beginning (Esc)"); clicked => { root.answer(false); keys.focus(); } }
                 }
             }
         }
@@ -820,6 +871,14 @@ export component MainWindow inherits Window {
             border-radius: 8px;
             background: Theme.background;
             TouchArea { }
+            // (Only for "paste": the field itself has no function for it.)
+            clipboard := TextInput { visible: false; width: 0px; height: 0px; }
+            FocusScope {
+            focus-on-click: false;
+            capture-key-pressed(event) => {
+                if (event.text == Key.Escape) { root.close-address(); return accept; }
+                reject
+            }
             address-rows := VerticalLayout {
                 padding: 14px;
                 spacing: 8px;
@@ -827,40 +886,45 @@ export component MainWindow inherits Window {
                 HorizontalLayout {
                     spacing: 8px;
                     typed := LineEdit {
+                        horizontal-stretch: 1;
                         placeholder-text: "https://…";
-                        init => { self.focus(); if (root.paste-address) { self.paste(); } }
-                        accepted(text) => { if (root.typed-address(text)) { root.close-address(); } else { self.select-all(); } }
-                        key-pressed(event) => {
-                            if (event.text == Key.Escape) { root.close-address(); return accept; }
-                            reject
+                        init => {
+                            if (root.paste-address) { clipboard.paste(); self.text = clipboard.text; }
+                            self.focus();
                         }
+                        accepted(text) => { if (root.typed-address(text)) { root.close-address(); } else { self.select-all(); } }
                     }
-                    Button { text: @tr("Open"); clicked => { if (root.typed-address(typed.text)) { root.close-address(); } } }
+                    Button { text: @tr("Open"); primary: true; clicked => { if (root.typed-address(typed.text)) { root.close-address(); } } }
                 }
+            }
             }
         }
 
         if root.asking-time && root.loaded: Rectangle {
             x: (root.picture-width - self.width) / 2;
             y: root.picture-y + root.picture-height / 3;
-            width: 320px;
+            width: min(root.picture-width - 32px, ExoLook.size * 23);
             height: ask.preferred-height;
             border-radius: 8px;
             background: Theme.background;
             TouchArea { }
+            FocusScope {
+            focus-on-click: false;
+            capture-key-pressed(event) => {
+                if (event.text == Key.Escape) { root.close-time(); return accept; }
+                reject
+            }
             ask := HorizontalLayout {
                 padding: 12px;
                 spacing: 8px;
                 time := LineEdit {
+                    horizontal-stretch: 1;
                     placeholder-text: @tr("Time, such as 1:23:45");
                     init => { self.focus(); }
                     accepted(text) => { if (root.typed-time(text)) { root.close-time(); } else { self.select-all(); } }
-                    key-pressed(event) => {
-                        if (event.text == Key.Escape) { root.close-time(); return accept; }
-                        reject
-                    }
                 }
-                Button { text: @tr("Go"); clicked => { if (root.typed-time(time.text)) { root.close-time(); } } }
+                Button { text: @tr("Go"); primary: true; clicked => { if (root.typed-time(time.text)) { root.close-time(); } } }
+            }
             }
         }
 
@@ -1051,5 +1115,20 @@ export component MainWindow inherits Window {
                 changed hovered => { root.preview-at(self.hovered); }
             }
         }
+
+        if root.toast != "": Toast {
+            x: (root.picture-width - self.width) / 2;
+            y: root.picture-y + root.picture-height - self.height - 16px - (root.floats && root.layout != 5 ? 110px : 0px) - (root.plugin-running != "" ? 52px : 0px);
+            room: root.picture-width - 32px;
+            text: root.toast;
+            tone: root.toast-tone;
+            action: root.toast-action;
+            close-name: @tr("Close");
+            done => { root.toast = ""; root.toast-done(); keys.focus(); }
+            gone => { root.toast = ""; keys.focus(); }
+        }
     }
+
+    // The name of the icon under the mouse, above everything.
+    Tip { }
 }

@@ -1,7 +1,7 @@
 // Help → About (src/app/about.rs). The picture on top is drawn here, not a file: the curtain of a cinema opens, "3, 2, 1", then the film writes the
 // logo, and a penguin with popcorn and 3D glasses looks at the mouse. A click throws the popcorn into the air. (The penguin is that of ExoImageViewer.)
 import { Theme } from "theme.slint";
-import { Button, LineEdit } from "@exo/settings.slint";
+import { Button, ExoLook, LineEdit, MenuDress } from "@exo/settings.slint";
 import { Working } from "parts.slint";
 
 component Eye inherits Rectangle {
@@ -362,10 +362,12 @@ export component AboutWindow inherits Window {
 
     title: @tr("About ExoMotion");
     icon: app-icon;
-    preferred-width: 500px;
+    preferred-width: max(500px, ExoLook.size * 36);
     min-width: 440px;
     background: Theme.background;
+    default-font-size: ExoLook.size;
     forward-focus: keys;
+    MenuDress { }
 
     behind := TouchArea { }
     keys := FocusScope {
@@ -386,7 +388,7 @@ export component AboutWindow inherits Window {
             }
             HorizontalLayout {
                 spacing: 10px;
-                Text { text: "ExoMotion"; color: Theme.foreground; font-size: 20px; font-weight: 700; }
+                Text { text: "ExoMotion"; color: Theme.foreground; font-size: ExoLook.size + 6px; font-weight: 700; }
                 Text { horizontal-stretch: 1; text: @tr("Version {}", root.version); color: Theme.foreground.with-alpha(0.7); vertical-alignment: center; }
             }
             Text { text: @tr("Plays videos and music, records the screen, cuts and converts."); color: Theme.foreground; wrap: word-wrap; }
@@ -416,7 +418,7 @@ export component AboutWindow inherits Window {
                 text: root.size > 0 ? @tr("about {} MB", root.size) + ", " + @tr("from {}, into {}", root.project, root.folder)
                     : @tr("ExoMotion may not change its own file here: the new one is on the download page.");
                 color: Theme.foreground.with-alpha(0.65);
-                font-size: 12px;
+                font-size: ExoLook.small;
                 wrap: word-wrap;
             }
             if root.state == 4: Working { done: root.done; }

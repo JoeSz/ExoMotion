@@ -1,6 +1,7 @@
 // The list at the right side: search, play (double click), move (drag), remove.
 import { Icons, Theme } from "theme.slint";
-import { LineEdit, ListView } from "std-widgets.slint";
+import { ListView } from "std-widgets.slint";
+import { ExoLook, LineEdit } from "@exo/settings.slint";
 import { IconButton } from "icon_button.slint";
 import { Act } from "bar.slint";
 
@@ -23,7 +24,7 @@ export component PlaylistBar inherits Rectangle {
     property <string> marked;
     // While a row is dragged: where it would come, counted between the rows; -1: nothing is dragged.
     property <int> gap: -1;
-    property <length> row-height: 28px;
+    property <length> row-height: ExoLook.high;
     background: Theme.background;
 
     drop := DropArea {
@@ -41,17 +42,23 @@ export component PlaylistBar inherits Rectangle {
         padding: 6px;
         spacing: 4px;
 
-        search-field := LineEdit {
-            placeholder-text: @tr("Search the list");
-            edited => { root.searched(); }
-            key-pressed(event) => {
+        FocusScope {
+            focus-on-click: false;
+            capture-key-pressed(event) => {
                 if (event.text == Key.Escape) {
-                    self.text = "";
+                    search-field.text = "";
                     root.searched();
                     root.done();
                     return accept;
                 }
                 reject
+            }
+            HorizontalLayout {
+                search-field := LineEdit {
+                    horizontal-stretch: 1;
+                    placeholder-text: @tr("Search the list");
+                    edited => { root.searched(); }
+                }
             }
         }
 

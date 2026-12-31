@@ -1,0 +1,100 @@
+// What is written in a file, and what its streams are (src/media.rs): two tabs, as "Media information" and "Codec information" of VLC. Every value can be marked and copied.
+import { Button, ExoLook, MenuDress, Note, Say, Scroll } from "@exo/settings.slint";
+import { TabButton } from "@exo/parts.slint";
+
+// Without a value: the name of a part.
+export struct MediaLine { name: string, value: string }
+
+export global MediaWords {
+    // The names of the lines, by the words of src/media.rs; another one is shown as it is.
+    pure public function name(id: string) -> string {
+        return id == "file" ? @tr("File") : id == "folder" ? @tr("Folder") : id == "size" ? @tr("Size") : id == "duration" ? @tr("Duration") : id == "format" ? @tr("Format")
+            : id == "chapters" ? @tr("Chapters") : id == "title" ? @tr("Title") : id == "artist" ? @tr("Artist") : id == "album" ? @tr("Album") : id == "album_artist" ? @tr("Artist of the album")
+            : id == "genre" ? @tr("Genre") : id == "date" ? @tr("Date") : id == "track" ? @tr("Number") : id == "composer" ? @tr("Composer") : id == "director" ? @tr("Director")
+            : id == "comment" ? @tr("Comment") : id == "description" ? @tr("Description") : id == "copyright" ? @tr("Copyright") : id == "encoder" ? @tr("Made with") : id == "language" ? @tr("Language")
+            : id == "written" ? @tr("Written in the file") : id == "nothing" ? @tr("Nothing is written in this file.") : id == "video" ? @tr("Video") : id == "audio" ? @tr("Sound") : id == "sub" ? @tr("Subtitles")
+            : id == "cover" ? @tr("Cover") : id == "codec" ? @tr("Codec") : id == "profile" ? @tr("Profile") : id == "picture" ? @tr("Size of the picture") : id == "fps" ? @tr("Pictures per second")
+            : id == "rate" ? @tr("Bit rate") : id == "pixels" ? @tr("Kind of pixels") : id == "colours" ? @tr("Colours") : id == "turned" ? @tr("Turned") : id == "channels" ? @tr("Channels")
+            : id == "sampling" ? @tr("Sampling rate") : id == "decoder" ? @tr("Unpacked by") : id == "marked" ? @tr("Marked as") : id == "default" ? @tr("usual one") : id == "forced" ? @tr("only foreign parts")
+            : id == "external" ? @tr("From the file") : id == "played" ? @tr("is played now") : id;
+    }
+}
+
+export component MediaWindow inherits Window {
+    in property <string> name;
+    in property <image> app-icon;
+    in property <[MediaLine]> media;
+    in property <[MediaLine]> codecs;
+    // Everything as one text, for the clipboard.
+    in property <string> whole;
+    in-out property <bool> shows-codecs;
+    callback done;
+    callback tab-changed;
+    title: @tr("Media information") + " – " + root.name;
+    icon: app-icon;
+    preferred-width: max(620px, ExoLook.size * 44);
+    preferred-height: max(560px, ExoLook.size * 40);
+    min-width: 380px;
+    min-height: 260px;
+    background: ExoLook.window;
+    default-font-size: ExoLook.size;
+    MenuDress { }
+    forward-focus: keys;
+    keys := FocusScope {
+        capture-key-pressed(event) => {
+            if (event.text == Key.Escape) { root.done(); return accept; }
+            reject
+        }
+        // (Only to copy all of it.)
+        clipboard := TextInput { visible: false; width: 0px; height: 0px; read-only: true; single-line: false; text: root.whole; }
+        VerticalLayout {
+            padding: 14px;
+            spacing: 12px;
+            HorizontalLayout {
+                spacing: 4px;
+                TabButton { title: @tr("General"); chosen: !root.shows-codecs; clicked => { root.shows-codecs = false; root.tab-changed(); } }
+                TabButton { title: @tr("Codecs"); chosen: root.shows-codecs; clicked => { root.shows-codecs = true; root.tab-changed(); } }
+                Rectangle { horizontal-stretch: 1; }
+            }
+            Scroll {
+                vertical-stretch: 1;
+                long: lines.preferred-height;
+                lines := VerticalLayout {
+                    y: 0px;
+                    height: self.preferred-height;
+                    padding-right: 14px;
+                    spacing: 5px;
+                    for line in root.shows-codecs ? root.codecs : root.media: HorizontalLayout {
+                        spacing: 12px;
+                        padding-top: line.value == "" ? 9px : 0px;
+                        if line.value == "": Say { text: line.name; font-weight: 700; wrap: word-wrap; }
+                        if line.value != "": VerticalLayout {
+                            width: ExoLook.size * 12;
+                            alignment: start;
+                            Note { text: line.name; wrap: word-wrap; }
+                        }
+                        if line.value != "": TextInput {
+                            horizontal-stretch: 1;
+                            text: line.value;
+                            read-only: true;
+                            single-line: false;
+                            wrap: word-wrap;
+                            font-size: ExoLook.size;
+                            color: ExoLook.text;
+                            selection-background-color: ExoLook.accent;
+                            selection-foreground-color: ExoLook.on-accent;
+                            accessible-role: text-input;
+                            accessible-label: line.name;
+                        }
+                    }
+                }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                Button { text: @tr("Copy all"); clicked => { clipboard.select-all(); clipboard.copy(); } }
+                Rectangle { horizontal-stretch: 1; }
+                Button { text: @tr("Close"); primary: true; clicked => { root.done(); } }
+            }
+        }
+    }
+}

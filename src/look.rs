@@ -17,6 +17,16 @@ pub enum Fit {
 
 pub const FITS: [Fit; 5] = [Fit::Whole, Fit::Fill, Fit::Width, Fit::Height, Fit::Original];
 
+/// Width through height, as in VLC: what the picture is stretched to, or cut to. The first one: as it is. (In the order of `Words.ratio` in ui/words.slint.)
+pub const RATIOS: [&str; 10] =
+    ["", "16:9", "4:3", "16:10", "1.85:1", "2.21:1", "2.35:1", "2.39:1", "5:4", "1:1"];
+
+fn ratio(text: &str) -> Option<f64> {
+    let (wide, high) = text.split_once(':')?;
+    let ratio = wide.parse::<f64>().ok()? / high.parse::<f64>().ok()?;
+    (ratio.is_finite() && ratio > 0.0).then_some(ratio)
+}
+
 /// Films with a picture for each eye, for red-cyan glasses.
 #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "kebab-case")]
@@ -61,6 +71,10 @@ pub struct Look {
     pub swap_eyes: bool,
     /// Without its black bars: "1920x800+0+140".
     pub crop: String,
+    /// It was cut to one of `RATIOS`, not where the black bars were found.
+    pub crop_to: String,
+    /// One of `RATIOS`: the video itself says something wrong.
+    pub aspect: String,
 }
 
 impl Default for Look {
@@ -85,6 +99,8 @@ impl Default for Look {
             eyes: Eyes::Off,
             swap_eyes: false,
             crop: String::new(),
+            crop_to: String::new(),
+            aspect: String::new(),
         }
     }
 }
@@ -101,6 +117,8 @@ impl Look {
             eyes: Eyes::Off,
             swap_eyes: false,
             crop: String::new(),
+            crop_to: String::new(),
+            aspect: String::new(),
             ..self.clone()
         }
     }
@@ -116,6 +134,37 @@ impl Look {
 
     pub fn set_combs(&mut self, how: usize) {
         (self.deinterlace, self.deinterlace_always) = (how != 2, how == 1);
+    }
+
+    /// Cuts the middle of the picture out: `to` is one of `RATIOS`, `size` that of the video in pixels, `shown` its width through its height as it is seen now.
+    pub fn cut_to(&mut self, to: &str, size: (f64, f64), shown: f64) {
+        let (width, height) = size;
+        let of_crop = |crop: &str| {
+            let (wide, high) = crop.split('+').next()?.split_once('x')?;
+            Some(wide.parse::<f64>().ok()? / high.parse::<f64>().ok()?)
+        };
+        // How wide one pixel is seen. (What is seen now may be cut already.)
+        let pixel = match ratio(&self.aspect) {
+            Some(aspect) => aspect * height / width,
+            None => shown / of_crop(&self.crop).unwrap_or(width / height),
+        };
+        (self.crop, self.crop_to) = (String::new(), String::new());
+        let Some(wanted) =
+            ratio(to).filter(|_| width > 0.0 && height > 0.0 && pixel.is_finite() && pixel > 0.0)
+        else {
+            return;
+        };
+        let wanted = if self.turn % 180 == 90 { 1.0 / wanted } else { wanted } / pixel;
+        // (Even numbers: the colours of two pixels lie together.)
+        let even = |number: f64| ((number / 2.0).round() * 2.0).max(2.0);
+        let (w, h) = if wanted > width / height {
+            (width, even(width / wanted))
+        } else {
+            (even(height * wanted), height)
+        };
+        let (w, h) = (w.min(width), h.min(height));
+        self.crop_to = to.into();
+        self.crop = format!("{w}x{h}+{}+{}", ((width - w) / 2.0).floor(), ((height - h) / 2.0).floor());
     }
 
     pub fn change_zoom(&mut self, larger: bool) {
@@ -180,6 +229,10 @@ impl Look {
             ("video-pan-y", format!("{:.4}", self.pan.1)),
             ("video-rotate", self.turn.to_string()),
             ("video-crop", self.crop.clone()),
+            (
+                "video-aspect-override",
+                if ratio(&self.aspect).is_some() { self.aspect.clone() } else { "-1".into() },
+            ),
             ("brightness", whole(self.brightness)),
             ("contrast", whole(self.contrast)),
             ("saturation", whole(self.saturation)),
@@ -210,6 +263,27 @@ pub fn without_bars(found: &str, width: f64, height: f64) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cut_to_a_ratio() {
+        let cut = |look: &mut Look, to: &str, size, shown| {
+            look.cut_to(to, size, shown);
+            look.crop.clone()
+        };
+        let mut look = Look::default();
+        assert_eq!(cut(&mut look, "4:3", (1920.0, 1080.0), 16.0 / 9.0), "1440x1080+240+0");
+        // From one to the next: what is seen now is cut already.
+        assert_eq!(cut(&mut look, "2.35:1", (1920.0, 1080.0), 4.0 / 3.0), "1920x818+0+131");
+        assert_eq!((cut(&mut look, "", (1920.0, 1080.0), 2.35), look.crop_to.as_str()), (String::new(), ""));
+        // A DVD: 720 × 576 that is seen as 16:9.
+        assert_eq!(cut(&mut look, "4:3", (720.0, 576.0), 16.0 / 9.0), "540x576+90+0");
+        let mut wrong = Look { aspect: "4:3".into(), ..Look::default() };
+        assert_eq!(cut(&mut wrong, "4:3", (720.0, 576.0), 1.0), "720x576+0+0");
+        assert_eq!(option(&wrong, 1.0, 1.0, "video-aspect-override"), "4:3");
+        assert_eq!(option(&Look::default(), 1.0, 1.0, "video-aspect-override"), "-1");
+        assert_eq!(wrong.for_all(), Look::default());
+        assert!(RATIOS[1..].iter().all(|text| ratio(text).is_some()) && ratio("1:0").is_none());
+    }
 
     fn option(look: &Look, room: f64, video: f64, name: &str) -> String {
         look.options(room, video).into_iter().find(|(other, _)| *other == name).unwrap().1

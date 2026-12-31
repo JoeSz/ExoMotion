@@ -1,6 +1,7 @@
 // The panels for the sound and for the look of the subtitles.
 import { Icons } from "theme.slint";
-import { Button, ChoiceBox, ExoLook, LineEdit, Note, Say } from "@exo/settings.slint";
+import { Button, ChoiceBox, ExoLook, LineEdit, Note, Press, Say, Scroll } from "@exo/settings.slint";
+import { PickerPopup } from "@exo/appearance.slint";
 import { Option } from "parts.slint";
 import { IconButton } from "icon_button.slint";
 import { Row } from "picture.slint";
@@ -14,7 +15,7 @@ export struct SoundValues {
     // -1: none of them.
     preset: int
 }
-export struct SubtitleValues { size: int, place: int, font: string, colour: int, outline: int, on-box: bool }
+export struct SubtitleValues { size: int, place: int, font: string, colour: int, own-colour: color, bold: bool, italic: bool, outline: int, on-box: bool }
 
 // One band of the equalizer: 0 is in the middle.
 component Upright inherits Rectangle {
@@ -84,11 +85,17 @@ component Band inherits VerticalLayout {
 component Panel inherits Rectangle {
     in property <string> title;
     callback done;
-    height: rows.preferred-height;
+    // So high it may be; the rest is scrolled.
+    in property <length> room: 10000px;
+    height: min(rows.preferred-height, root.room);
     border-radius: 10px;
     background: ExoLook.window.with-alpha(0.94);
     TouchArea { }
+    Scroll {
+    long: rows.preferred-height;
     rows := VerticalLayout {
+        y: 0px;
+        height: self.preferred-height;
         padding: 12px;
         spacing: 6px;
         HorizontalLayout {
@@ -96,6 +103,7 @@ component Panel inherits Rectangle {
             IconButton { name: @tr("Close"); icon: Icons.cross; clicked => { root.done(); } }
         }
         @children
+    }
     }
 }
 
@@ -109,7 +117,7 @@ export component SoundPanel inherits Panel {
     callback preset(int);
     callback for-all;
     title: @tr("Sound");
-    width: 420px;
+    width: max(420px, ExoLook.size * 30);
     // (No bindings: a list ends them with the first choice.)
     function show-choices() {
         presets.current-index = root.sound.preset < 0 ? 5 : root.sound.preset;
@@ -156,9 +164,27 @@ export component SubtitlePanel inherits Panel {
     in-out property <SubtitleValues> look;
     callback look-changed;
     title: @tr("Look of the subtitles");
-    width: 360px;
-    init => { colours.current-index = root.look.colour; }
+    width: max(360px, ExoLook.size * 25);
+    in property <[string]> fonts;
+    in property <int> font-at;
+    init => { colours.current-index = root.look.colour; font-names.current-index = root.font-at; }
     changed look => { colours.current-index = root.look.colour; }
+    changed font-at => { font-names.current-index = root.font-at; }
+    changed fonts => { font-names.current-index = root.font-at; }
+
+    HorizontalLayout {
+        spacing: 8px;
+        Say { width: ExoLook.size * 6.6; text: @tr("Font"); }
+        // (Without a list the name can be written.)
+        if root.fonts.length < 2: LineEdit { horizontal-stretch: 1; text: root.look.font; placeholder-text: @tr("The usual one"); accepted(text) => { root.look.font = text; root.look-changed(); } edited(text) => { root.look.font = text; root.look-changed(); } }
+        font-names := ChoiceBox {
+            visible: root.fonts.length >= 2;
+            horizontal-stretch: root.fonts.length >= 2 ? 1 : 0;
+            max-width: root.fonts.length >= 2 ? 10000px : 0px;
+            model: root.fonts;
+            selected(name) => { root.look.font = self.current-index == 0 ? "" : name; root.look-changed(); }
+        }
+    }
 
     Row { name: @tr("Size"); least: 40; most: 250; value: root.look.size; moved(to) => { root.look.size = to; root.look-changed(); } }
     Row { name: @tr("Place"); least: 0; most: 100; value: root.look.place; moved(to) => { root.look.place = to; root.look-changed(); } }
@@ -167,20 +193,39 @@ export component SubtitlePanel inherits Panel {
         spacing: 8px;
         Say { horizontal-stretch: 1; text: @tr("Colour"); }
         colours := ChoiceBox {
-            model: [@tr("White"), @tr("Yellow"), @tr("Light grey"), @tr("Green")];
+            model: [@tr("White"), @tr("Yellow"), @tr("Light grey"), @tr("Green"), @tr("Own")];
             selected => { root.look.colour = self.current-index; root.look-changed(); }
         }
+        if root.look.colour == 4: VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 38px;
+                height: ExoLook.high - 4px;
+                border-radius: 6px;
+                background: root.look.own-colour;
+                border-width: own.focused ? 2px : 1px;
+                border-color: own.focused || own.has-hover ? ExoLook.accent : ExoLook.pointed;
+                accessible-role: button;
+                accessible-label: @tr("Choose the colour");
+                accessible-action-default => { own.clicked(); }
+                own := Press { tip: @tr("Choose the colour"); clicked => { picker.show(); } }
+                picker := PickerPopup {
+                    x: 0px;
+                    y: parent.height;
+                    right: parent.width;
+                    given: root.look.own-colour;
+                    pick(colour, done) => { root.look.own-colour = colour; root.look-changed(); }
+                }
+            }
+        }
     }
-    HorizontalLayout {
-        spacing: 8px;
-        Say { width: 92px; text: @tr("Font"); }
-        LineEdit { horizontal-stretch: 1; text: root.look.font; placeholder-text: @tr("The usual one"); accepted(text) => { root.look.font = text; root.look-changed(); } edited(text) => { root.look.font = text; root.look-changed(); } }
-    }
+    Option { text: @tr("Bold"); checked: root.look.bold; toggled => { root.look.bold = self.checked; root.look-changed(); } }
+    Option { text: @tr("Italic"); checked: root.look.italic; toggled => { root.look.italic = self.checked; root.look-changed(); } }
     Option { text: @tr("On a dark box"); checked: root.look.on-box; toggled => { root.look.on-box = self.checked; root.look-changed(); } }
     Note { text: @tr("Counts for all videos. Subtitles with a look of their own (.ass) keep it."); }
     HorizontalLayout {
         alignment: start;
-        Button { text: @tr("As usual"); clicked => { root.look = { size: 100, place: 100, font: "", colour: 0, outline: 17, on-box: false }; root.look-changed(); } }
+        Button { text: @tr("As usual"); clicked => { root.look = { size: 100, place: 100, font: "", colour: 0, own-colour: white, bold: false, italic: false, outline: 17, on-box: false }; font-names.current-index = 0; root.look-changed(); } }
     }
 }
 

@@ -1,0 +1,82 @@
+// What is seen when nothing is open: a dashed field to drop a video on, or to click for the file dialog. (As in ExoImageViewer, ui/start_page.slint.)
+// The mouse is handled by the place of the picture in main.slint, so that the right button and dropping work here as everywhere.
+import { Theme } from "theme.slint";
+import { ExoLook } from "@exo/settings.slint";
+
+export component StartPage inherits Rectangle {
+    in property <string> message;
+    // What can be opened; empty: nothing can just now.
+    in property <string> formats;
+    // The button, and its key. Without a text there is none.
+    in property <string> action;
+    in property <string> key;
+    // The colour of text around the video.
+    in property <color> ink;
+    // The mouse, or a dragged file, is over the field.
+    in property <bool> lit;
+    callback open;
+
+    property <color> accent: Theme.accent-background;
+    // The accent as a text: some skins have one that is hard to see there.
+    property <color> strong: root.lit ? root.accent : root.ink;
+    border-radius: 14px;
+    background: root.lit ? root.accent.transparentize(0.88) : root.ink.transparentize(0.96);
+    clip: true;
+    accessible-role: button;
+    accessible-label: root.message;
+    accessible-action-default => { root.open(); }
+
+    Path {
+        property <float> w: root.width / 1px - 2;
+        property <float> h: root.height / 1px - 2;
+        x: 0;
+        y: 0;
+        width: 100%;
+        height: 100%;
+        viewbox-width: root.width / 1px;
+        viewbox-height: root.height / 1px;
+        stroke: root.lit ? root.accent : root.ink.transparentize(0.55);
+        stroke-width: 1.5px;
+        stroke-dash-array: [7px, 5px];
+        MoveTo { x: 15; y: 2; }
+        LineTo { x: w - 13; y: 2; }
+        ArcTo { radius-x: 13; radius-y: 13; sweep: true; x: w; y: 15; }
+        LineTo { x: w; y: h - 13; }
+        ArcTo { radius-x: 13; radius-y: 13; sweep: true; x: w - 13; y: h; }
+        LineTo { x: 15; y: h; }
+        ArcTo { radius-x: 13; radius-y: 13; sweep: true; x: 2; y: h - 13; }
+        LineTo { x: 2; y: 15; }
+        ArcTo { radius-x: 13; radius-y: 13; sweep: true; x: 15; y: 2; }
+    }
+
+    // A low window shows only what fits.
+    VerticalLayout {
+        padding-left: 20px;
+        padding-right: 20px;
+        alignment: center;
+        spacing: 10px;
+        if root.height >= 220px: HorizontalLayout {
+            alignment: center;
+            Image { source: @image-url("icons/open-video.svg"); width: 60px; height: 60px; colorize: root.lit ? root.accent : root.ink.transparentize(0.25); }
+        }
+        Text { text: root.message; color: root.ink; font-size: ExoLook.large; font-weight: 600; horizontal-alignment: center; wrap: word-wrap; }
+        if root.formats != "" && root.height >= 150px: Text { text: root.formats; color: root.ink.transparentize(0.35); horizontal-alignment: center; wrap: word-wrap; }
+        if root.action != "" && root.height >= 90px: HorizontalLayout {
+            alignment: center;
+            padding-top: 6px;
+            Rectangle {
+                border-width: 1px;
+                border-radius: 6px;
+                border-color: root.lit ? root.accent : root.ink.transparentize(0.6);
+                background: root.lit ? root.accent : transparent;
+                HorizontalLayout {
+                    padding: 8px;
+                    padding-left: 18px;
+                    padding-right: 18px;
+                    Text { text: root.action; color: root.lit ? ExoLook.on-accent : root.ink; }
+                    if root.key != "": Text { text: root.key; color: (root.lit ? ExoLook.on-accent : root.ink).transparentize(0.4); }
+                }
+            }
+        }
+    }
+}

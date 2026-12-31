@@ -68,7 +68,7 @@ impl App {
     }
 
     fn cast_failed(&self, window: &MainWindow, reason: &str) {
-        window.invoke_show_note(window.global::<Words>().invoke_cast_failed(reason.into()));
+        window.invoke_tell(window.global::<Words>().invoke_cast_failed(reason.into()), 2, "".into());
     }
 
     /// Only files of this computer: the device could not reach others.
@@ -84,7 +84,7 @@ impl App {
         let state = self.player.state();
         let words = window.global::<Words>();
         let Some(file) = state.file.clone().filter(|file| Path::new(file).is_file()) else {
-            return window.invoke_show_note(words.invoke_only_files());
+            return window.invoke_tell(words.invoke_only_files(), 3, "".into());
         };
         // Which track it is inside the file.
         let inside = |kind: Kind| {
@@ -193,6 +193,7 @@ impl App {
             Order::GoTo { position: there.position }
         });
         if !done {
+            self.show_place();
             self.player.go_to(to);
         }
     }
@@ -201,7 +202,10 @@ impl App {
         let now = self.cast.there.borrow().as_ref().map(|there| there.position);
         match now {
             Some(position) => self.go_to(position + seconds),
-            None => self.player.jump(seconds),
+            None => {
+                self.show_place();
+                self.player.jump(seconds);
+            }
         }
     }
 
@@ -289,7 +293,7 @@ impl App {
             }
             Answer::Begins { form } => {
                 if form == Form::Converted {
-                    window.invoke_show_note(window.global::<Words>().invoke_cast_converts());
+                    window.invoke_tell(window.global::<Words>().invoke_cast_converts(), 0, "".into());
                 }
             }
             Answer::State { playing, waits, position, volume, muted } => {

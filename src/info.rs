@@ -54,7 +54,7 @@ pub fn info(state: &State) -> Info {
 }
 
 /// 23.976, 25: no more digits than needed.
-fn short(number: f64) -> String {
+pub fn short(number: f64) -> String {
     let text = format!("{number:.3}");
     text.trim_end_matches('0').trim_end_matches('.').into()
 }
@@ -67,7 +67,7 @@ pub fn bytes(size: f64) -> String {
     }
 }
 
-fn bits(rate: f64) -> String {
+pub fn bits(rate: f64) -> String {
     match rate {
         rate if rate >= 1e6 => format!("{:.1} Mbit/s", rate / 1e6),
         rate => format!("{:.0} kbit/s", rate / 1e3),

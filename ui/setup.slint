@@ -1,5 +1,5 @@
 // One question before other programs are set up (src/app/setup.rs): what it is, where it comes from, how large it is, where it goes.
-import { Button, ExoLook, LineEdit, Note, Say } from "@exo/settings.slint";
+import { Button, ExoLook, LineEdit, MenuDress, Note, Say } from "@exo/settings.slint";
 import { Working } from "parts.slint";
 
 export struct SetupRow { name: string, from: string, size: int, place: string }
@@ -23,6 +23,7 @@ export component SetupWindow inherits Window {
     min-width: 420px;
     background: ExoLook.window;
     default-font-size: ExoLook.size;
+    MenuDress { }
     forward-focus: keys;
 
     keys := FocusScope {

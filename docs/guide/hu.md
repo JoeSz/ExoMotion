@@ -36,6 +36,8 @@ Fentről lefelé: a menü, az ikonsor, a kép, és az idősáv a lejátszás gom
 - **A lista** (Ctrl+L) a jobb oldalon nyílik meg.
 - **A jobb egérgomb** a képen egy rövid menüt nyit meg; a menüsort is ez hozza vissza.
 - A **Nézet → Fájladatok** (Ctrl+I) a méretet, a kodekeket, a bitrátát és a kihagyott képek számát mutatja.
+- A **Nézet → Médiaadatok** (Ctrl+Shift+I) ablakában az látszik, ami a fájlba van írva (cím, előadó, év …), a **Kodekadatok** (Ctrl+J) ugyanebben az ablakban minden sávot mutat: kodek, képméret, bitráta, nyelv. Az értékek kijelölhetők és másolhatók.
+- Ha a filmben tekersz, a kép jobb felső sarkában látod, hol tartasz, a felirat betűtípusával, méretével és színével.
 - A **T** egy pillanatra kiírja az időt, és azt, mennyi van hátra.
 
 ![A fájladatok panelje](../pictures/information-hu.webp)
@@ -125,6 +127,7 @@ A **Videó → Fényerő és színek** (Ctrl+E) nyitja meg a panelt. Csak erre a
 - A **Zajszűrés** régi vagy sötét felvételeknél segít. A videókártya végzi.
 - A **Sávosodás elsimítása az egyenletes színekben** akkor segít, ha az égbolton lépcsők látszanak.
 - **Videó → Méret** (A): a teljes kép, az ablak kitöltése, az ablak szélességére vagy magasságára, vagy az eredeti méret. A **Videó → Nagyítás** és a **Ctrl** a görgővel nagyít, húzással a kép mozog.
+- A **Videó → Képarány** (Shift+A) átméretezi a képet, ha a videó rosszul tudja a sajátját; a **Videó → Levágás arányra** (Shift+C) levágja, ami azon kívül esik, ha a C nem találja meg a sávokat. Csak nézés közben, erre a videóra megjegyezve; a fájl marad, ahogy van.
 - A **Videó → Fekete sávok levágása** (C) megkeresi és levágja őket. Magától soha nem teszi.
 - A **Videó → Forgatás** elforgatja vagy tükrözi az oldalára dőlt telefonos filmeket.
 - A mozgó dolgok **csíkozása** (régi tévéfelvétel, videokamera, DVD) magától eltűnik, ha a videó jelzi, hogy ilyen. Ha mégis látod, nyomd meg a **D**-t: akkor mindig eltünteti.
@@ -167,7 +170,7 @@ A videó melletti felirat (`film.srt`, `film.en.srt`) magától elindul; mást a
 
 - **Felirat**: melyik legyen, vagy egyik sem; a **V** a következőre vált, a **Shift+V** elrejti.
 - A **Második felirat (felül)** egyszerre egy másik nyelvet is mutat: nyelvtanuláshoz jó.
-- **A felirat kinézete** (Ctrl+Alt+E): méret, hely, körvonal, szín, betűtípus, vagy sötét háttéren. A saját kinézetű (`.ass`) felirat megtartja a magáét.
+- **A felirat kinézete** (Ctrl+Alt+E): betűtípus (a gép összes betűtípusa), félkövér, dőlt, méret, hely, körvonal, tetszőleges szín, vagy sötét háttéren. A **Beállítások → Lejátszás** oldalról is megnyílik. A saját kinézetű (`.ass`) felirat megtartja a magáét.
 - A **G** és a **H** időben eltolja. Vagy hallás után: nyomd meg a **Shift+H**-t, amikor hallasz egy mondatot, és a **Shift+J**-t, amikor olvasod.
 
 A **Felirat → Felirat keresése az interneten** egy feliratos oldalt nyit meg a böngésződben a film nevével: a feliratok.eu-t, vagy amit a **Beállítások → Lejátszás** oldalon megadsz. Maga az ExoMotion senkitől nem kérdez semmit. A letöltött
@@ -285,7 +288,7 @@ A bal felső mező beállítást, parancsot vagy bővítményt keres. Minden azo
 
 | Oldal | Mi van ott |
 |---|---|
-| **Általános** | egy ablak, ikon az óra mellett, értesítések |
+| **Általános** | csak egy példány; ikon az óra mellett, a kinézete, és hogy bezárt ablaknál ott maradjon-e a program; értesítések; a betűk mérete |
 | **Megjelenés** | világos vagy sötét, nyelv, a program ikonja, elrendezés, skin és a színei: [fent](#saját-gombsor-és-kinézet) |
 | **Gombok** | a gombok és a sorrendjük, menüsor, ikonsor: [fent](#saját-gombsor-és-kinézet) |
 | **Lejátszás** | a mappa többi fájlja, folytatás, magától induló felirat, zenék azonos hangerővel, feliratos weboldal, erősítő |
@@ -345,6 +348,8 @@ Csak ahhoz, amit kérsz: egy cím megnyitásához, egy hiányzó program letölt
 |---|---|---|
 | A beállítások, amit a videókról megjegyez, skinek, bővítmények | `%APPDATA%\exomotion` | `~/.config/exomotion` |
 | A letöltött programok (yt-dlp, Deno, ffmpeg) | `%LOCALAPPDATA%\exomotion\tools` | `~/.local/share/exomotion/tools` |
+
+Új telepítésnél a beállítások a program melletti `exomotion-data` mappába kerülnek, az első sor többi dolgával együtt: így a program mappája egészben magaddal vihető. A táblázat helyei akkor számítanak, ha ott már vannak beállítások, vagy ha a program mellé nem lehet írni.
 
 A felvételek és a mentett videók a videóid között, az „ExoMotion” mappában vannak.
 

@@ -24,7 +24,7 @@ pub struct Options {
 }
 
 /// The SVGs of `ICONS`.
-const PICTURES: [&str; ICONS.len()] = [
+pub const PICTURES: [&str; ICONS.len()] = [
     include_str!("../../ui/icons/app/viewfinder-record.svg"),
     include_str!("../../ui/icons/app/viewfinder-record-green.svg"),
     include_str!("../../ui/icons/app/viewfinder-record-dark.svg"),
@@ -148,6 +148,7 @@ impl App {
             looks.fill(all, &language, skins::system_is_dark());
         });
         options.all.dress(&skins::now());
+        options.all.letters(settings.letters);
     }
 
     /// While a colour is being mixed: only what everything is painted with.
@@ -175,9 +176,26 @@ impl App {
         let icon = |name: &str| skins::page_icon(skin, name);
         let tongue = all.language;
         skins::with_icon(all.common("general"), skin, "page-general")
-            .switch("one_window", &*t.one_window, &*t.next_start, now.one_window)
-            .tray(tongue, now.tray, None)
-            .switch("notify", &*t.notify, &*t.not_in_front, now.notify);
+            .tray(tongue, now.tray, Some(now.tray_stays))
+            .tray_look(tongue, &now.tray_look, now.tray)
+            .switch(
+                "one_window",
+                &*t.one_window,
+                if now.tray { &*t.one_with_icon } else { &*t.next_start },
+                now.is_alone(),
+            )
+            .enabled(!now.tray)
+            .switch("notify", &*t.notify, &*t.not_in_front, now.notify)
+            .letters(tongue, now.letters);
+        if let Some(line) = all.line_mut("tray-stays") {
+            line.usual = Some(Value::On(Settings::default().tray_stays));
+        }
+        // (Its second sentence is about a desktop of Linux.)
+        if let Some(line) = all.line_mut("tray").filter(|_| cfg!(windows)) {
+            if let Some((first, _)) = line.what.split_once(". ") {
+                line.what = format!("{first}.");
+            }
+        }
 
         let languages = [&*t.as_system, "Magyar", "Deutsch", "English"];
         let language = LANGUAGES.iter().position(|code| *code == now.language).map_or(0, |at| at + 1);
@@ -219,6 +237,7 @@ impl App {
             .list("go_on", &*t.go_on, "", &go_on, now.go_on as usize)
             .button("forget", &*t.forget_all, &*t.forget_what, &t.forget)
             .list("subtitles", &*t.subtitles, "", &subtitles, now.subtitles as usize)
+            .button("subtitle_look", &*t.subtitle_look, &*t.subtitle_look_what, &t.open)
             .text("subtitle_site", &*t.site, &*t.site_what, "", &now.subtitle_site)
             .full()
             .usual(SUBTITLE_SITE)
@@ -382,6 +401,11 @@ impl App {
             "icon" => new.icon = ICONS.get(value.at()).copied().unwrap_or(ICONS[0]).into(),
             "one_window" => new.one_window = value.is_on(),
             "tray" => new.tray = value.is_on(),
+            "tray-stays" => new.tray_stays = value.is_on(),
+            "tray-look" => {
+                new.tray_look = exocommon::tray::LOOKS.get(value.at()).copied().unwrap_or_default().into();
+            }
+            "letters" => new.letters = value.number(),
             "notify" => new.notify = value.is_on(),
             "menu_bar" => new.menu_bar = value.is_on(),
             "icon_bar" => new.icon_bar = value.is_on(),
@@ -406,6 +430,10 @@ impl App {
             _ => return,
         }
         self.use_settings(&before, new);
+        // (What belongs to the icon can only be chosen when it is there.)
+        if key == "tray" {
+            self.show_options();
+        }
     }
 
     fn choose_layout(self: &Rc<App>, number: i32) {
@@ -424,6 +452,13 @@ impl App {
         }
         match (key, button) {
             ("forget", _) => self.forget(true),
+            ("subtitle_look", _) => {
+                if let Some(main) = self.window.upgrade().filter(|_| self.player.is_usable()) {
+                    main.set_panel(3);
+                    self.offer_fonts(&main);
+                    self.come_forward();
+                }
+            }
             ("keys-usual", _) => {
                 self.keys.borrow_mut().reset();
                 self.keys_changed();
@@ -528,6 +563,7 @@ impl App {
             != (before.menu_bar, before.icon_bar, &before.layout, &before.bar, &before.icons)
         {
             self.fit_bar(&main);
+            self.place();
         }
         if new.subtitle_site != before.subtitle_site {
             self.fit_subtitle_site(&main);
@@ -546,16 +582,27 @@ impl App {
             self.new_icon_for_menu();
             self.show_options();
         }
-        if (new.tray, &new.icon, &new.language) != (before.tray, &before.icon, &before.language) {
+        if new.letters != before.letters {
+            self.dress_anew();
+            self.show_options();
+        }
+        if (new.tray, &new.tray_look, &new.icon, &new.language)
+            != (before.tray, &before.tray_look, &before.icon, &before.language)
+        {
             self.fit_tray();
         }
         self.player.set_subtitle_rule(new.subtitles, language(&main));
     }
 }
 
-/// Behind the title in a menu: the first key is enough there.
-pub fn in_menu(keys: &Keys, id: &str, language: &str) -> String {
-    keys.of(id).first().map(|key| format!("  ({})", shown(key, language))).unwrap_or_default()
+/// Behind the title in a menu, which has a column for it, or in brackets on a button: the first key is enough there.
+pub fn behind_title(keys: &Keys, id: &str, language: &str, in_menu: bool) -> String {
+    let Some(key) = keys.of(id).first().map(|key| shown(key, language)) else { return String::new() };
+    if in_menu {
+        format!("\t{key}")
+    } else {
+        format!("  ({key})")
+    }
 }
 
 #[cfg(test)]

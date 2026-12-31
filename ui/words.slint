@@ -2,8 +2,10 @@
 export global Keys {
     // Counted on when keys or the language are changed: then every title is asked for again.
     in property <int> version;
-    // "  (Ctrl+O)", or nothing.
+    // For a menu: the key behind a tab, or nothing.
     pure callback of(string, int) -> string;
+    // For a button: "  (Ctrl+O)", or nothing.
+    pure callback beside(string, int) -> string;
 }
 
 export global Words {
@@ -42,6 +44,10 @@ export global Words {
         return there ? @tr("Bookmark: {}", time) : @tr("Bookmark taken away: {}", time);
     }
     pure public function forgotten() -> string { return @tr("Forgotten."); }
+    pure public function list-emptied() -> string { return @tr("The list is empty now."); }
+    pure public function taken-out(name: string) -> string { return @tr("Taken out of the list: {}", name); }
+    pure public function usual-font() -> string { return @tr("The usual one"); }
+    pure public function undo() -> string { return @tr("Undo"); }
     pure public function private(on: bool) -> string {
         return on ? @tr("From now on nothing is remembered.") : @tr("It is remembered again where you were.");
     }
@@ -52,6 +58,13 @@ export global Words {
             : number == 2 ? @tr("As wide as the window")
             : number == 3 ? @tr("As high as the window")
             : @tr("Original size (1:1)");
+    }
+    // In the order of `RATIOS` in src/look.rs.
+    pure public function ratio(cut: bool, number: int) -> string {
+        return number == 0 ? (cut ? @tr("Nothing is cut off") : @tr("As in the video")) : ["", "16:9", "4:3", "16:10", "1.85:1", "2.21:1", "2.35:1", "2.39:1", "5:4", "1:1"][number];
+    }
+    pure public function ratio-now(cut: bool, number: int) -> string {
+        return (cut ? @tr("Cut to a ratio") : @tr("Aspect ratio")) + ": " + root.ratio(cut, number);
     }
     pure public function zoom(percent: int) -> string { return @tr("Zoom: {} %", percent); }
     pure public function combs(how: int) -> string {
@@ -198,7 +211,11 @@ export global Words {
             : id == "leave" ? @tr("Leave full screen or “Only the video”")
             : id == "show-list" ? @tr("List")
             : id == "show-time" ? @tr("Show the time")
+            : id == "next-aspect" ? @tr("Aspect ratio: the next one")
+            : id == "next-crop" ? @tr("Cut to a ratio: the next one")
             : id == "information" ? @tr("File information")
+            : id == "media-information" ? @tr("Media information…")
+            : id == "codec-information" ? @tr("Codec information…")
             : id == "boss" ? @tr("Boss key: stop and hide")
             : id == "open" ? @tr("Open…")
             : id == "open-folder" ? @tr("Open a folder…")

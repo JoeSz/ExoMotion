@@ -36,6 +36,8 @@ From top to bottom: the menu, the icon bar, the picture, and the slider with the
 - **The list** (Ctrl+L) opens at the right.
 - **The right mouse button** on the picture opens a short menu; it also brings the menu bar back.
 - **View → File information** (Ctrl+I) shows size, codecs, bit rate and how many pictures were lost.
+- **View → Media information** (Ctrl+Shift+I) opens a window with what is written in the file (title, artist, year …), **Codec information** (Ctrl+J) the same window with every stream: codec, size, bit rate, language. The values can be marked and copied.
+- When you jump in a film, its picture tells at the upper right where you are, in the font, size and colour of the subtitles.
 - **T** shows the time for a moment, and how much is left.
 
 ![The panel with the file information](../pictures/information-en.webp)
@@ -125,6 +127,7 @@ The pages of video sites need the program yt-dlp, YouTube also Deno. When they a
 - **Less noise** helps with old or dark recordings. The graphics card does it.
 - **Smooth bands in even colours** helps when a sky has steps in it.
 - **Video → Size** (A): the whole picture, fill the window, as wide or as high as the window, or its original size. **Video → Zoom** and **Ctrl** with the wheel enlarge it, dragging moves it.
+- **Video → Aspect ratio** (Shift+A) stretches the picture when the video says something wrong; **Video → Cut to a ratio** (Shift+C) cuts off what is beyond it, for bars that C does not find. Only while watching, and remembered for this video; the file stays as it is.
 - **Video → Cut off black bars** (C) looks for them and cuts them off. It never happens by itself.
 - **Video → Turn** turns and mirrors films from a phone that lie on their side.
 - **Combs** in moving things (old television, camcorders, DVDs) go away by themselves where the video says that it has them. If you still see some, press **D**: then they are always removed.
@@ -167,7 +170,7 @@ Those beside the video (`film.srt`, `film.en.srt`) begin by themselves; others a
 
 - **Subtitles**: which one, or none; **V** takes the next one, **Shift+V** hides them.
 - **Second subtitles (above)** shows another language at the same time: good for learning.
-- **Look of the subtitles** (Ctrl+Alt+E): size, place, outline, colour, font, or on a dark box. Subtitles with a look of their own (`.ass`) keep it.
+- **Look of the subtitles** (Ctrl+Alt+E): font (all that this computer has), bold, italic, size, place, outline, any colour, or on a dark box. Also under **Settings → Playback**. Subtitles with a look of their own (`.ass`) keep it.
 - **G** and **H** move them in time. Or by ear: press **Shift+H** when you hear a sentence and **Shift+J** when you read it.
 
 **Subtitles → Find subtitles on the internet** opens a website for subtitles in your browser, with the name of the film: feliratok.eu, or another one that you write under **Settings → Playback**. ExoMotion itself asks nobody. Drop the file
@@ -285,7 +288,7 @@ The field at the top left looks for a setting, a command or a plugin. Everything
 
 | Page | What is there |
 |---|---|
-| **General** | one window, icon beside the clock, messages |
+| **General** | only one at a time; icon beside the clock, its look, and whether the program stays there when its window is closed; messages; size of the letters |
 | **Appearance** | light or dark, language, icon of the program, layout, skin, its colours: [above](#your-own-buttons-and-look) |
 | **Buttons** | the buttons and their order, menu bar, icon bar: [above](#your-own-buttons-and-look) |
 | **Playback** | the rest of the folder, going on, subtitles that begin by themselves, music equally loud, website for subtitles, amplifier |
@@ -345,6 +348,8 @@ Only for what you ask it to do: opening an address, loading a program that is mi
 |---|---|---|
 | Settings, what is remembered of the videos, skins, plugins | `%APPDATA%\exomotion` | `~/.config/exomotion` |
 | Programs that were loaded (yt-dlp, Deno, ffmpeg) | `%LOCALAPPDATA%\exomotion\tools` | `~/.local/share/exomotion/tools` |
+
+New settings lie in the folder `exomotion-data` beside the program, with everything else of the first line: so the folder of the program can be taken along whole. The places in the table count when there are settings already, or when nothing can be written beside the program.
 
 Recordings and saved videos are among your videos in the folder "ExoMotion".
 

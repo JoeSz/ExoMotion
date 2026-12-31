@@ -1,6 +1,6 @@
 //! What belongs to the video that is open: going on where it was left, its look, its tracks, bookmarks, single pictures.
 use super::App;
-use crate::look::{without_bars, Eyes, Fit, Look, EYES, FITS};
+use crate::look::{without_bars, Eyes, Fit, Look, EYES, FITS, RATIOS};
 use crate::memory::{is_seen, key, place_to_go_on, Memo};
 use crate::player::{clock, name, State, BARS};
 use crate::settings::GoOn;
@@ -95,7 +95,7 @@ impl App {
         }
     }
 
-    fn save_watching(&self) {
+    pub fn save_watching(&self) {
         let mut watching = self.watching.borrow_mut();
         let (Some(memory), Some(key)) = (&self.memory, watching.key.clone()) else { return };
         if !watching.ready || watching.asking.is_some() || self.private.get() {
@@ -325,7 +325,7 @@ impl App {
         drop(watching);
         if let Some(window) = self.window.upgrade() {
             self.show_bookmarks(&window);
-            window.invoke_show_note(window.global::<Words>().invoke_forgotten());
+            window.invoke_tell(window.global::<Words>().invoke_forgotten(), 0, "".into());
         }
     }
 
@@ -401,12 +401,32 @@ impl App {
     pub fn pick_look(&self, id: &str) {
         let Some((what, number)) = id.rsplit_once('-') else { return };
         let number: usize = number.parse().unwrap_or(0);
+        let state = self.player.state();
+        let size = |name: &str| state.detail(name).parse::<f64>().unwrap_or(0.0);
+        let (whole, shown) = ((size("width"), size("height")), size("dwidth") / size("dheight"));
+        let ratio = RATIOS.get(number).copied().unwrap_or_default();
         self.change_look(|look| match what {
+            "aspect" => {
+                look.aspect = ratio.into();
+                if !look.crop_to.is_empty() {
+                    let to = look.crop_to.clone();
+                    look.cut_to(&to, whole, shown);
+                }
+            }
+            "crop" => look.cut_to(ratio, whole, shown),
             "fit" => look.fit = FITS.get(number).copied().unwrap_or(Fit::Whole),
             "eyes" => look.eyes = EYES.get(number).copied().unwrap_or(Eyes::Off),
             "combs" => look.set_combs(number),
             _ => {}
         });
+    }
+
+    /// The next one of `RATIOS`: `cut`: something is cut off, otherwise the picture is stretched.
+    pub fn next_ratio(&self, window: &MainWindow, cut: bool) {
+        let look = window.get_look();
+        let next = (if cut { look.crop_to } else { look.aspect } + 1) as usize % RATIOS.len();
+        self.pick_look(&format!("{}-{next}", if cut { "crop" } else { "aspect" }));
+        window.invoke_show_note(window.global::<Words>().invoke_ratio_now(cut, next as i32));
     }
 
     pub fn zoom(&self, window: &MainWindow, larger: Option<bool>) {
@@ -430,7 +450,7 @@ impl App {
     pub fn toggle_bars(&self, window: &MainWindow, state: &State) {
         let words = window.global::<Words>();
         if !self.watching.borrow().look.crop.is_empty() {
-            self.change_look(|look| look.crop.clear());
+            self.change_look(|look| (look.crop, look.crop_to) = (String::new(), String::new()));
             window.invoke_show_note(words.invoke_bars(0));
             return;
         }
@@ -470,7 +490,7 @@ impl App {
         let found = without_bars(answer, number("width"), number("height"));
         self.player.mpv().command(&["vf", "remove", "@exo-crop"]);
         window.invoke_show_note(window.global::<Words>().invoke_bars(if found.is_some() { 2 } else { 4 }));
-        watching.look.crop = found.unwrap_or_default();
+        (watching.look.crop, watching.look.crop_to) = (found.unwrap_or_default(), String::new());
     }
 
     // Parts and single pictures
@@ -495,7 +515,7 @@ impl App {
         let folder = directories::UserDirs::new().map(of);
         let folder = folder.unwrap_or_else(std::env::temp_dir).join("ExoMotion");
         if let Err(err) = std::fs::create_dir_all(&folder) {
-            window.invoke_show_note(format!("{}: {err}", folder.display()).into());
+            window.invoke_tell(format!("{}: {err}", folder.display()).into(), 2, "".into());
             return;
         }
         let film = name(file);
@@ -510,7 +530,11 @@ impl App {
         });
         let Some(target) = names.map(|name| folder.join(name)).find(|place| !place.exists()) else { return };
         self.player.mpv().command(&["screenshot-to-file", &target.to_string_lossy(), "video"]);
-        window.invoke_show_note(window.global::<Words>().invoke_saved(target.display().to_string().into()));
+        window.invoke_tell(
+            window.global::<Words>().invoke_saved(target.display().to_string().into()),
+            1,
+            "".into(),
+        );
         if show {
             std::thread::spawn(move || {
                 // mpv writes it now: ready is what does not grow any more.
@@ -542,7 +566,9 @@ fn values(look: &Look) -> LookValues {
         swap_eyes: look.swap_eyes,
         mirror: look.mirror,
         flip: look.flip,
-        without_bars: !look.crop.is_empty(),
+        without_bars: !look.crop.is_empty() && look.crop_to.is_empty(),
+        aspect: RATIOS.iter().position(|ratio| *ratio == look.aspect).unwrap_or(0) as i32,
+        crop_to: RATIOS.iter().position(|ratio| *ratio == look.crop_to).unwrap_or(0) as i32,
         zoomed: look.zoom > 1.0,
         brightness: look.brightness,
         contrast: look.contrast,
