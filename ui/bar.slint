@@ -104,4 +104,9 @@ export global Bar {
         id == "back" || id == "forward" || id == "stop" || id == "slower" || id == "faster" || id == "next-audio" || id == "next-subtitle" || id == "find-subtitles"
             || id == "save-picture" || id == "cut" || id == "cast" || id == "information"
     }
+    // Nothing without mpv.
+    public pure function needs-mpv(id: string) -> bool {
+        root.needs-file(id) || id == "open" || id == "open-folder" || id == "address" || id == "play" || id == "previous" || id == "next" || id == "volume" || id == "mute"
+            || id == "sound" || id == "picture"
+    }
 }

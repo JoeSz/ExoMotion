@@ -33,7 +33,7 @@ flowchart LR
 | `src/app.rs`, `src/app/` | mi történik, ha rákattintanak valamire: ablakonként vagy témánként egy fájl |
 | `src/` | maga a munka, témánként egy fájl: `player.rs` az mpv-nek szóló utasítások, `memory.rs` amit megjegyez, `keys.rs`, `web.rs`, `update.rs` … Minden fájl első sorai megmondják, mire való. |
 | `src/picture/` | hogyan kerül az mpv képe az ablakba: `qt.rs` Linuxon, `gl.rs` Windowson |
-| `src/main.rs`, `src/starter.rs` | csak az a kis fájl, amire kattintasz. Linuxon ez tölti be magát a programot (egy könyvtár, az archívumban `plugins/exomotion.app`), ezért akkor is tud szólni, ha a Qt hiányzik vagy túl régi |
+| `src/main.rs`, `src/starter.rs` | csak az a kis fájl, amire kattintasz. Linuxon ez tölti be magát a programot (egy könyvtár, az archívumban `exomotion.app`), ezért akkor is tud szólni, ha a Qt hiányzik vagy túl régi |
 | `plugins/` | a programmal jövő bővítmények és két példa |
 | `../exocommon` | a beállítások ablaka és a skinek, minden Exo programban ugyanaz: [külön tároló](https://github.com/JoeSz/exocommon). Hogy mi állítható be, azt a `src/app/options.rs` sorolja fel |
 | `lang/` | a fordítások |

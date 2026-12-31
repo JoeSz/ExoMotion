@@ -195,6 +195,7 @@ export component MainWindow inherits Window {
     callback tools-changed(string);
     in property <bool> can-load-mpv;
     callback load-mpv;
+    callback mpv-loaded;
     out property <bool> dragging: controls.dragging || arranged.dragging;
 
     callback act(Act);
@@ -436,10 +437,11 @@ export component MainWindow inherits Window {
             }
             Menu {
                 title: @tr("Output");
+                enabled: root.usable;
                 for entry in root.outputs: MenuItem { title: entry.name; checkable: true; checked: entry.chosen; activated => { root.pick-output(entry.id); } }
             }
             MenuItem { title: @tr("Add a sound file…") + Keys.of("add-audio", Keys.version); enabled: root.loaded; activated => { root.act(Act.add-audio); } }
-            MenuItem { title: @tr("Surround sound for headphones") + Keys.of("headphones", Keys.version); checkable: true; checked: root.headphones; activated => { root.act(Act.headphones); } }
+            MenuItem { title: @tr("Surround sound for headphones") + Keys.of("headphones", Keys.version); checkable: true; checked: root.headphones; enabled: root.usable; activated => { root.act(Act.headphones); } }
             MenuSeparator { }
             MenuItem { title: @tr("Louder") + Keys.of("louder", Keys.version); enabled: root.usable; activated => { root.act(Act.louder); } }
             MenuItem { title: @tr("Quieter") + Keys.of("quieter", Keys.version); enabled: root.usable; activated => { root.act(Act.quieter); } }
@@ -1001,7 +1003,7 @@ export component MainWindow inherits Window {
                 right: root.bar-right;
                 state: {
                     playing: root.playing, loaded: root.loaded, muted: root.muted, untouched: root.untouched, can-next: root.can-next, can-previous: root.can-previous,
-                    list-open: root.list-open, shuffled: root.shuffled, repeat: root.repeat, cutting: root.cutting
+                    list-open: root.list-open, shuffled: root.shuffled, repeat: root.repeat, cutting: root.cutting, usable: root.usable
                 };
                 title: root.hidden-name ? "" : root.file-name;
                 about: root.info.video;
@@ -1025,6 +1027,7 @@ export component MainWindow inherits Window {
                 width: 100%;
                 playing: root.playing;
                 loaded: root.loaded;
+                usable: root.usable;
                 muted: root.muted;
                 untouched: root.untouched;
                 can-next: root.can-next;

@@ -11,7 +11,7 @@ export struct BarGroup { ids: [string] }
 
 // What the buttons have to know.
 export struct BarState {
-    playing: bool, loaded: bool, muted: bool, untouched: bool, can-next: bool, can-previous: bool, list-open: bool, shuffled: bool, repeat: int, cutting: bool
+    playing: bool, loaded: bool, muted: bool, untouched: bool, can-next: bool, can-previous: bool, list-open: bool, shuffled: bool, repeat: int, cutting: bool, usable: bool
 }
 
 export global Layouts {
@@ -41,7 +41,7 @@ component Item inherits HorizontalLayout {
     callback act(Act);
     callback set-volume(float);
     property <bool> special: root.id == "play" && root.play-look > 0;
-    property <bool> can: root.id == "previous" ? root.state.can-previous : root.id == "next" ? root.state.can-next : root.state.loaded || !Bar.needs-file(root.id);
+    property <bool> can: root.id == "previous" ? root.state.can-previous : root.id == "next" ? root.state.can-next : (root.state.loaded || !Bar.needs-file(root.id)) && (root.state.usable || !Bar.needs-mpv(root.id));
     property <bool> quiet: root.plain || root.special;
     property <string> now-id: root.id == "play" && root.state.playing ? "pause" : root.id == "repeat" && root.state.repeat == 2 ? "repeat-one"
         : (root.id == "volume" || root.id == "mute") ? (root.state.muted ? "muted" : "volume") : root.id;
@@ -66,8 +66,8 @@ component Item inherits HorizontalLayout {
             border-radius: root.special || root.free ? self.height / 2 : 5px;
             shadow: root.free;
             border-width: root.special && root.play-look == 1 ? 2px : 0px;
-            border-color: root.ink;
-            ground: root.special && root.play-look == 2 ? root.disc : transparent;
+            border-color: root.can ? root.ink : root.ink.with-alpha(0.4);
+            ground: !(root.special && root.play-look == 2) ? transparent : root.can ? root.disc : root.disc.with-alpha(0.4);
             ink: root.special ? root.disc-ink : root.ink;
             picture: root.special ? root.play-side * 0.48 : root.picture;
             clicked => { root.act(root.id == "mute" ? Act.mute : Bar.act(root.id)); }
@@ -79,7 +79,7 @@ component Item inherits HorizontalLayout {
         HorizontalLayout {
             if root.id == "volume" && root.slider-width > 1px: FlatSlider {
                 name: @tr("Volume");
-                enabled: !root.state.untouched;
+                enabled: root.state.usable && !root.state.untouched;
                 width: root.slider-width;
                 maximum: 200;
                 ink: root.way;

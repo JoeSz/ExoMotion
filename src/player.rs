@@ -373,24 +373,7 @@ impl Player {
             &["time-pos", "duration", "volume", "speed", "audio-delay", "sub-delay"],
             &["pause", "mute", "eof-reached", "sub-visibility"],
         );
-        let player = Arc::new(Player {
-            mpv,
-            tell: Mutex::default(),
-            state: Mutex::default(),
-            dragging: Mutex::default(),
-            waiting: Mutex::new(Some(None)),
-            subtitles: Mutex::default(),
-            amplifier: Mutex::new(Amplifier {
-                passthrough: settings.passthrough,
-                encode: settings.encode,
-                headphones: settings.headphones,
-                sound: settings.sound.clone(),
-                bands: settings.bands,
-                filters: filters.clone(),
-            }),
-            rule: Mutex::new((settings.subtitles, language)),
-            last: Mutex::default(),
-        });
+        let player = Arc::new(Player::with(mpv, settings, language, filters.clone()));
         let listening = player.clone();
         let listen = move || loop {
             match listening.mpv.wait() {
@@ -431,6 +414,40 @@ impl Player {
         };
         std::thread::Builder::new().name("mpv events".into()).spawn(listen).map_err(|err| err.to_string())?;
         Ok(player)
+    }
+
+    /// mpv is missing: nothing can be played, but there is a window with its bars, settings and all the rest.
+    pub fn without_mpv(settings: &Settings, language: String) -> Arc<Player> {
+        let player = Player::with(Mpv::missing(), settings, language, String::new());
+        // (Otherwise mpv tells it. It is saved at the end.)
+        lock(&player.state).volume = settings.volume;
+        Arc::new(player)
+    }
+
+    fn with(mpv: Mpv, settings: &Settings, language: String, filters: String) -> Player {
+        Player {
+            mpv,
+            tell: Mutex::default(),
+            state: Mutex::default(),
+            dragging: Mutex::default(),
+            waiting: Mutex::new(Some(None)),
+            subtitles: Mutex::default(),
+            amplifier: Mutex::new(Amplifier {
+                passthrough: settings.passthrough,
+                encode: settings.encode,
+                headphones: settings.headphones,
+                sound: settings.sound.clone(),
+                bands: settings.bands,
+                filters,
+            }),
+            rule: Mutex::new((settings.subtitles, language)),
+            last: Mutex::default(),
+        }
+    }
+
+    /// `false`: mpv is missing.
+    pub fn is_usable(&self) -> bool {
+        !self.mpv.is_missing()
     }
 
     pub fn mpv(&self) -> &Mpv {
@@ -730,6 +747,9 @@ impl Player {
     }
 
     pub fn set_volume(&self, percent: f64) {
+        if !self.is_usable() {
+            return;
+        }
         let percent = percent.clamp(0.0, LOUDEST).round();
         // Counted on from here, also when the wheel is faster than mpv.
         lock(&self.state).volume = percent;
@@ -913,6 +933,22 @@ mod tests {
         assert_eq!(dragging.wish(40.0, start), Some(40.0));
         // mpv does not answer: it goes on all the same.
         assert_eq!(dragging.wish(50.0, start + Duration::from_secs(2)), Some(50.0));
+    }
+
+    #[test]
+    fn without_mpv_nothing_happens_and_the_volume_stays() {
+        let settings = Settings { volume: 63.0, ..Settings::default() };
+        let player = Player::without_mpv(&settings, "hu".into());
+        assert!(!player.is_usable());
+        player.can_draw();
+        player.open("a.mkv");
+        player.toggle();
+        player.change_volume(5.0);
+        player.toggle_mute();
+        player.jump(10.0);
+        let state = player.state();
+        assert_eq!((state.file, state.volume, state.muted), (None, 63.0, false));
+        assert_eq!(player.mpv().wait(), Event::Over);
     }
 
     #[test]

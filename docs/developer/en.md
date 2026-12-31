@@ -33,7 +33,7 @@ flowchart LR
 | `src/app.rs`, `src/app/` | what happens when something is clicked: one file for each window or subject |
 | `src/` | the work itself, one file for each subject: `player.rs` the orders for mpv, `memory.rs` what is remembered, `keys.rs`, `web.rs`, `update.rs` … The first lines of every file say what it is for. |
 | `src/picture/` | how the picture of mpv gets into the window: `qt.rs` on Linux, `gl.rs` on Windows |
-| `src/main.rs`, `src/starter.rs` | only the small file that is clicked. On Linux it loads the program itself (a library, `plugins/exomotion.app` in the archive) when it runs, so that it can still say something when Qt is missing or too old |
+| `src/main.rs`, `src/starter.rs` | only the small file that is clicked. On Linux it loads the program itself (a library, `exomotion.app` in the archive) when it runs, so that it can still say something when Qt is missing or too old |
 | `plugins/` | the plugins that come with the program, and two examples |
 | `../exocommon` | the settings window and the skins, the same for all Exo programs: [a repository of its own](https://github.com/JoeSz/exocommon). What can be set is listed in `src/app/options.rs` |
 | `lang/` | the translations |

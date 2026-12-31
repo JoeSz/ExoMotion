@@ -105,9 +105,39 @@ fn fill_monitor(window: &MainWindow, full: bool) {
     window.window().set_fullscreen(full);
 }
 
+/// What does its work also while mpv is missing.
+fn goes_without_mpv(what: Act) -> bool {
+    matches!(
+        what,
+        Act::Settings
+            | Act::Plugins
+            | Act::StopPlugin
+            | Act::Recorder
+            | Act::Convert
+            | Act::About
+            | Act::Guide
+            | Act::MenuBar
+            | Act::IconBar
+            | Act::ShowList
+            | Act::WithFolder
+            | Act::Shuffle
+            | Act::Repeat
+            | Act::ClearRecent
+            | Act::Private
+            | Act::OnlyVideo
+            | Act::FullScreen
+            | Act::Leave
+            | Act::Boss
+            | Act::Quit
+    )
+}
+
 impl App {
     fn act(self: &Rc<App>, what: Act) {
         let Some(window) = self.window.upgrade() else { return };
+        if !self.player.is_usable() && !goes_without_mpv(what) {
+            return;
+        }
         let (player, words) = (&self.player, window.global::<Words>());
         match what {
             // (The question cannot be answered by mistake: Space was perhaps pressed before it was seen.)
@@ -421,7 +451,10 @@ impl App {
             let hint = self.hint(&window, &last);
             SharedString::from(if hint.is_empty() { text.to_string() } else { format!("{text}\n\n{hint}") })
         });
-        window.set_message(message.unwrap_or_default());
+        // (Without mpv it says that, and how much of it is loaded: src/app/system.rs.)
+        if self.player.is_usable() {
+            window.set_message(message.unwrap_or_default());
+        }
         self.show_lists(&window);
     }
 
@@ -545,14 +578,10 @@ pub fn run(
     window.set_volume(settings.volume as f32);
     window.set_passthrough(settings.passthrough);
     window.set_encode(settings.encode);
-    let player = match Player::start(&settings, options::language(&window)) {
-        Ok(player) => player,
-        Err(err) => {
-            eprintln!("exomotion: mpv: {err}");
-            system::without_mpv(&window, files);
-            return window.run().map_err(|err| err.to_string());
-        }
-    };
+    let player = Player::start(&settings, options::language(&window)).unwrap_or_else(|err| {
+        eprintln!("exomotion: mpv: {err}");
+        Player::without_mpv(&settings, options::language(&window))
+    });
     picture::attach(&window, &player)?;
     let app = Rc::new(App {
         window: window.as_weak(),
@@ -612,7 +641,11 @@ pub fn run(
     app.show_subtitle_look(&window);
     app.show_list();
     app.show_recent();
-    app.open(files);
+    if player.is_usable() {
+        app.open(files);
+    } else {
+        app.without_mpv(&window, files);
+    }
 
     let on = app.clone();
     window.on_act(move |what| on.act(what));
@@ -871,12 +904,16 @@ pub fn run(
     app.end_recorder();
     // First what matters: the rest is only tidying up.
     let mut settings = app.settings.borrow().clone();
-    settings.only_video = window.get_only_video();
+    // (Without mpv the window began with its bars, whatever the settings say.)
+    if player.is_usable() {
+        settings.only_video = window.get_only_video();
+    }
     settings.list_open = window.get_list_open();
     settings.volume = player.state().volume;
     settings.save();
     clockwork.stop();
     picture::detach();
     let hidden = window.hide();
+    system::start_again();
     ended.and(hidden).map_err(|err| err.to_string())
 }

@@ -6,6 +6,8 @@ use crate::picture;
 use crate::player::State;
 use crate::{MainWindow, Words};
 use slint::ComponentHandle;
+use std::cell::RefCell;
+use std::rc::Rc;
 
 impl App {
     /// What the media keys, the desktop or a second start ask for.
@@ -87,45 +89,64 @@ impl App {
             }
         }
     }
+
+    /// There is no mpv: the window says so. It can be set up or loaded; then the program starts anew and opens `files`.
+    pub fn without_mpv(self: &Rc<App>, window: &MainWindow, files: Vec<String>) {
+        window.set_usable(false);
+        window.set_only_video(false);
+        window.set_message(window.global::<Words>().invoke_no_mpv(cfg!(windows)));
+        window.set_can_load_mpv(true);
+        let app = self.clone();
+        let again = move || app.end_for_again(files.clone());
+        #[cfg(windows)]
+        offer_mpv(window, again);
+        #[cfg(not(windows))]
+        {
+            window.set_mpv_of_system(true);
+            let again = Rc::new(again);
+            window.on_load_mpv(move || {
+                let again = again.clone();
+                let things = [crate::setup::Thing::Mpv];
+                super::setup::offer(&things, super::setup::Reason::Playing, true, move || again());
+            });
+        }
+    }
+
+    /// mpv is there now. (If a video is just being converted, the user is told so, and the button stays.)
+    fn end_for_again(&self, files: Vec<String>) {
+        if self.may_close() {
+            AGAIN.set(Some(files));
+            let _ = slint::quit_event_loop();
+        } else if let Some(window) = self.window.upgrade() {
+            window.set_can_load_mpv(true);
+            window.set_message(window.global::<Words>().invoke_no_mpv(cfg!(windows)));
+        }
+    }
 }
 
-/// There is no mpv: the window says so. Windows: it can be loaded; then the program starts anew.
-pub fn without_mpv(window: &MainWindow, files: Vec<String>) {
-    window.set_usable(false);
-    window.set_only_video(false);
-    window.set_message(window.global::<Words>().invoke_no_mpv(cfg!(windows)));
-    #[cfg(windows)]
-    offer_mpv(window, files);
-    #[cfg(not(windows))]
-    {
-        window.set_can_load_mpv(true);
-        window.set_mpv_of_system(true);
-        window.on_load_mpv(move || {
-            let files = files.clone();
-            super::setup::offer(
-                &[crate::setup::Thing::Mpv],
-                super::setup::Reason::Playing,
-                true,
-                move || {
-                    if std::process::Command::new(integrate::program_file()).args(&files).spawn().is_ok() {
-                        let _ = slint::quit_event_loop();
-                    }
-                },
-            );
-        });
+thread_local! {
+    /// The program shall start once more, with these files.
+    static AGAIN: RefCell<Option<Vec<String>>> = const { RefCell::new(None) };
+}
+
+/// At the very end: the settings are saved, and what only one program can have is free.
+pub fn start_again() {
+    let Some(files) = AGAIN.take() else { return };
+    if let Err(err) = std::process::Command::new(integrate::program_file()).args(&files).spawn() {
+        eprintln!("exomotion: starting again: {err}");
     }
 }
 
 #[cfg(windows)]
-fn offer_mpv(window: &MainWindow, files: Vec<String>) {
+fn offer_mpv(window: &MainWindow, again: impl Fn() + 'static) {
     use std::sync::atomic::AtomicBool;
-    window.set_can_load_mpv(true);
     let weak = window.as_weak();
+    window.on_mpv_loaded(again);
     window.on_load_mpv(move || {
         let Some(window) = weak.upgrade() else { return };
         window.set_can_load_mpv(false);
         window.set_message(window.global::<Words>().invoke_loading_mpv(0));
-        let (weak, files) = (weak.clone(), files.clone());
+        let weak = weak.clone();
         std::thread::spawn(move || {
             let last = std::cell::Cell::new(-1);
             let report = |share: f32| {
@@ -138,12 +159,7 @@ fn offer_mpv(window: &MainWindow, files: Vec<String>) {
             };
             let result = crate::load_mpv::load(&report, &AtomicBool::new(false));
             let _ = weak.upgrade_in_event_loop(move |window| match result {
-                Ok(()) => {
-                    let again = std::process::Command::new(integrate::program_file()).args(&files).spawn();
-                    if again.is_ok() {
-                        let _ = slint::quit_event_loop();
-                    }
-                }
+                Ok(()) => window.invoke_mpv_loaded(),
                 Err(err) => {
                     window.set_can_load_mpv(true);
                     window.set_message(window.global::<Words>().invoke_mpv_failed(err.into()));

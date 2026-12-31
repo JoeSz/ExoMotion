@@ -13,6 +13,7 @@ component BarItem inherits HorizontalLayout {
     in property <bool> muted;
     in property <bool> untouched;
     in property <bool> can: true;
+    in property <bool> usable: true;
     in property <bool> lit;
     in property <bool> repeat-one;
     in-out property <float> volume;
@@ -23,10 +24,10 @@ component BarItem inherits HorizontalLayout {
     if root.id == "-": Rectangle { width: 11px; Rectangle { width: 1px; height: 18px; background: Theme.foreground.with-alpha(0.3); } }
     if root.id == "volume": HorizontalLayout {
         spacing: 2px;
-        IconButton { name: @tr("Mute"); icon: root.muted ? Icons.muted : Icons.volume; clicked => { root.act(Act.mute); } }
+        IconButton { name: @tr("Mute"); icon: root.muted ? Icons.muted : Icons.volume; enabled: root.usable; clicked => { root.act(Act.mute); } }
         JumpSlider {
             name: @tr("Volume");
-            enabled: !root.untouched;
+            enabled: root.usable && !root.untouched;
             width: 120px;
             maximum: 200;
             value <=> root.volume;
@@ -58,6 +59,8 @@ export component Controls inherits Rectangle {
     in property <bool> cutting;
     in property <bool> playing;
     in property <bool> loaded;
+    // `false`: mpv is missing.
+    in property <bool> usable: true;
     in property <bool> muted;
     // The sound goes to the amplifier as it is: there it is made louder.
     in property <bool> untouched;
@@ -122,7 +125,8 @@ export component Controls inherits Rectangle {
                 loaded: root.loaded;
                 muted: root.muted;
                 untouched: root.untouched;
-                can: id == "previous" ? root.can-previous : id == "next" ? root.can-next : root.loaded || !Bar.needs-file(id);
+                usable: root.usable;
+                can: id == "previous" ? root.can-previous : id == "next" ? root.can-next : (root.loaded || !Bar.needs-file(id)) && (root.usable || !Bar.needs-mpv(id));
                 lit: (id == "list" && root.list-open) || (id == "shuffle" && root.shuffled) || (id == "repeat" && root.repeat > 0) || (id == "cut" && root.cutting);
                 repeat-one: root.repeat == 2;
                 volume <=> root.volume;

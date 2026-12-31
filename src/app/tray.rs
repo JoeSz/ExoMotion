@@ -46,10 +46,11 @@ impl App {
             let playing =
                 if window.get_playing() { words.invoke_pause() } else { bar.invoke_name("play".into()) };
             // (Without a key it is only shown, not to be chosen.)
+            let toggle = if self.player.is_usable() { "toggle" } else { "" };
             let next = if window.get_can_next() { "next" } else { "" };
             let previous = if window.get_can_previous() { "previous" } else { "" };
             tray.entries(vec![
-                Entry::new("toggle", playing),
+                Entry::new(toggle, playing),
                 Entry::new(next, bar.invoke_name("next".into())),
                 Entry::new(previous, bar.invoke_name("previous".into())),
             ]);

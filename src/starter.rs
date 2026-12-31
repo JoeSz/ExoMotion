@@ -26,7 +26,7 @@ pub fn main() {
     let own = std::env::current_exe().unwrap_or_default();
     let folder = own.parent().unwrap_or(Path::new("/")).to_path_buf();
     // Beside it, also right after building; or in the folder of libraries (AppImage, a package).
-    // (In the archive it lies in `plugins`: the update of version 0.22.0 takes nothing else that is new.)
+    // (In `plugins` it lay in 0.23.0 and 0.24.0.)
     let places = [
         folder.join(PROGRAM),
         folder.join("plugins").join(PROGRAM),
@@ -208,9 +208,9 @@ impl Help {
             Problem::Incomplete => text.push(
                 language
                     .pick(
-                        "Az exomotion.app fájl hiányzik a mappájából, vagy nem teljes. A „plugins” mappában kell lennie; ha nincs meg, töltsd le újra a programot.",
-                        "Die Datei exomotion.app fehlt in seinem Ordner oder ist unvollständig. Sie gehört in den Ordner „plugins“; ist sie nicht mehr da, laden Sie das Programm bitte erneut herunter.",
-                        "The file exomotion.app is missing in its folder, or it is not complete. It belongs into the folder “plugins”; if it is gone, please download the program again.",
+                        "Az exomotion.app fájl hiányzik a mappájából, vagy nem teljes. Az exomotion fájl mellett kell lennie; ha nincs meg, töltsd le újra a programot.",
+                        "Die Datei exomotion.app fehlt in seinem Ordner oder ist unvollständig. Sie gehört neben die Datei exomotion; ist sie nicht mehr da, laden Sie das Programm bitte erneut herunter.",
+                        "The file exomotion.app is missing in its folder, or it is not complete. It belongs beside the file exomotion; if it is gone, please download the program again.",
                     )
                     .into(),
             ),

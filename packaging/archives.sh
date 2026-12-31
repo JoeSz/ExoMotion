@@ -13,8 +13,8 @@ for system in linux windows; do
   for plugin in recorder cutter cast remote; do
     install -D -m 755 "$from/$plugin$ending" "$folder/plugins/$plugin/$plugin$ending"; install -m 644 "plugins/$plugin/plugin.toml" "$folder/plugins/$plugin/"
   done
-  # The program itself, which the small one loads (src/starter.rs). In "plugins", because the update of 0.22.0 takes nothing else that is new.
-  [ "$system" = windows ] || install -m 644 "$from/libexomotion_app.so" "$folder/plugins/exomotion.app"
+  # The program itself, which the small one loads (src/starter.rs): beside it, as in the other Exo programs.
+  [ "$system" = windows ] || install -m 644 "$from/libexomotion_app.so" "$folder/exomotion.app"
   bash "$HERE/skins.sh" "$folder"; install -m 644 README.md LICENSE "$folder/"
 done
 if x86_64-w64-mingw32-objdump -p "$W/windows/exomotion/exomotion.exe" | grep -iE 'DLL Name: (libgcc|libstdc|libwinpthread)'; then echo "it needs a library of MinGW" >&2; exit 1; fi

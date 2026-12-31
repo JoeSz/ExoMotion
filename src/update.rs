@@ -243,7 +243,9 @@ fn wanted(path: &str) -> Option<PathBuf> {
     };
     let parts: Vec<&str> = path.strip_prefix("./").unwrap_or(path).split('/').collect();
     match parts[..] {
-        ["exomotion", name @ ("exomotion" | "exomotion.exe" | "README.md" | "LICENSE")] => Some(name.into()),
+        ["exomotion", name @ ("exomotion" | "exomotion.app" | "exomotion.exe" | "README.md" | "LICENSE")] => {
+            Some(name.into())
+        }
         ["exomotion", "plugins" | "skins", ref rest @ ..]
             if (1..=3).contains(&rest.len()) && rest.iter().all(plain) =>
         {
@@ -433,6 +435,7 @@ mod tests {
     fn only_our_own_files() {
         let good = |path: &str| wanted(path).map(|file| file.to_string_lossy().replace('\\', "/"));
         assert_eq!(good("exomotion/exomotion").as_deref(), Some("exomotion"));
+        assert_eq!(good("exomotion/exomotion.app").as_deref(), Some("exomotion.app"));
         assert_eq!(good("./exomotion/plugins/cast/cast.exe").as_deref(), Some("plugins/cast/cast.exe"));
         assert_eq!(good("exomotion/skins/suite.zip").as_deref(), Some("skins/suite.zip"));
         assert_eq!(good("exomotion/skins/a/icons/b.svg").as_deref(), Some("skins/a/icons/b.svg"));

@@ -15,6 +15,9 @@ const IN_MENU: usize = 20;
 impl App {
     /// Opens files, folders and playlists: a new list, which begins at once.
     pub fn open(&self, given: Vec<String>) {
+        if !self.player.is_usable() {
+            return;
+        }
         let files = unfold(&given);
         let Some(first) = files.first().cloned() else { return };
         self.list.borrow_mut().replace(&files, Some(&first));

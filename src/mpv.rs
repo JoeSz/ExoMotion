@@ -154,6 +154,38 @@ fn library() -> PathBuf {
         .unwrap_or_else(|| name.into())
 }
 
+/// What stands in the place of mpv while it is missing: every order is taken and nothing happens.
+mod nobody {
+    use super::{c_char, c_int, c_void, Handle, Param, RawEvent};
+
+    pub extern "C" fn command(_: Handle, _: u64, _: *const *const c_char) -> c_int {
+        -1
+    }
+    pub extern "C" fn set(_: Handle, _: u64, _: *const c_char, _: c_int, _: *mut c_void) -> c_int {
+        -1
+    }
+    pub extern "C" fn observe(_: Handle, _: u64, _: *const c_char, _: c_int) -> c_int {
+        -1
+    }
+    pub extern "C" fn wait(_: Handle, _: f64) -> *mut RawEvent {
+        std::ptr::null_mut()
+    }
+    pub extern "C" fn error(_: c_int) -> *const c_char {
+        c"mpv is missing".as_ptr()
+    }
+    pub extern "C" fn handle(_: Handle) {}
+    pub extern "C" fn render_create(_: *mut Handle, _: Handle, _: *mut Param) -> c_int {
+        -1
+    }
+    pub extern "C" fn render_on_update(_: Handle, _: unsafe extern "C" fn(*mut c_void), _: *mut c_void) {}
+    pub extern "C" fn render_update(_: Handle) -> u64 {
+        0
+    }
+    pub extern "C" fn render(_: Handle, _: *mut Param) -> c_int {
+        -1
+    }
+}
+
 /// Whether libmpv is there; it is not started.
 pub fn is_there() -> bool {
     // SAFETY: loading it runs only what every program does that is linked with it.
@@ -161,6 +193,30 @@ pub fn is_there() -> bool {
 }
 
 impl Mpv {
+    /// Without the library: the window and everything that needs no mpv work all the same.
+    pub fn missing() -> Mpv {
+        Mpv {
+            handle: std::ptr::null_mut(),
+            command: nobody::command,
+            set: nobody::set,
+            observe: nobody::observe,
+            get: nobody::observe,
+            wait: nobody::wait,
+            error: nobody::error,
+            destroy: nobody::handle,
+            render_create: nobody::render_create,
+            render_on_update: nobody::render_on_update,
+            render_update: nobody::render_update,
+            render: nobody::render,
+            report_swap: nobody::handle,
+            render_free: nobody::handle,
+        }
+    }
+
+    pub fn is_missing(&self) -> bool {
+        self.handle.is_null()
+    }
+
     /// Loads the library and starts mpv with these options. An option that this mpv does not know is left out.
     pub fn start(options: &[(&str, &str)]) -> Result<Mpv, String> {
         let name = library();
@@ -256,6 +312,9 @@ impl Mpv {
 
     /// Waits no longer than so many seconds; then it is `Event::Other`.
     pub fn wait_for(&self, seconds: f64) -> Event {
+        if self.is_missing() {
+            return Event::Over;
+        }
         // SAFETY: an event is valid until the next call; the types of its data are those of client.h.
         unsafe {
             let event = &*(self.wait)(self.handle, seconds);
