@@ -22,6 +22,8 @@ The settings have a new window, the other windows look like it, and ExoMotion sa
 - **Subtitles from the internet:** the entry in the menu opens a website in the browser, with the name of the film: feliratok.eu, or another one that you choose under Settings → Playback. The search at OpenSubtitles.com is gone for now
 
 **Mended**
+- **Audio → Output** had every device several times, once for each sound system. Now it has each once, with a short name; the others are one menu further
+- On Windows the end of a long menu was cut off in a low window. Now a menu may hang out of the window, as in other programs
 - When mpv was missing, the icon bar stayed empty, the buttons and the layout were not those of the settings, and the settings and "About" did not open. Now all of that works, and only what plays is grey until mpv is there
 - What was switched in the menu (Dolby Digital and DTS as they are, other 5.1 sound into Dolby Digital, the rest of the folder) went back to the old value with the next change in the settings
 

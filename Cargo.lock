@@ -1257,8 +1257,10 @@ dependencies = [
 
 [[package]]
 name = "exocommon"
-version = "0.6.2"
+version = "0.7.2"
 dependencies = [
+ "exocommon-own-menus",
+ "exocommon-place",
  "flate2",
  "serde",
  "toml",
@@ -1267,11 +1269,19 @@ dependencies = [
 
 [[package]]
 name = "exocommon-build"
-version = "0.6.2"
+version = "0.7.2"
+
+[[package]]
+name = "exocommon-own-menus"
+version = "0.7.2"
+
+[[package]]
+name = "exocommon-place"
+version = "0.7.2"
 
 [[package]]
 name = "exomotion"
-version = "0.25.0"
+version = "0.25.1"
 dependencies = [
  "ab_glyph",
  "arboard",
@@ -1950,14 +1960,13 @@ dependencies = [
 [[package]]
 name = "i-slint-backend-winit"
 version = "1.19.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2d170c0918bd38f3afd3dcced2056f8741b8652867ab2554d58a47ad870eab09"
 dependencies = [
  "accesskit",
  "accesskit_winit",
  "arboard",
  "block2 0.6.2",
  "cfg_aliases",
+ "exocommon-own-menus",
  "futures",
  "glutin",
  "glutin-winit",
@@ -1966,6 +1975,7 @@ dependencies = [
  "i-slint-core-macros",
  "i-slint-renderer-femtovg",
  "i-slint-renderer-skia",
+ "i-slint-renderer-software",
  "itertools",
  "lyon_path",
  "muda",

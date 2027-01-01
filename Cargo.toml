@@ -1,6 +1,6 @@
 [package]
 name = "exomotion"
-version = "0.25.0"
+version = "0.25.1"
 edition = "2021"
 repository = "https://github.com/JoeSz/ExoMotion"
 license = "GPL-3.0-or-later"
@@ -80,9 +80,11 @@ exocommon-build = { path = "../exocommon/build-help" }
 slint-build = "1.19"
 cpp_build = "0.5"
 
-# Slint's compiler with one change of ours: a menu inside a menu lies a little over the one it belongs to (exocommon/slint-compiler/README-exo.md).
+# Two parts of Slint with one change of ours each: a menu inside a menu lies a little over the one it belongs to (exocommon/slint-compiler/README-exo.md),
+# and on Windows a menu is a window of its own that may hang out of the program (exocommon/slint-winit/README-exo.md).
 [patch.crates-io]
 i-slint-compiler = { path = "../exocommon/slint-compiler" }
+i-slint-backend-winit = { path = "../exocommon/slint-winit" }
 
 [profile.release]
 strip = true

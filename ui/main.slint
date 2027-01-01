@@ -62,7 +62,10 @@ export component MainWindow inherits Window {
     in property <[Entry]> audio-tracks;
     in property <[Entry]> subtitle-tracks;
     in property <bool> has-subtitle;
+    // Those of the sound system that is used, and all others.
     in property <[Entry]> outputs;
+    in property <[Entry]> more-outputs;
+    in property <bool> output-by-itself: true;
     in property <[Entry]> chapters;
     in property <[Entry]> recent;
     in property <bool> with-folder;
@@ -492,7 +495,14 @@ export component MainWindow inherits Window {
             Menu {
                 title: @tr("Output");
                 enabled: root.usable;
+                MenuItem { title: @tr("Automatic"); checkable: true; checked: root.output-by-itself; activated => { root.pick-output("auto"); } }
                 for entry in root.outputs: MenuItem { title: entry.name; checkable: true; checked: entry.chosen; activated => { root.pick-output(entry.id); } }
+                MenuSeparator { }
+                Menu {
+                    title: @tr("All other outputs");
+                    enabled: root.more-outputs.length > 0;
+                    for entry in root.more-outputs: MenuItem { title: entry.name; checkable: true; checked: entry.chosen; activated => { root.pick-output(entry.id); } }
+                }
             }
             MenuItem { icon: ExoMenuIcons.open; title: @tr("Add a sound file…") + Keys.of("add-audio", Keys.version); enabled: root.loaded; activated => { root.act(Act.add-audio); } }
             MenuItem { title: @tr("Surround sound for headphones") + Keys.of("headphones", Keys.version); checkable: true; checked: root.headphones; enabled: root.usable; activated => { root.act(Act.headphones); } }
@@ -674,7 +684,7 @@ export component MainWindow inherits Window {
             width: root.start-width;
             height: root.start-height;
             message: root.message != "" ? root.message : @tr("Open a video, or drop it here.");
-            formats: root.usable ? "MKV, MP4, WebM, AVI, MOV, TS, WMV, MP3, FLAC, OGG, Opus, M4A, M3U8" : "";
+            formats: root.usable ? "MKV, MP4, WebM, AVI, MOV, TS, WMV, MP3, FLAC, OGG, M4A, M3U8" : "";
             action: root.can-load-mpv ? (root.mpv-of-system ? @tr("Set it up") : @tr("Load mpv (55 MB)")) : root.usable ? @tr("Open…") : "";
             key: root.usable && !root.can-load-mpv ? Keys.beside("open", Keys.version) : "";
             ink: root.full ? #d8d8d8 : Theme.on-canvas;

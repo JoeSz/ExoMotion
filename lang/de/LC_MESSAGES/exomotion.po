@@ -1748,3 +1748,6 @@ msgstr "Auf ein Verhältnis zuschneiden"
 
 msgid "Aspect ratio"
 msgstr "Seitenverhältnis"
+
+msgid "All other outputs"
+msgstr "Alle anderen Ausgänge"

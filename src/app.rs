@@ -514,12 +514,15 @@ impl App {
             window.set_has_subtitle(state.chosen(Kind::Subtitle).is_some());
         }
         if (&old.outputs, &old.output) != (&state.outputs, &state.output) {
-            let entry = |output: &crate::tracks::Output| Entry {
-                name: output.description.as_str().into(),
-                id: output.name.as_str().into(),
-                chosen: output.name == state.output,
+            let (first, more) = crate::tracks::offered(&state.outputs, &state.output);
+            let entry = |(id, name): crate::tracks::Offered| Entry {
+                chosen: id == state.output,
+                name: name.into(),
+                id: id.into(),
             };
-            window.set_outputs(entries(state.outputs.iter().map(entry).collect()));
+            window.set_outputs(entries(first.into_iter().map(entry).collect()));
+            window.set_more_outputs(entries(more.into_iter().map(entry).collect()));
+            window.set_output_by_itself(matches!(state.output.as_str(), "" | "auto"));
         }
         if (&old.chapters, old.chapter) != (&state.chapters, state.chapter) {
             let entry = |(at, chapter): (usize, &crate::tracks::Chapter)| Entry {

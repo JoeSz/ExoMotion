@@ -1748,3 +1748,6 @@ msgstr "Levágás arányra"
 
 msgid "Aspect ratio"
 msgstr "Képarány"
+
+msgid "All other outputs"
+msgstr "Minden más kimenet"

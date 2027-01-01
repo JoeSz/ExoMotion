@@ -47,6 +47,63 @@ pub struct Chapter {
     pub time: f64,
 }
 
+/// The sound systems whose devices are offered first: the first one that has any. (mpv lists those of all of them, so each device comes several times.)
+const SYSTEMS: [&str; 5] = ["wasapi", "coreaudio", "pipewire", "pulse", "alsa"];
+
+impl Output {
+    fn system(&self) -> &str {
+        self.name.split('/').next().unwrap_or_default()
+    }
+
+    /// "HDA Intel PCH, ALC3204 Analog/5.1 Surround output to Front, Center ..." is "ALC3204 Analog, 5.1".
+    fn short(&self) -> String {
+        if self.system() != "alsa" {
+            return self.description.clone();
+        }
+        let Some((device, how)) = self.description.split_once('/') else { return self.description.clone() };
+        let device = device.split_once(", ").map_or(device, |(_, device)| device);
+        let how = match how.split_once(" Surround output") {
+            Some((number, _)) => number,
+            None if how.starts_with("Front output") => "stereo",
+            None if how == "Default Audio Device" || device.contains("HDMI") && how.contains("HDMI") => "",
+            None => how,
+        };
+        if how.is_empty() {
+            device.into()
+        } else {
+            format!("{device}, {how}")
+        }
+    }
+}
+
+/// An output for the menu: its name for mpv, and the one for people.
+pub type Offered = (String, String);
+
+/// What the menu offers: first the devices of the sound system that is used, and the one that is chosen, each once; then all others, with their system behind them.
+/// ("auto" is always there, and has its name from the window.)
+pub fn offered(all: &[Output], chosen: &str) -> (Vec<Offered>, Vec<Offered>) {
+    let real = |output: &&Output| output.name.contains('/');
+    let system =
+        SYSTEMS.iter().find(|system| all.iter().filter(real).any(|output| output.system() == **system));
+    let (mut first, mut more) = (Vec::new(), Vec::new());
+    for output in all.iter().filter(|output| output.name != "auto") {
+        let of_system = real(&output) && system.is_some_and(|system| output.system() == *system);
+        // (ALSA has each device in ten forms: only without another system they come first.)
+        if of_system {
+            first.push((output.name.clone(), output.short()));
+        } else {
+            let name = if real(&output) {
+                format!("{} ({})", output.short(), output.system())
+            } else {
+                output.description.clone()
+            };
+            let list = if output.name == chosen { &mut first } else { &mut more };
+            list.push((output.name.clone(), name));
+        }
+    }
+    (first, more)
+}
+
 /// A list of mpv; what cannot be read is an empty one.
 pub fn list<T: for<'a> Deserialize<'a>>(json: Option<&str>) -> Vec<T> {
     json.and_then(|json| serde_json::from_str(json).ok()).unwrap_or_default()
@@ -213,6 +270,48 @@ pub fn channel_name(channels: i64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn each_output_once() {
+        let output =
+            |(name, description): (&str, &str)| Output { name: name.into(), description: description.into() };
+        let all: Vec<Output> = [
+            ("auto", "Autoselect device"),
+            ("pipewire", "Default (pipewire)"),
+            ("pipewire/alsa_output.pci.analog-stereo", "Built-in Audio Analog Stereo"),
+            ("pulse/alsa_output.pci.analog-stereo", "Built-in Audio Analog Stereo"),
+            ("alsa", "Default (alsa)"),
+            ("alsa/pipewire", "PipeWire Sound Server"),
+            ("alsa/sysdefault:CARD=PCH", "HDA Intel PCH, ALC3204 Analog/Default Audio Device"),
+            ("alsa/surround51:CARD=PCH", "HDA Intel PCH, ALC3204 Analog/5.1 Surround output to Front, Center, Rear and Subwoofer speakers"),
+            ("alsa/hdmi:CARD=PCH,DEV=1", "HDA Intel PCH, HDMI 1/HDMI Audio Output"),
+            ("jack", "Default (jack)"),
+        ]
+        .map(output)
+        .into();
+        let names = |list: &[Offered]| list.iter().map(|(_, name)| name.clone()).collect::<Vec<_>>();
+        let (first, more) = offered(&all, "auto");
+        assert_eq!(names(&first), ["Built-in Audio Analog Stereo"]);
+        assert_eq!(more.len() + first.len() + 1, all.len(), "nothing is lost");
+        assert!(
+            names(&more).contains(&"ALC3204 Analog, 5.1 (alsa)".into())
+                && names(&more).contains(&"HDMI 1 (alsa)".into()),
+            "{more:?}"
+        );
+        // What was chosen there is in the short list, too.
+        let (first, _) = offered(&all, "alsa/hdmi:CARD=PCH,DEV=1");
+        assert_eq!(names(&first), ["Built-in Audio Analog Stereo", "HDMI 1 (alsa)"]);
+        // Only ALSA: then its devices come first. And Windows has one system only.
+        let (first, more) = offered(&all[4..9], "auto");
+        assert_eq!((names(&first)[1].as_str(), more.len()), ("ALC3204 Analog", 1));
+        let windows =
+            [("auto", "Autoselect device"), ("wasapi/{1}", "Speakers"), ("openal", "Default (openal)")]
+                .map(output);
+        assert_eq!(
+            (names(&offered(&windows, "auto").0), offered(&windows, "auto").1.len()),
+            (vec!["Speakers".into()], 1)
+        );
+    }
 
     const TRACKS: &str = r#"[
         {"id":1,"type":"video","codec":"h264","selected":true,"external":false},
