@@ -35,7 +35,7 @@ Die Überschriften führen zur ausführlichen Beschreibung im [Benutzerhandbuch]
 | **[Abspielen](docs/guide/de.md#erste-schritte)** | Dateien, Ordner, Wiedergabelisten, Musik mit ihrem Cover; Geschwindigkeit, Kapitel, ein Bild vor oder zurück, einen Abschnitt wiederholen, kleine Vorschaubilder über der Zeitleiste |
 | **[Fortsetzen](docs/guide/de.md#wo-war-ich)** | Fragt, ob es dort weitergehen soll, wo Sie aufgehört haben; Lesezeichen; alles wird für jedes Video einzeln gemerkt |
 | **[Videoportale und Livestreams](docs/guide/de.md#videoportale-und-livestreams)** | YouTube und viele andere (mit yt-dlp), Livestreams, Webradio; speichert ein Video, oder einen Stream, während er läuft |
-| **[Bild](docs/guide/de.md#bild)** | Helligkeit, Kontrast, Farben, Schärfe, weniger Rauschen; Zoom, Drehen, schwarze Balken abschneiden, Streifen alter Aufnahmen entfernen, 3D-Filme; HDR |
+| **[Bild](docs/guide/de.md#bild)** | Helligkeit, Kontrast, Farben, Schärfe, weniger Rauschen; Zoom, Drehen, schwarze Balken abschneiden, anderes Seitenverhältnis, Streifen alter Aufnahmen entfernen, 3D-Filme; HDR |
 | **[Ton](docs/guide/de.md#ton)** | Equalizer, leise und laute Stellen angleichen, Raumklang für Kopfhörer, Musik gleich laut, Dolby Digital und DTS unverändert an einen Verstärker |
 | **[Untertitel](docs/guide/de.md#untertitel)** | Aus Dateien, zwei gleichzeitig, nach Gehör angepasst, Größe, Farbe und Schriftart |
 | **[Aufnehmen](docs/guide/de.md#den-bildschirm-aufnehmen)** | Einen Bildschirm, einen Teil davon, ein Fenster oder die Kamera, mit Ton und Mikrofon auf eigenen Spuren; die letzten 1 bis 30 Minuten, nachträglich gespeichert |
@@ -56,7 +56,7 @@ Auf der [Seite der Veröffentlichungen](https://github.com/JoeSz/ExoMotion/relea
 | Linux, alles in einer Datei | `exomotion-VERSION-linux-x86_64.AppImage`: ausführbar machen und starten |
 | Linux, klein | `exomotion-VERSION-linux-x86_64.tar.gz`: braucht Qt 6 und das Paket `mpv` Ihres Systems und sieht aus wie Ihre anderen Qt-Programme |
 
-- Beide Dateien für Linux brauchen glibc 2.41 oder neuer (Debian 13, Fedora 42, Ubuntu 25.04, Arch …).
+- Beide Dateien für Linux brauchen glibc 2.39 oder neuer (Debian 13, Fedora 42, Ubuntu 25.04, Arch …).
 - Die Dateien sind nicht signiert, deshalb kann Windows beim ersten Start warnen.
 - **Einstellungen → System** trägt das Programm in das Menü der Arbeitsfläche und unter „Öffnen mit“ ein und entfernt es dort auch wieder. **Hilfe → Über ExoMotion** sucht nach einer neueren Version und installiert sie.
 - Eine Version für macOS gibt es nicht.

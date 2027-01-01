@@ -35,7 +35,7 @@ A címek a [használati útmutató](docs/guide/hu.md) részletes leírásához v
 | **[Lejátszás](docs/guide/hu.md#első-lépések)** | Fájlok, mappák, lejátszási listák, zene a borítójával; sebesség, fejezetek, léptetés képkockánként, egy rész ismétlése, kis előnézeti képek az idősáv fölött |
 | **[Folytatás](docs/guide/hu.md#hol-hagytam-abba)** | Megkérdezi, onnan folytassa-e, ahol abbahagytad; könyvjelzők; mindent videónként jegyez meg |
 | **[Videóoldalak és élő adások](docs/guide/hu.md#videóoldalak-és-élő-adások)** | YouTube és sok más oldal (yt-dlp-vel), élő adások, webrádió; elment egy videót, vagy egy adást, miközben megy |
-| **[Kép](docs/guide/hu.md#kép)** | Fényerő, kontraszt, színek, élesség, zajszűrés; nagyítás, forgatás, a fekete sávok levágása, a régi felvételek csíkozásának eltüntetése, 3D-s filmek; HDR |
+| **[Kép](docs/guide/hu.md#kép)** | Fényerő, kontraszt, színek, élesség, zajszűrés; nagyítás, forgatás, a fekete sávok levágása, másik képarány, a régi felvételek csíkozásának eltüntetése, 3D-s filmek; HDR |
 | **[Hang](docs/guide/hu.md#hang)** | Hangszínszabályzó, a halk és hangos részek kiegyenlítése, térhatás fejhallgatóhoz, zenék azonos hangerővel, Dolby Digital és DTS változtatás nélkül az erősítőnek |
 | **[Felirat](docs/guide/hu.md#felirat)** | Fájlból, egyszerre kettő is, hallás után igazítva; méret, szín és betűtípus |
 | **[Felvétel](docs/guide/hu.md#képernyőfelvétel)** | Egy képernyő, egy része, egy ablak vagy a kamera, a gép hangja és a mikrofon külön sávon; az utolsó 1-30 perc, utólag elmentve |
@@ -56,7 +56,7 @@ A [kiadások oldalán](https://github.com/JoeSz/ExoMotion/releases/latest):
 | Linux, minden egy fájlban | `exomotion-VERZIÓ-linux-x86_64.AppImage`: tedd futtathatóvá, és indítsd el |
 | Linux, kicsi | `exomotion-VERZIÓ-linux-x86_64.tar.gz`: a rendszered Qt 6-ja és `mpv` csomagja kell hozzá, és úgy néz ki, mint a többi Qt-programod |
 
-- Mindkét linuxos fájlhoz glibc 2.41 vagy újabb kell (Debian 13, Fedora 42, Ubuntu 25.04, Arch …).
+- Mindkét linuxos fájlhoz glibc 2.39 vagy újabb kell (Debian 13, Fedora 42, Ubuntu 25.04, Arch …).
 - A fájlok nincsenek aláírva, ezért a Windows az első indításkor figyelmeztethet.
 - A **Beállítások → Rendszer** oldalon beteheted az asztal menüjébe és a „Megnyitás ezzel” listába, és ugyanott ki is veheted. A **Súgó → Az ExoMotion névjegye** ablakban újabb változatot kereshetsz, és a program a helyére is teszi.
 - macOS-re nincs változat.

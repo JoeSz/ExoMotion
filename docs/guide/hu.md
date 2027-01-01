@@ -20,6 +20,8 @@ Mit szeretnél csinálni?
 Videót vagy zenét megnyithatsz dupla kattintással a fájlkezelőben, az ablakba húzva, a **Ctrl+O** billentyűkkel, vagy így indítva: `exomotion film.mkv`. A **Fájl → Mappa megnyitása** (Ctrl+F) mindent megnyit, ami a mappában van,
 a **Fájl → Legutóbbiak** alatt pedig azt találod, amit korábban nyitottál meg.
 
+Amíg semmi nincs megnyitva, az ablakban egy mező vár: húzz rá egy videót, vagy kattints rá.
+
 A mappa többi fájlja magától bekerül a listába; ezt a **Beállítások → Lejátszás** oldalon kapcsolhatod ki. A videó az utolsó képénél megáll, a zene a következő számmal megy tovább.
 
 Két mód van: menüvel és sávokkal, vagy csak a videó (**Ctrl+H**). Ott és teljes képernyőn (**F** vagy dupla kattintás) a gombok az egér mozdulatára jönnek elő.
@@ -64,6 +66,7 @@ Ugyanazok, mint a VLC-ben, ahol mindkét program tudja ugyanazt. Mindegyik átá
 | **V**, **Shift+V**, **G**, **H** | következő felirat; elrejtés vagy mutatás; a felirat korábban, később |
 | **Shift+H**, **Shift+J** | a felirat igazítása hallás után |
 | **A**, **C**, **D** | a kép mérete: a következő; a fekete sávok levágása; a csíkozás eltüntetése: automatikus, mindig, ki |
+| **Shift+A**, **Shift+C** | képarány: a következő; levágás arányra: a következő |
 | **Ctrl** + görgő | nagyítás; húzással a kép mozog; **Ctrl+0**: nagyítás nélkül |
 | **Alt+R**, **Ctrl+Shift+R** | forgatás jobbra, balra |
 | **Ctrl+E**, **Ctrl+Shift+E**, **Ctrl+Alt+E** | kép; hang; a felirat kinézete |
@@ -71,6 +74,7 @@ Ugyanazok, mint a VLC-ben, ahol mindkét program tudja ugyanazt. Mindegyik átá
 | **F**, **F11**, **Ctrl+H**, **Esc** | teljes képernyő; csak a videó; vissza |
 | **Shift+S**, **Shift+O** | a látott kép mentése; mentés és megnyitás az ExoImageViewerben |
 | **T**, **Ctrl+T**, **Ctrl+I** | az idő kiírása, ugrás időpontra, fájladatok |
+| **Ctrl+Shift+I**, **Ctrl+J** | médiaadatok, kodekadatok |
 | **Ctrl+O**, **Ctrl+F** | fájlok, mappa megnyitása |
 | **Ctrl+N**, **Ctrl+V**, **Shift+R** | cím megnyitása; a vágólapon lévő cím; a webes videó vagy adás mentése |
 | **Ctrl+Y** | a lista mentése |
@@ -87,6 +91,7 @@ A **Ctrl+L** nyitja meg. Dupla kattintás elindít egy fájlt, húzással másho
 
 - A **Véletlen sorrend** (R) és az **Ismétlés** (L: az egész lista, ez a fájl, ki) a **Lejátszás** menüben és a lista alatt van.
 - A **Fájl → A lista mentése** (Ctrl+Y) egy `.m3u8` fájlt ír, amelyet más lejátszók is olvasnak. Az ilyen listát ugyanúgy nyithatod meg, mint bármelyik fájlt.
+- Amit kivettél a listából, azt a megjelenő üzenet **Visszavonás** gombja visszahozza.
 - Zenénél az ablak a borítót mutatja, ha van, a címmel és az előadóval.
 
 ## Hol hagytam abba?
@@ -149,7 +154,7 @@ Válaszd a processzort itt: **Beállítások → Videó → Mi csomagolja ki a v
 
 ![A hang panelje](../pictures/sound-hu.webp)
 
-- A **Hang → Hangsáv** (B) és a **Kimenet** alatt választod ki a nyelvet és a hangszórót. A **Hangfájl hozzáadása** egy másik fájlt játszik le a videóval.
+- A **Hang → Hangsáv** (B) és a **Kimenet** alatt választod ki a nyelvet és a hangszórót. A **Kimenet** minden eszközt egyszer sorol fel; ugyanezek egy másik hangrendszeren át a **Minden más kimenet** alatt vannak. A **Hangfájl hozzáadása** egy másik fájlt játszik le a videóval.
 - **Hang → Hangszín és csatornák** (Ctrl+Shift+E): tíz sáv és kész beállítások. Minden videóra érvényesek, vagy, ha be van kapcsolva az **Ez a hangszín csak ennél a videónál**, csak erre. A **Csatornák** monóvá teszi, csak az egyik oldalt szólaltatja meg, vagy felcseréli
   a balt és a jobbat.
 - **Halk és hangos részek kiegyenlítése** (Shift+L): a beszéd érthető, a robbanások pedig nem ébresztenek fel senkit.

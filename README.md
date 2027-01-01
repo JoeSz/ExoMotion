@@ -35,7 +35,7 @@ The headings lead to the detailed description in the [user guide](docs/guide/en.
 | **[Playing](docs/guide/en.md#first-steps)** | Files, folders, playlists, music with its cover; speed, chapters, one picture forward or back, repeating a part, small preview pictures above the slider |
 | **[Going on](docs/guide/en.md#where-was-i)** | Asks whether to go on where you stopped; bookmarks; everything is remembered for each video |
 | **[Video sites and live streams](docs/guide/en.md#video-sites-and-live-streams)** | YouTube and many others (with yt-dlp), live streams, web radio; saves a video, or a stream while it runs |
-| **[Picture](docs/guide/en.md#picture)** | Brightness, contrast, colours, sharpness, less noise; zoom, turning, black bars cut off, combs of old recordings removed, 3D films; HDR |
+| **[Picture](docs/guide/en.md#picture)** | Brightness, contrast, colours, sharpness, less noise; zoom, turning, black bars cut off, another aspect ratio, combs of old recordings removed, 3D films; HDR |
 | **[Sound](docs/guide/en.md#sound)** | Equalizer, quiet and loud parts nearer together, surround sound for headphones, music equally loud, Dolby Digital and DTS as they are to an amplifier |
 | **[Subtitles](docs/guide/en.md#subtitles)** | From files, two at the same time, put in time by ear, size, colour and font |
 | **[Recording](docs/guide/en.md#recording-the-screen)** | A screen, a part of it, a window or the camera, with sound and microphone on tracks of their own; the last 1 to 30 minutes, saved afterwards |
@@ -56,7 +56,7 @@ On the [releases page](https://github.com/JoeSz/ExoMotion/releases/latest):
 | Linux, everything in one file | `exomotion-VERSION-linux-x86_64.AppImage`: make it executable and start it |
 | Linux, small | `exomotion-VERSION-linux-x86_64.tar.gz`: needs Qt 6 and the package `mpv` of your system, and looks like your other Qt programs |
 
-- Both files for Linux need glibc 2.41 or newer (Debian 13, Fedora 42, Ubuntu 25.04, Arch …).
+- Both files for Linux need glibc 2.39 or newer (Debian 13, Fedora 42, Ubuntu 25.04, Arch …).
 - The files are not signed, so Windows may warn at the first start.
 - **Settings → System** puts it into the menu of the desktop and into "Open with", and takes it away again. **Help → About ExoMotion** looks for a newer version and puts it in place.
 - There is no version for macOS.

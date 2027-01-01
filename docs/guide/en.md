@@ -20,6 +20,8 @@ What do you want to do?
 Open a video or music with a double click in the file manager, by dropping it on the window, with **Ctrl+O**, or with `exomotion film.mkv`. **File → Open a folder** (Ctrl+F) takes everything in it,
 **File → Opened last** has what you opened before.
 
+As long as nothing is open, the window has a field for that: drop a video on it, or click it.
+
 The rest of the folder comes into the list by itself; **Settings → Playback** switches that off. A video stops at its last picture, music goes on with the next song.
 
 There are two modes: with menu and bars, or only the video (**Ctrl+H**). There, and in full screen (**F** or a double click), the controls come when you move the mouse.
@@ -64,6 +66,7 @@ They are those of VLC wherever both programs can do the same. All of them can be
 | **V**, **Shift+V**, **G**, **H** | next subtitles; hide or show; subtitles earlier, later |
 | **Shift+H**, **Shift+J** | subtitles in time by ear |
 | **A**, **C**, **D** | size of the picture: the next one; cut off black bars; remove combs: automatic, always, off |
+| **Shift+A**, **Shift+C** | aspect ratio: the next one; cut to a ratio: the next one |
 | **Ctrl** + wheel | zoom; dragging moves the picture; **Ctrl+0**: without zoom |
 | **Alt+R**, **Ctrl+Shift+R** | turn to the right, to the left |
 | **Ctrl+E**, **Ctrl+Shift+E**, **Ctrl+Alt+E** | picture; sound; look of the subtitles |
@@ -71,6 +74,7 @@ They are those of VLC wherever both programs can do the same. All of them can be
 | **F**, **F11**, **Ctrl+H**, **Esc** | full screen; only the video; back |
 | **Shift+S**, **Shift+O** | save this picture; save it and open it in ExoImageViewer |
 | **T**, **Ctrl+T**, **Ctrl+I** | show the time, go to a time, file information |
+| **Ctrl+Shift+I**, **Ctrl+J** | media information, codec information |
 | **Ctrl+O**, **Ctrl+F** | open files, a folder |
 | **Ctrl+N**, **Ctrl+V**, **Shift+R** | open an address; the one on the clipboard; save the video or the stream from the web |
 | **Ctrl+Y** | save the list |
@@ -87,6 +91,7 @@ The media keys of keyboards and headphones work, too, also when another program 
 
 - **Shuffle** (R) and **Repeat** (L: the whole list, this file, off) are in the menu **Playback** and below the list.
 - **File → Save the list** (Ctrl+Y) writes an `.m3u8` file, which other players also read. Such lists are opened like any other file.
+- What was taken out of the list comes back with **Undo** in the message that appears.
 - For music the window shows the cover, if there is one, with the title and the artist.
 
 ## Where was I?
@@ -149,7 +154,7 @@ Choose the processor under **Settings → Video → Who unpacks the video**. It 
 
 ![The panel for the sound](../pictures/sound-en.webp)
 
-- **Audio → Track** (B) and **Output** choose the language and the loudspeakers. **Add a sound file** plays another file with the video.
+- **Audio → Track** (B) and **Output** choose the language and the loudspeakers. **Output** has every device once; the same ones by way of another sound system are under **All other outputs**. **Add a sound file** plays another file with the video.
 - **Audio → Equalizer and channels** (Ctrl+Shift+E): ten bands and ready-made settings. They count for all videos, or, with **This equalizer only for this video**, only for this one. **Channels** makes it mono, plays only one side, or exchanges
   left and right.
 - **Bring quiet and loud parts nearer to each other** (Shift+L): speech can be understood and explosions do not wake anybody.

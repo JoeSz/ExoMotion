@@ -20,6 +20,8 @@ Was möchten Sie tun?
 So öffnen Sie ein Video oder Musik: Doppelklick im Dateimanager, in das Fenster ziehen, **Strg+O** oder `exomotion film.mkv`. **Datei → Ordner öffnen** (Strg+F) nimmt alles, was darin ist,
 **Datei → Zuletzt geöffnet** zeigt, was Sie vorher geöffnet hatten.
 
+Solange nichts geöffnet ist, zeigt das Fenster ein Feld dafür: Ziehen Sie ein Video darauf oder klicken Sie es an.
+
 Die übrigen Dateien des Ordners kommen von selbst in die Liste; **Einstellungen → Wiedergabe** schaltet das aus. Ein Video bleibt bei seinem letzten Bild stehen, Musik geht mit dem nächsten Lied weiter.
 
 Es gibt zwei Ansichten: mit Menü und Leisten oder nur das Video (**Strg+H**). Dort und im Vollbild (**F** oder ein Doppelklick) erscheint die Bedienung, wenn Sie die Maus bewegen.
@@ -64,6 +66,7 @@ Wo beide Programme dasselbe können, sind es die Tasten von VLC. Alle lassen sic
 | **V**, **Umschalt+V**, **G**, **H** | nächste Untertitel; aus- oder einblenden; Untertitel früher, später |
 | **Umschalt+H**, **Umschalt+J** | Untertitel nach Gehör anpassen |
 | **A**, **C**, **D** | Größe des Bildes: die nächste; schwarze Balken abschneiden; Streifen entfernen: automatisch, immer, aus |
+| **Umschalt+A**, **Umschalt+C** | Seitenverhältnis: das nächste; auf ein Verhältnis zuschneiden: das nächste |
 | **Strg** + Mausrad | Zoom; Ziehen verschiebt das Bild; **Strg+0**: ohne Zoom |
 | **Alt+R**, **Strg+Umschalt+R** | nach rechts, nach links drehen |
 | **Strg+E**, **Strg+Umschalt+E**, **Strg+Alt+E** | Bild; Ton; Aussehen der Untertitel |
@@ -71,6 +74,7 @@ Wo beide Programme dasselbe können, sind es die Tasten von VLC. Alle lassen sic
 | **F**, **F11**, **Strg+H**, **Esc** | Vollbild; nur das Video; zurück |
 | **Umschalt+S**, **Umschalt+O** | dieses Bild speichern; speichern und in ExoImageViewer öffnen |
 | **T**, **Strg+T**, **Strg+I** | Zeit anzeigen, zu einer Zeit springen, Dateiinformationen |
+| **Strg+Umschalt+I**, **Strg+J** | Medieninformationen, Codec-Informationen |
 | **Strg+O**, **Strg+F** | Dateien öffnen, einen Ordner öffnen |
 | **Strg+N**, **Strg+V**, **Umschalt+R** | eine Adresse öffnen; die aus der Zwischenablage; das Video oder den Stream aus dem Web speichern |
 | **Strg+Y** | Liste speichern |
@@ -87,6 +91,7 @@ Auch die Medientasten von Tastaturen und Kopfhörern funktionieren, selbst wenn 
 
 - **Zufällige Reihenfolge** (R) und **Wiederholen** (L: die ganze Liste, diese Datei, aus) stehen im Menü **Wiedergabe** und unter der Liste.
 - **Datei → Liste speichern** (Strg+Y) schreibt eine `.m3u8`-Datei, die auch andere Player lesen. Solche Listen öffnen Sie wie jede andere Datei.
+- Was Sie aus der Liste genommen haben, holt **Rückgängig** in der eingeblendeten Meldung zurück.
 - Bei Musik zeigt das Fenster das Cover, wenn es eines gibt, mit Titel und Interpret.
 
 ## Wo war ich?
@@ -149,7 +154,7 @@ Wählen Sie unter **Einstellungen → Video → Wer das Video entpackt** den Pro
 
 ![Das Feld für den Ton](../pictures/sound-de.webp)
 
-- **Ton → Tonspur** (B) und **Ausgabe** wählen die Sprache und die Lautsprecher. **Tondatei hinzufügen** spielt eine andere Datei zum Video.
+- **Ton → Tonspur** (B) und **Ausgabe** wählen die Sprache und die Lautsprecher. **Ausgabe** zeigt jedes Gerät einmal; dieselben über ein anderes Tonsystem stehen unter **Alle anderen Ausgänge**. **Tondatei hinzufügen** spielt eine andere Datei zum Video.
 - **Ton → Equalizer und Kanäle** (Strg+Umschalt+E): zehn Bänder und fertige Einstellungen. Sie gelten für alle Videos oder, mit **Dieser Equalizer nur für dieses Video**, nur für dieses. **Kanäle** macht den Ton mono, spielt nur eine Seite oder vertauscht
   links und rechts.
 - **Leise und laute Stellen angleichen** (Umschalt+L): Sprache ist zu verstehen, und Explosionen wecken niemanden.
