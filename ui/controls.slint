@@ -4,6 +4,7 @@ import { Act, Bar } from "bar.slint";
 import { CutPart } from "cutter.slint";
 import { IconButton } from "icon_button.slint";
 import { JumpSlider } from "jump_slider.slint";
+import { ControlsLook } from "controls_look.slint";
 import { Counter } from "counter.slint";
 import { BarText } from "parts.slint";
 
@@ -23,10 +24,10 @@ component BarItem inherits HorizontalLayout {
     callback set-volume(float);
     horizontal-stretch: root.id == "gap" ? 1 : 0;
     if root.id == "gap": Rectangle { horizontal-stretch: 1; min-width: 6px; }
-    if root.id == "-": Rectangle { width: 11px; Rectangle { width: 1px; height: 18px; background: Theme.foreground.with-alpha(0.3); } }
+    if root.id == "-": Rectangle { width: 11px; Rectangle { width: 1px; height: 18px; background: ControlsLook.ink.with-alpha(0.3); } }
     if root.id == "volume": HorizontalLayout {
         spacing: 2px;
-        IconButton { name: @tr("Mute"); icon: root.muted ? Icons.muted : Icons.volume; enabled: root.usable; clicked => { root.act(Act.mute); } }
+        IconButton { ink: ControlsLook.ink; name: @tr("Mute"); icon: root.muted ? Icons.muted : Icons.volume; enabled: root.usable; clicked => { root.act(Act.mute); } }
         JumpSlider {
             name: @tr("Volume");
             enabled: root.usable && !root.untouched;
@@ -40,12 +41,13 @@ component BarItem inherits HorizontalLayout {
             width: 44px;
             text: root.untouched ? "S/PDIF" : root.muted ? "–" : round(root.volume) + " %";
             // Louder than the file: it may distort.
-            color: root.volume > 100 && !root.muted && !root.untouched ? #e08020 : Theme.foreground;
+            color: root.volume > 100 && !root.muted && !root.untouched ? #e08020 : ControlsLook.ink;
             vertical-alignment: center;
             horizontal-alignment: right;
         }
     }
     if root.id != "gap" && root.id != "-" && root.id != "volume": IconButton {
+        ink: ControlsLook.ink;
         name: root.id == "play" && root.playing ? @tr("Pause") : Bar.name(root.id);
         icon: root.id == "play" && root.playing ? Icons.pause : root.id == "repeat" && root.repeat-one ? Icons.repeat-one : Bar.icon(root.id);
         enabled: root.can;
@@ -136,8 +138,8 @@ export component Controls inherits Rectangle {
                 act(what) => { root.act(what); }
                 set-volume(to) => { root.set-volume(to); }
             }
-            BarText { width: self.text == "" ? 0px : 44px; horizontal-alignment: center; text: root.speed; color: Theme.foreground; vertical-alignment: center; }
-            if root.saving != "": BarText { text: @tr("Saving: {}", root.saving); color: Theme.foreground; vertical-alignment: center; }
+            BarText { width: self.text == "" ? 0px : 44px; horizontal-alignment: center; text: root.speed; color: ControlsLook.ink; vertical-alignment: center; }
+            if root.saving != "": BarText { text: @tr("Saving: {}", root.saving); color: ControlsLook.ink; vertical-alignment: center; }
         }
     }
 }

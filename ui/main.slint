@@ -10,8 +10,9 @@ import { Arranged, BarGroup, BigPlay, CornerStrip, IconBar, MiddleStrip, TopStri
 import { ExoTray } from "@exo/tray.slint";
 import { SetupRow, SetupWindow } from "setup.slint";
 import { AboutWindow } from "about.slint";
-import { CounterLook, Counters } from "counter.slint";
-import { ControlsPanel, ControlsValues, DevicePanel, SoundPanel, SoundValues, SubtitlePanel, SubtitleSample, SubtitleValues } from "panels.slint";
+import { ControlsLook, ControlsValues } from "controls_look.slint";
+import { Counters } from "counter.slint";
+import { ControlsPanel, DevicePanel, SoundPanel, SoundValues, SubtitlePanel, SubtitleSample, SubtitleValues } from "panels.slint";
 import { Entry, PlaylistBar } from "playlist.slint";
 import { LookValues, PicturePanel } from "picture.slint";
 import { Keys, Words } from "words.slint";
@@ -22,7 +23,7 @@ import { TextWindow } from "plugins.slint";
 import { StartPage } from "start_page.slint";
 import { MediaLine, MediaWindow, MediaWords } from "media.slint";
 import { AppIcons, Exo, SettingsTexts, SettingsWindow, SettingsWords } from "settings.slint";
-export { AboutWindow, Act, AppIcons, BarGroup, Bar, Icons, ConvertRow, ConvertValues, ConvertWindow, ControlsValues, CounterLook, Counters, CutPart, Entry, Exo, ExoMenu, Keys, LookValues, RecorderWindow, SettingsTexts, SettingsWindow, SettingsWords, SetupRow, SetupWindow, SkinColors, SoundValues, SubtitleValues, TextWindow, Theme, ExoTray, Words, MediaLine, MediaWindow, MediaWords }
+export { AboutWindow, Act, AppIcons, BarGroup, Bar, Icons, ConvertRow, ConvertValues, ConvertWindow, ControlsLook, ControlsValues, Counters, CutPart, Entry, Exo, ExoMenu, Keys, LookValues, RecorderWindow, SettingsTexts, SettingsWindow, SettingsWords, SetupRow, SetupWindow, SkinColors, SoundValues, SubtitleValues, TextWindow, Theme, ExoTray, Words, MediaLine, MediaWindow, MediaWords }
 
 export struct Info {
     file: string, container: string, video: string, colours: string, decoder: string, sound: string, untouched: bool, lost: string
@@ -169,9 +170,10 @@ export component MainWindow inherits Window {
     callback subtitle-look-changed;
     callback subtitle-settings;
     callback controls-settings;
-    in-out property <ControlsValues> controls-look: { docked: false, opacity: 86 };
+    in-out property <ControlsValues> controls-look: { opacity: 86, round: 10 };
+    changed controls-look => { ControlsLook.look = root.controls-look; }
     callback controls-changed(ControlsValues);
-    out property <color> text-color: ExoLook.text;
+    out property <color> ground-color: ExoLook.window;
     // The names of all fonts, before them "The usual one"; and which one is chosen.
     in property <[string]> fonts;
     in property <int> font-at;
@@ -259,6 +261,7 @@ export component MainWindow inherits Window {
     property <bool> shown: true;
     // They lie over the picture: the island and "Floating" always do.
     property <bool> floats: root.bare || root.layout == 4 || root.layout == 7;
+    changed floats => { ControlsLook.over = root.floats; }
     // The side panel: its width beside the picture.
     property <length> side-width: root.layout == 5 ? min(root.width * 0.45, 300px) : 0px;
     // What lies at the top of the picture begins below the upper part of the island.
@@ -362,7 +365,7 @@ export component MainWindow inherits Window {
     public function focus-keys() { keys.focus(); }
     function close-address() { root.asking-address = false; keys.focus(); }
     function close-time() { root.asking-time = false; keys.focus(); }
-    init => { keys.focus(); }
+    init => { keys.focus(); ControlsLook.over = root.floats; ControlsLook.look = root.controls-look; }
 
     hide := Timer {
         interval: 2s;
@@ -1274,8 +1277,8 @@ export component MainWindow inherits Window {
             width: root.layout == 5 ? root.side-width : root.bare && root.layout == 0 && !root.docked ? min(self.room - 32px, 820px) : root.bare && root.layout == 3 && !root.docked ? self.room - 36px
                 : root.floats ? self.room : parent.width;
             height: root.layout == 0 ? controls.height : arranged.wanted-height;
-            border-radius: root.bare && !root.docked && (root.layout == 0 || root.layout == 3 || (root.layout == 5 && !root.list-open)) ? 10px : 0px;
-            background: root.layout == 4 || root.layout == 7 || (root.bare && (root.layout == 2 || root.layout == 6)) ? transparent : root.bare && root.layout != 5 ? Theme.background.with-alpha(root.controls-look.opacity / 100) : Theme.background;
+            border-radius: root.bare && !root.docked && (root.layout == 0 || root.layout == 3 || (root.layout == 5 && !root.list-open)) ? min(self.height / 2, ControlsLook.round) : 0px;
+            background: root.layout == 4 || root.layout == 7 || (root.bare && (root.layout == 2 || root.layout == 6)) ? transparent : ControlsLook.ground;
             visible: !root.floats || root.shown || !root.loaded;
 
             // A click between the buttons is not one on the picture. (Around all of them: as long as the mouse is on one of them, too, the controls stay.)

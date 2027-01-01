@@ -5,13 +5,13 @@ use crate::decoder::{self, AUTOMATIC, PROCESSOR, WAYS};
 use crate::hdr::OUTPUTS;
 use crate::integrate::{self, IntegrationState};
 use crate::keys::{shown, Keys, COMMANDS};
-use crate::settings::{ControlsLook, CounterLook, Settings, ICONS, LANGUAGES, SUBTITLE_SITE};
+use crate::settings::{ControlsLook, Settings, ICONS, LANGUAGES, SUBTITLE_SITE};
 use crate::sound::EVENLY;
 use crate::subtitles::SubtitleLook;
 use crate::toolbar::{self, Row, LAYOUTS};
 use crate::{
-    AppIcons, Bar, ControlsValues, Counters, ExoSettings, MainWindow, SettingsTexts, SettingsWindow,
-    SettingsWords, Words,
+    AppIcons, Bar, ControlsValues, ExoSettings, MainWindow, SettingsTexts, SettingsWindow, SettingsWords,
+    Words,
 };
 use exocommon::{Entry, Event, Heard, Kind, Looks, Value};
 use slint::ComponentHandle;
@@ -491,17 +491,13 @@ impl App {
             .shown(which == 1)
             .head(&*t.controls)
             .switch("controls-docked", &*t.docked, &*t.docked_what, now.controls.docked)
-            .slider("controls-opacity", &*t.opacity, "", 20..=100, now.controls.opacity)
+            .color("controls-color", &*t.color, "", &controls_color(main, now))
+            .slider("controls-opacity", &*t.opacity, "", 0..=100, now.controls.opacity)
             .unit("%")
             .usual(ControlsLook::default().opacity)
-            .head(&*t.counter)
-            .color("counter-color", &*t.counter_color, "", &counter_color(main, now))
-            .slider("counter-opacity", &*t.opacity, "", 0..=100, now.counter.opacity)
-            .unit("%")
-            .usual(CounterLook::default().opacity)
-            .slider("counter-round", &*t.rounding, "", 0..=20, now.counter.round)
-            .usual(CounterLook::default().round)
-            .button("counter-usual", &*t.counter, "", &t.as_usual);
+            .slider("controls-round", &*t.rounding, "", 0..=37, now.controls.round)
+            .usual(ControlsLook::default().round)
+            .button("controls-usual", &*t.controls, "", &t.as_usual);
     }
 
     /// What the user has done in the window.
@@ -598,9 +594,8 @@ impl App {
             "subtitle_site" => new.subtitle_site = value.text().trim().into(),
             "controls-docked" => new.controls.docked = value.is_on(),
             "controls-opacity" => new.controls.opacity = value.number(),
-            "counter-color" => new.counter.color = value.text().into(),
-            "counter-opacity" => new.counter.opacity = value.number(),
-            "counter-round" => new.counter.round = value.number(),
+            "controls-color" => new.controls.color = value.text().into(),
+            "controls-round" => new.controls.round = value.number(),
             _ => return,
         }
         self.use_settings(&before, new);
@@ -629,16 +624,9 @@ impl App {
         }
         match (key, button) {
             ("forget", _) => self.forget(true),
-            ("counter-usual", _) => {
+            ("controls-usual", _) => {
                 let before = self.settings.borrow().clone();
-                self.use_settings(
-                    &before,
-                    Settings {
-                        counter: CounterLook::default(),
-                        controls: ControlsLook::default(),
-                        ..before.clone()
-                    },
-                );
+                self.use_settings(&before, Settings { controls: ControlsLook::default(), ..before.clone() });
                 self.show_options();
             }
             ("sub-usual", _) => {
@@ -766,9 +754,6 @@ impl App {
             self.fit_subtitle_site(&main);
             self.fit_bar(&main);
         }
-        if new.counter != before.counter {
-            self.show_counter(&main);
-        }
         if (&new.controls, &new.layout) != (&before.controls, &before.layout) {
             self.show_controls(&main);
         }
@@ -802,16 +787,14 @@ impl App {
     /// The controls while they lie over the picture, for the window and its panel.
     pub fn show_controls(&self, main: &MainWindow) {
         let settings = self.settings.borrow();
-        let values = ControlsValues {
+        main.set_controls_look(ControlsValues {
             can_dock: toolbar::can_dock(toolbar::layout(&settings.layout)),
             docked: settings.controls.docked,
+            color: color(&controls_color(main, &settings), 0),
+            own: !settings.controls.color.is_empty(),
             opacity: settings.controls.opacity,
-            color: color(&counter_color(main, &settings), 0),
-            counter_opacity: settings.counter.opacity,
-            round: settings.counter.round,
-        };
-        main.set_controls_look(values);
-        self.show_counter(main);
+            round: settings.controls.round,
+        });
     }
 
     pub fn change_controls(&self, what: impl FnOnce(&mut ControlsLook)) {
@@ -819,21 +802,11 @@ impl App {
         self.controls_changed();
     }
 
-    /// Something was changed in the panel. `None`: everything as usual.
+    /// Something was changed in the panel.
     pub fn take_controls(&self, values: &ControlsValues) {
-        let Some(main) = self.window.upgrade() else { return };
-        let shown = color(&counter_color(&main, &self.settings.borrow()), 0);
-        {
-            let mut settings = self.settings.borrow_mut();
-            settings.controls = ControlsLook { docked: values.docked, opacity: values.opacity };
-            (settings.counter.opacity, settings.counter.round) = (values.counter_opacity, values.round);
-            if values.color.alpha() == 0 {
-                settings.counter.color.clear();
-            } else if values.color != shown {
-                settings.counter.color = super::panels::text(values.color);
-            }
-        }
-        self.controls_changed();
+        let color = if values.own { super::panels::text(values.color) } else { String::new() };
+        let (docked, opacity, round) = (values.docked, values.opacity, values.round);
+        self.change_controls(|controls| *controls = ControlsLook { docked, color, opacity, round });
     }
 
     fn controls_changed(&self) {
@@ -846,26 +819,14 @@ impl App {
             self.show_options();
         }
     }
-
-    /// The box below the time beside the slider.
-    pub fn show_counter(&self, main: &MainWindow) {
-        let look = self.settings.borrow().counter.clone();
-        main.global::<Counters>().set_look(crate::CounterLook {
-            own: !look.color.is_empty(),
-            color: color(&look.color, 0),
-            opacity: look.opacity,
-            round: look.round,
-        });
-    }
 }
 
-/// The color of that box: without one of its own that of the text, which it is a trace of.
-fn counter_color(main: &MainWindow, now: &Settings) -> String {
-    if !now.counter.color.is_empty() {
-        return now.counter.color.clone();
+/// What lies behind the controls: without a color of its own that of the skin.
+fn controls_color(main: &MainWindow, now: &Settings) -> String {
+    if !now.controls.color.is_empty() {
+        return now.controls.color.clone();
     }
-    let text = main.get_text_color();
-    exocommon::skin::Rgb([text.red(), text.green(), text.blue()]).text()
+    super::panels::text(main.get_ground_color())
 }
 
 /// Behind the title in a menu, which has a column for it, or in brackets on a button: the first key is enough there.

@@ -42,7 +42,7 @@ Von oben nach unten: das Menü, die Symbolleiste, das Bild und die Zeitleiste mi
 - Wenn Sie im Film springen, steht oben rechts im Bild, wo Sie sind, in Schrift, Größe und Farbe der Untertitel.
 - **T** zeigt für einen Moment die Zeit und wie viel noch übrig ist.
 - **Im Vollbild** (und mit nur dem Video) liegt die Bedienung über dem Bild und verschwindet nach zwei Sekunden. Zwei Knöpfe gibt es nur dort: Der eine setzt sie über die ganze Breite an den unteren Rand oder lässt sie wieder schweben; der andere
-  öffnet ein kleines Feld für ihr Aussehen: Deckkraft sowie Farbe, Deckkraft und Ecken des Kastens hinter der Zeit.
+  öffnet ein kleines Feld für ihr Aussehen: Farbe, Deckkraft und abgerundete Ecken.
 
 ![Das Feld mit den Dateiinformationen](../pictures/information-de.webp)
 
@@ -292,7 +292,7 @@ Tippen Sie die Adresse, den Port und den Code, die dort stehen, in die App ein. 
 - Wählen Sie zuerst, welche: die Knöpfe zum Abspielen oder die Symbolleiste.
 - Schalten Sie sie ein und aus, und ziehen Sie die Zeilen, um sie zu ordnen. **Linie hinzufügen** setzt eine Linie zwischen zwei Gruppen.
 - Das gilt für jede Anordnung und jeden Skin. Was in ein schmales Fenster nicht passt, fehlt dort.
-- Darunter steht, wie die Bedienung über dem Bild aussieht und welcher Kasten hinter der Zeit neben dem Regler liegt.
+- Darunter steht, wie die Bedienung über dem Bild aussieht: Farbe, Deckkraft, abgerundete Ecken, und ob sie die ganze Breite einnimmt.
 
 ## Die Einstellungen, Seite für Seite
 
@@ -302,7 +302,7 @@ Das Feld oben links sucht eine Einstellung, einen Befehl oder eine Erweiterung. 
 |---|---|
 | **Allgemein** | nur eines zur gleichen Zeit; Symbol neben der Uhr, sein Aussehen, und ob das Programm dort bleibt, wenn sein Fenster geschlossen wird; Meldungen; Größe der Schrift |
 | **Darstellung** | hell oder dunkel, Sprache, Symbol des Programms, Anordnung, Skin und seine Farben: [siehe oben](#eigene-knöpfe-und-eigenes-aussehen) |
-| **Knöpfe** | die Knöpfe und ihre Reihenfolge, Menüleiste, Symbolleiste, Aussehen der Bedienung über dem Bild und der Zeit: [siehe oben](#eigene-knöpfe-und-eigenes-aussehen) |
+| **Knöpfe** | die Knöpfe und ihre Reihenfolge, Menüleiste, Symbolleiste, Aussehen der Bedienung über dem Bild: [siehe oben](#eigene-knöpfe-und-eigenes-aussehen) |
 | **Wiedergabe** | die übrigen Dateien des Ordners, Fortsetzen, Musik gleich laut, Verstärker |
 | **Untertitel** | welche von selbst beginnen, Website für Untertitel, und wie sie aussehen: [siehe oben](#untertitel) |
 | **Video** | wer es entpackt, das Fenster mit dem Prozessor zeichnen, HDR |

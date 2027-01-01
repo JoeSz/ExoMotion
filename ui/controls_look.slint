@@ -1,0 +1,18 @@
+// What lies behind the controls while they are over the picture, and the color of what is written on it: for all of them, whatever the layout. (The owner, 2027-01-01.)
+import { Theme } from "theme.slint";
+
+// A color that is transparent: that of the skin.
+export struct ControlsValues { can-dock: bool, docked: bool, color: color, own: bool, opacity: int, round: int }
+
+export global ControlsLook {
+    in property <ControlsValues> look: { opacity: 86, round: 10 };
+    // They lie over the picture now. (Otherwise they are a part of the window, in the colors of the skin.)
+    in-out property <bool> over;
+    property <bool> own: root.over && root.look.own;
+    out property <brush> solid: root.own ? root.look.color : Theme.background;
+    out property <brush> ground: root.over ? root.solid.with-alpha(root.look.opacity / 100) : Theme.background;
+    out property <length> round: root.look.round * 1px;
+    // What can be read on a color of the user; on one that is hardly there the picture decides, and the skin knows as much as anybody.
+    out property <brush> ink: !root.own || root.look.opacity < 40 ? Theme.foreground
+        : root.look.color.red * 0.3 + root.look.color.green * 0.59 + root.look.color.blue * 0.11 > 140 ? #141414 : #f4f4f4;
+}

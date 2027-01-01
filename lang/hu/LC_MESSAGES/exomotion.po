@@ -1785,8 +1785,6 @@ msgstr "Dobozban"
 msgid "Corners"
 msgstr "Sarkok"
 
-msgid "The time beside the slider"
-msgstr "Idő a csúszka mellett"
 
 msgid "Size of the letters"
 msgstr "Betűméret"
@@ -1818,8 +1816,6 @@ msgstr "Vezérlő a kép fölött (teljes képernyő, csak a videó)"
 msgid "Otherwise they float a little above it. For the usual layout and “Center”."
 msgstr "Különben kicsit feljebb lebeg. A szokásos és a „Középpont” elrendezésnél érvényes."
 
-msgid "Color of the box behind it"
-msgstr "A mögötte lévő doboz színe"
 
 msgid "Settings, keys, your own skins and plugins. Small: worth a backup."
 msgstr "Beállítások, billentyűk, saját skinek és pluginek. Kicsi: érdemes menteni."

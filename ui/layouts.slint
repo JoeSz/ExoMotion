@@ -5,6 +5,7 @@ import { BarText } from "parts.slint";
 import { Icon, Icons, Theme } from "theme.slint";
 import { Act, Bar } from "bar.slint";
 import { CutPart } from "cutter.slint";
+import { ControlsLook } from "controls_look.slint";
 import { Counter } from "counter.slint";
 import { FlatSlider } from "flat_slider.slint";
 import { IconButton } from "icon_button.slint";
@@ -27,7 +28,7 @@ export global Layouts {
 component Item inherits HorizontalLayout {
     in property <string> id;
     in property <BarState> state;
-    in property <brush> ink: Theme.foreground;
+    in property <brush> ink: ControlsLook.ink;
     in property <length> side: 38px;
     in property <length> picture: 20px;
     // "Play": 0 as the others, 1 in a ring, 2 on a disc.
@@ -105,7 +106,7 @@ component Item inherits HorizontalLayout {
 component Items inherits HorizontalLayout {
     in property <[string]> ids;
     in property <BarState> state;
-    in property <brush> ink: Theme.foreground;
+    in property <brush> ink: ControlsLook.ink;
     in property <length> side: 38px;
     in property <length> picture: 20px;
     in property <int> play-look;
@@ -148,7 +149,7 @@ component Shade inherits Rectangle {
 
 component Times inherits BarText {
     vertical-alignment: center;
-    color: Theme.foreground;
+    color: ControlsLook.ink;
 }
 
 component Capsule inherits Rectangle {
@@ -156,7 +157,7 @@ component Capsule inherits Rectangle {
     horizontal-stretch: 0;
     height: 38px;
     border-radius: 19px;
-    background: root.floats ? Theme.background.with-alpha(0.88) : Theme.foreground.with-alpha(0.12);
+    background: root.floats ? ControlsLook.ground : Theme.foreground.with-alpha(0.12);
     HorizontalLayout { padding-left: 7px; padding-right: 7px; @children }
 }
 
@@ -244,7 +245,7 @@ export component Arranged inherits Rectangle {
             HorizontalLayout {
                 spacing: 7px;
                 for group in root.left: Capsule { floats: root.floats; Items { ids: group.ids; state: root.state; volume <=> root.volume; act(what) => { root.act(what); } set-volume(to) => { root.set-volume(to); } } }
-                if root.now != "": Capsule { floats: root.floats; Rectangle { width: 4px; } Counter { text: root.times; both: true; bare: true; } Times { text: root.more; } Rectangle { width: 4px; } }
+                if root.now != "": Capsule { floats: root.floats; Rectangle { width: 4px; } Counter { text: root.times; both: true; } Times { text: root.more; } Rectangle { width: 4px; } }
                 Rectangle { horizontal-stretch: 1; min-width: 0px; }
                 for group in root.right: Capsule { floats: root.floats; Items { ids: group.ids; state: root.state; volume <=> root.volume; act(what) => { root.act(what); } set-volume(to) => { root.set-volume(to); } } }
             }
@@ -253,7 +254,7 @@ export component Arranged inherits Rectangle {
     // 3 the centre, 6 simple: what plays is in the middle whatever lies beside it.
     if root.layout == 3 || root.layout == 6: box := Rectangle {
         property <bool> simple: root.layout == 6;
-        property <brush> ink: box.simple ? root.free-ink : Theme.foreground;
+        property <brush> ink: box.simple ? root.free-ink : ControlsLook.ink;
         if root.layout == 6 && root.floats: Shade { }
         VerticalLayout {
             padding-left: 16px;
@@ -347,7 +348,7 @@ export component Arranged inherits Rectangle {
             HorizontalLayout {
                 alignment: center;
                 Rectangle {
-                    Rectangle { y: (parent.height - self.height) / 2; height: 40px; border-radius: 20px; background: Theme.background; }
+                    Rectangle { y: (parent.height - self.height) / 2; height: 40px; border-radius: 20px; background: ControlsLook.ground; }
                     HorizontalLayout {
                         padding-left: 12px;
                         padding-right: 12px;
@@ -355,7 +356,7 @@ export component Arranged inherits Rectangle {
                             ids: root.middle;
                             play-look: 2;
                             play-side: 62px;
-                            disc: Theme.background;
+                            disc: ControlsLook.solid;
                             state: root.state;
                             volume <=> root.volume;
                             act(what) => { root.act(what); }
@@ -406,8 +407,8 @@ export component Arranged inherits Rectangle {
     if root.layout == 5: VerticalLayout {
         padding: 14px;
         spacing: 4px;
-        BarText { height: 20px; text: root.title; color: Theme.foreground; font-weight: 600; overflow: elide; }
-        Text { height: 16px; text: root.about; color: Theme.foreground.with-alpha(0.65); font-size: 12px; overflow: elide; }
+        BarText { height: 20px; text: root.title; color: ControlsLook.ink; font-weight: 600; overflow: elide; }
+        Text { height: 16px; text: root.about; color: ControlsLook.ink.with-alpha(0.65); font-size: 12px; overflow: elide; }
         FlatSlider {
             height: 20px;
             name: @tr("Position");
@@ -498,7 +499,7 @@ export component TopStrip inherits Rectangle {
         Rectangle {
             visible: root.groups.length > 0;
             border-radius: 20px;
-            background: Theme.background;
+            background: ControlsLook.ground;
             over := TouchArea { }
             HorizontalLayout {
                 padding-left: 9px;
@@ -658,9 +659,9 @@ export component IconBar inherits Rectangle {
         HorizontalLayout {
             padding-left: 6px;
             padding-right: 6px;
-            for group in root.left: Items { ids: group.ids; state: root.state; volume <=> root.volume; act(what) => { root.act(what); } set-volume(to) => { root.set-volume(to); } }
+            for group in root.left: Items { ids: group.ids; ink: Theme.foreground; state: root.state; volume <=> root.volume; act(what) => { root.act(what); } set-volume(to) => { root.set-volume(to); } }
             Rectangle { horizontal-stretch: 1; min-width: 0px; }
-            for group in root.right: Items { ids: group.ids; state: root.state; volume <=> root.volume; act(what) => { root.act(what); } set-volume(to) => { root.set-volume(to); } }
+            for group in root.right: Items { ids: group.ids; ink: Theme.foreground; state: root.state; volume <=> root.volume; act(what) => { root.act(what); } set-volume(to) => { root.set-volume(to); } }
         }
     }
 }

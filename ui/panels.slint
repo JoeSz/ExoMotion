@@ -5,6 +5,7 @@ import { PickerPopup } from "@exo/appearance.slint";
 import { Option } from "parts.slint";
 import { IconButton } from "icon_button.slint";
 import { Row } from "picture.slint";
+import { ControlsValues } from "controls_look.slint";
 import { Entry } from "playlist.slint";
 import { Words } from "words.slint";
 
@@ -20,8 +21,6 @@ export struct SubtitleValues {
     shadow: bool, shadow-color: color, shadow-opacity: int, shadow-size: int,
     on-box: bool, box-color: color, box-opacity: int, box-round: int
 }
-// The controls that lie over the picture, and the time beside their slider. A color that is transparent: as usual.
-export struct ControlsValues { can-dock: bool, docked: bool, opacity: int, color: color, counter-opacity: int, round: int }
 
 // A field with the color that it is now; a click opens the picker.
 component Swatch inherits VerticalLayout {
@@ -380,16 +379,14 @@ export component ControlsPanel inherits Panel {
     title: @tr("Look of the controls");
     width: max(360px, ExoLook.size * 25);
     if root.look.can-dock: Option { text: @tr("Across the whole width, at the lower edge"); checked: root.look.docked; toggled => { root.look.docked = self.checked; root.look-changed(); } }
-    Row { name: @tr("Opacity"); least: 20; most: 100; value: root.look.opacity; moved(to) => { root.look.opacity = to; root.look-changed(); } }
-    Say { text: @tr("The time beside the slider"); font-weight: 600; }
-    ColorRow { given: root.look.color; pick(color) => { root.look.color = color; root.look-changed(); } }
-    Row { name: @tr("Opacity"); least: 0; most: 100; value: root.look.counter-opacity; moved(to) => { root.look.counter-opacity = to; root.look-changed(); } }
-    Row { name: @tr("Corners"); least: 0; most: 20; value: root.look.round; moved(to) => { root.look.round = to; root.look-changed(); } }
+    ColorRow { given: root.look.color; pick(color) => { root.look.color = color; root.look.own = true; root.look-changed(); } }
+    Row { name: @tr("Opacity"); least: 0; most: 100; value: root.look.opacity; moved(to) => { root.look.opacity = to; root.look-changed(); } }
+    Row { name: @tr("Corners"); least: 0; most: 37; value: root.look.round; moved(to) => { root.look.round = to; root.look-changed(); } }
     HorizontalLayout {
         alignment: start;
         spacing: 8px;
         Button { text: @tr("Settings…"); clicked => { root.settings(); } }
-        Button { text: @tr("As usual"); clicked => { root.look = { can-dock: root.look.can-dock, docked: false, opacity: 86, color: transparent, counter-opacity: 12, round: 6 }; root.look-changed(); } }
+        Button { text: @tr("As usual"); clicked => { root.look = { can-dock: root.look.can-dock, docked: false, color: root.look.color, own: false, opacity: 86, round: 10 }; root.look-changed(); } }
     }
 }
 

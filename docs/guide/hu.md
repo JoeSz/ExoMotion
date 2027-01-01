@@ -41,8 +41,8 @@ Fentről lefelé: a menü, az ikonsor, a kép, és az idősáv a lejátszás gom
 - A **Nézet → Médiaadatok** (Ctrl+Shift+I) ablakában az látszik, ami a fájlba van írva (cím, előadó, év …), a **Kodekadatok** (Ctrl+J) ugyanebben az ablakban minden sávot mutat: kodek, képméret, bitráta, nyelv. Az értékek kijelölhetők és másolhatók.
 - Ha a filmben tekersz, a kép jobb felső sarkában látod, hol tartasz, a felirat betűtípusával, méretével és színével.
 - A **T** egy pillanatra kiírja az időt, és azt, mennyi van hátra.
-- **Teljes képernyőn** (és ha csak a videó látszik) a vezérlő a kép fölött van, és két másodperc után eltűnik. Két gomb csak itt van: az egyik teljes szélességben alulra teszi, vagy újra lebegteti; a másik egy kis panelt nyit a kinézetéhez: fedettség,
-  valamint az idő mögötti doboz színe, fedettsége és sarkai.
+- **Teljes képernyőn** (és ha csak a videó látszik) a vezérlő a kép fölött van, és két másodperc után eltűnik. Két gomb csak itt van: az egyik teljes szélességben alulra teszi, vagy újra lebegteti; a másik egy kis panelt nyit a kinézetéhez:
+  szín, fedettség és lekerekítés.
 
 ![A fájladatok panelje](../pictures/information-hu.webp)
 
@@ -292,7 +292,7 @@ A **Beállítások → Távvezérlés** ki van kapcsolva, amíg be nem kapcsolod
 - Először azt válaszd ki, melyikről van szó: a lejátszás gombjairól vagy az ikonsorról.
 - Kapcsold be és ki a gombokat, a sorokat pedig húzással rakd sorba. A **Vonal hozzáadása** vonalat tesz két csoport közé.
 - Ez minden elrendezésre és minden skinre érvényes. Ami egy keskeny ablakba nem fér be, az ott kimarad.
-- Alatta állíthatod be, milyen a vezérlő a kép fölött, és milyen doboz legyen a csúszka melletti idő mögött.
+- Alatta állíthatod be, milyen legyen a vezérlő a kép fölött: szín, fedettség, lekerekítés, és hogy teljes szélességű-e.
 
 ## A beállítások, oldalanként
 
@@ -302,7 +302,7 @@ A bal felső mező beállítást, parancsot vagy bővítményt keres. Minden azo
 |---|---|
 | **Általános** | csak egy példány; ikon az óra mellett, a kinézete, és hogy bezárt ablaknál ott maradjon-e a program; értesítések; a betűk mérete |
 | **Megjelenés** | világos vagy sötét, nyelv, a program ikonja, elrendezés, skin és a színei: [fent](#saját-gombsor-és-kinézet) |
-| **Gombok** | a gombok és a sorrendjük, menüsor, ikonsor, a kép fölötti vezérlő és az idő kinézete: [fent](#saját-gombsor-és-kinézet) |
+| **Gombok** | a gombok és a sorrendjük, menüsor, ikonsor, a kép fölötti vezérlő kinézete: [fent](#saját-gombsor-és-kinézet) |
 | **Lejátszás** | a mappa többi fájlja, folytatás, zenék azonos hangerővel, erősítő |
 | **Felirat** | melyik induljon magától, feliratos weboldal, és a kinézete: [fent](#felirat) |
 | **Videó** | mi csomagolja ki, az ablak rajzolása a processzorral, HDR |

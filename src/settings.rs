@@ -31,30 +31,17 @@ pub const ICONS: [&str; 8] = [
 pub struct ControlsLook {
     /// As wide as the picture, at its lower edge. (Otherwise they float a little above it.)
     pub docked: bool,
+    /// What lies behind them, "#rrggbb"; empty: the color of the skin.
+    pub color: String,
     /// In percent.
     pub opacity: i32,
+    /// Their corners, in pixels.
+    pub round: i32,
 }
 
 impl Default for ControlsLook {
     fn default() -> ControlsLook {
-        ControlsLook { docked: false, opacity: 86 }
-    }
-}
-
-/// The small box below the time beside the slider.
-#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
-#[serde(default)]
-pub struct CounterLook {
-    /// "#rrggbb"; empty: a trace of the color of the text.
-    pub color: String,
-    /// In percent.
-    pub opacity: i32,
-    pub round: i32,
-}
-
-impl Default for CounterLook {
-    fn default() -> CounterLook {
-        CounterLook { color: String::new(), opacity: 12, round: 6 }
+        ControlsLook { docked: false, color: String::new(), opacity: 86, round: 10 }
     }
 }
 
@@ -277,7 +264,6 @@ pub struct Settings {
     pub sound: Sound,
     pub subtitle_look: SubtitleLook,
     pub controls: ControlsLook,
-    pub counter: CounterLook,
     pub recorder: Recorder,
     pub remote: Remote,
     pub cutting: Cutting,
@@ -338,7 +324,6 @@ impl Default for Settings {
             sound: Sound::default(),
             subtitle_look: SubtitleLook::default(),
             controls: ControlsLook::default(),
-            counter: CounterLook::default(),
             recorder: Recorder::default(),
             remote: Remote::default(),
             cutting: Cutting::default(),

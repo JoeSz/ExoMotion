@@ -12,7 +12,7 @@ The settings have a new window, the other windows look like it, and ExoMotion sa
 - **Subtitles:** every font of the computer in a list, bold, italic, and any color; two lines show the look where the film has no subtitles
 - **Subtitles, more:** line height, a shadow and a box behind the text, each with its own color and opacity, the box with round corners; all of it on a page of its own in the settings, in a small panel over the picture, and the most important things in the menu
 - **Subtitles and controls:** in full screen the subtitles move above the controls while these are seen
-- **Controls in full screen:** a button puts them across the whole width at the lower edge, another one sets their look. The button for full screen says there that it leads out of it
+- **Controls in full screen:** a button puts them across the whole width at the lower edge, another one sets their look: color, opacity, round corners. The button for full screen says there that it leads out of it
 - **The menu of the right mouse button** has all of Video, Audio and Subtitles: size, aspect ratio, cutting, zoom, output
 - **A double click on the volume** gives 100 %
 - **A start page** as in ExoImageViewer: a field to drop a video on, or to click

@@ -744,7 +744,6 @@ pub fn run(
     app.watching.borrow_mut().sound = app.settings.borrow().sound.clone();
     app.show_sound(&window);
     app.show_subtitle_look(&window);
-    app.show_counter(&window);
     app.show_controls(&window);
     app.show_list();
     app.show_recent();

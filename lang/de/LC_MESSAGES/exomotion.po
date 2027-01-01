@@ -1785,8 +1785,6 @@ msgstr "Auf einem Kasten"
 msgid "Corners"
 msgstr "Ecken"
 
-msgid "The time beside the slider"
-msgstr "Die Zeit neben dem Regler"
 
 msgid "Size of the letters"
 msgstr "Schriftgröße"
@@ -1818,8 +1816,6 @@ msgstr "Die Bedienung über dem Bild (Vollbild, nur das Video)"
 msgid "Otherwise they float a little above it. For the usual layout and “Center”."
 msgstr "Sonst schwebt sie etwas darüber. Für die übliche Anordnung und „Mitte“."
 
-msgid "Color of the box behind it"
-msgstr "Farbe des Kastens dahinter"
 
 msgid "Settings, keys, your own skins and plugins. Small: worth a backup."
 msgstr "Einstellungen, Tasten, eigene Skins und Plugins. Klein: eine Sicherung wert."
