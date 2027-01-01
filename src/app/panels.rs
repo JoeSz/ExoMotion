@@ -1,17 +1,27 @@
 //! The panels for the sound and the subtitles, the second subtitles, and the small picture over the slider.
 use super::App;
 use crate::drawn_bar;
+use crate::painter::Scene;
 use crate::player::{clock, State};
 use crate::preview::{Previews, Wish};
 use crate::skin::Rgb;
 use crate::sound::{Sound, CHANNELS, MOST, PRESETS};
-use crate::subtitles::{Frame, SubtitleLook};
-use crate::tracks::Kind;
+use crate::subtitles::{Frame, SubtitleLook, WHOLE};
+use crate::tracks::{Kind, Track};
 use crate::{MainWindow, SoundValues, SubtitleValues, Words};
 use slint::{ComponentHandle, Image, Model, ModelRc, VecModel};
 
 /// So much is left free between the subtitles and the controls.
 const GAP: f32 = 10.0;
+
+pub fn color(typed: &str, usual: u8) -> slint::Color {
+    let Rgb([r, g, b]) = Rgb::typed(typed).unwrap_or(Rgb([usual; 3]));
+    slint::Color::from_rgb_u8(r, g, b)
+}
+
+pub fn text(color: slint::Color) -> String {
+    Rgb([color.red(), color.green(), color.blue()]).text()
+}
 
 impl App {
     // The sound
@@ -104,16 +114,21 @@ impl App {
         window.set_subtitle_look(SubtitleValues {
             size: look.size,
             place: look.place,
+            line_height: look.line_height,
             font: look.font.as_str().into(),
             colour: look.colour,
-            own_colour: Rgb::typed(&look.own_colour)
-                .map_or(slint::Color::from_rgb_u8(255, 255, 255), |Rgb([r, g, b])| {
-                    slint::Color::from_rgb_u8(r, g, b)
-                }),
+            own_colour: color(&look.own_colour, 255),
             bold: look.bold,
             italic: look.italic,
             outline: look.outline,
+            shadow: look.shadow,
+            shadow_color: color(&look.shadow_color, 0),
+            shadow_opacity: look.shadow_opacity,
+            shadow_size: look.shadow_size,
             on_box: look.on_box,
+            box_color: color(&look.box_color, 0),
+            box_opacity: look.box_opacity,
+            box_round: look.box_round,
         });
     }
 
@@ -142,19 +157,32 @@ impl App {
         window.set_fonts(ModelRc::new(VecModel::from(all)));
     }
 
+    /// Something was changed in the panel or in the menu.
     pub fn take_subtitle_look(&self, values: &SubtitleValues) {
         let look = SubtitleLook {
             size: values.size,
             place: values.place,
+            line_height: values.line_height,
             font: values.font.as_str().into(),
             colour: values.colour,
-            own_colour: Rgb([values.own_colour.red(), values.own_colour.green(), values.own_colour.blue()])
-                .text(),
+            own_colour: text(values.own_colour),
             bold: values.bold,
             italic: values.italic,
             outline: values.outline,
+            shadow: values.shadow,
+            shadow_color: text(values.shadow_color),
+            shadow_opacity: values.shadow_opacity,
+            shadow_size: values.shadow_size,
             on_box: values.on_box,
+            box_color: text(values.box_color),
+            box_opacity: values.box_opacity,
+            box_round: values.box_round,
         };
+        self.use_subtitle_look(look);
+        self.tell_subtitle_page();
+    }
+
+    pub fn use_subtitle_look(&self, look: SubtitleLook) {
         self.player.set_subtitle_look(&look);
         self.settings.borrow_mut().subtitle_look = look;
         if let Some(window) = self.window.upgrade() {
@@ -192,22 +220,30 @@ impl App {
         };
         let look = self.settings.borrow().subtitle_look.clone();
         let place = frame.place(look.place, free);
-        if self.subtitle_place.replace(Some(place)) != Some(place) {
-            self.player.place_subtitles(place);
+        let told = (place, look.spacing(if wide > 0.0 { high } else { 0.0 }));
+        if self.subtitle_place.replace(Some(told)) != Some(told) {
+            self.player.place_subtitles(told.0, told.1);
         }
-        let seen = state.subtitles_shown
-            && state.chosen(Kind::Subtitle).is_some()
-            && !state.detail("sub-text").is_empty();
-        // (Without a film the window itself shows it: ui/panels.slint.)
-        let wanted = self.shows_sample(window, state) && !seen;
-        if wanted {
-            let middle = (number("osd-dimensions/ml") + wide - number("osd-dimensions/mr")) / 2.0 / high;
-            let text = window.global::<Words>().invoke_subtitle_sample();
-            self.player.write_sample(&look.sample(&text, place, frame, middle));
-        }
-        if self.sample_seen.replace(wanted) && !wanted {
-            self.player.write_sample("");
-        }
+        let chosen = state.chosen(Kind::Subtitle);
+        let seen = state.subtitles_shown && chosen.is_some() && !state.detail("sub-text/ass").is_empty();
+        let second = state.tracks.iter().find(|track| track.is(Kind::Subtitle) && track.is_second());
+        let own = |track: Option<&Track>| look.on_box && track.is_some_and(|track| !track.has_own_look());
+        // (Without a film the window itself shows a sample: ui/panels.slint.)
+        let sample = (self.shows_sample(window, state) && !seen)
+            .then(|| window.global::<Words>().invoke_subtitle_sample().to_string());
+        self.player.show_subtitles(Scene {
+            place,
+            frame,
+            middle: (number("osd-dimensions/ml") + wide - number("osd-dimensions/mr")) / 2.0 / high,
+            wide: wide / high,
+            sample,
+            clock: self.clock.borrow().clone().map(|text| {
+                let (left, down) = self.clock_at.get();
+                (text, wide / high * WHOLE - left, down)
+            }),
+            own: [state.subtitles_shown && own(chosen), own(second)],
+            look,
+        });
     }
 
     /// The panel for the look of the subtitles is open beside a film.

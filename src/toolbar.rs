@@ -110,6 +110,31 @@ pub fn chosen(saved: &[String], usual: &[&str]) -> Vec<String> {
     }
 }
 
+/// What is only there while the controls lie over the picture: the button that docks them (not in layouts that are as wide anyway), and the one for their look; before
+/// "full", or at the end. (The owner, 2027-01-01.)
+pub fn over_picture(mut chosen: Vec<String>, layout: usize, docked: bool) -> Vec<String> {
+    let mut own = vec!["bar-look".to_string()];
+    if can_dock(layout) {
+        own.insert(0, if docked { "undock" } else { "dock" }.into());
+    }
+    let at = chosen.iter().position(|id| id == "full").unwrap_or(chosen.len());
+    chosen.splice(at..at, own);
+    chosen
+}
+
+pub fn can_dock(layout: usize) -> bool {
+    matches!(LAYOUTS.get(layout), Some(&"" | &"centre"))
+}
+
+/// The names of buttons that do something else now: what leads out of full screen does not say "Full screen".
+pub fn now_called(id: &str, full: bool, only_video: bool) -> &str {
+    match id {
+        "full" if full => "leave-full",
+        "only-video" if only_video => "with-bars",
+        _ => id,
+    }
+}
+
 /// For the settings: the chosen ones, and the hidden ones where they belong.
 pub fn rows(chosen: &[String]) -> Vec<Row> {
     let mut rows: Vec<Row> = chosen.iter().map(|id| Row { id: id.clone(), shown: true }).collect();
@@ -325,6 +350,23 @@ mod tests {
 
     fn list(text: &str) -> Vec<String> {
         text.split_whitespace().map(String::from).collect()
+    }
+
+    #[test]
+    fn what_is_only_there_over_the_picture() {
+        let ids = |list: Vec<String>| list.join(" ");
+        assert_eq!(
+            ids(over_picture(list("play gap full list"), 0, false)),
+            "play gap dock bar-look full list"
+        );
+        assert_eq!(ids(over_picture(list("play"), 3, true)), "play undock bar-look");
+        assert_eq!(ids(over_picture(list("play full"), 7, false)), "play bar-look full");
+        assert_eq!(
+            (now_called("full", true, false), now_called("full", false, true)),
+            ("leave-full", "full")
+        );
+        // None of them is ever saved.
+        assert!(["dock", "undock", "bar-look", "leave-full", "with-bars"].iter().all(|id| !ALL.contains(id)));
     }
 
     #[test]

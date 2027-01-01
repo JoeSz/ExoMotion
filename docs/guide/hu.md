@@ -36,11 +36,13 @@ Fentről lefelé: a menü, az ikonsor, a kép, és az idősáv a lejátszás gom
 
 - **Az idősáv**: kattints rá, vagy húzd. Ha fölötte van az egér, egy kis kép mutatja, melyik jelenet van ott.
 - **A lista** (Ctrl+L) a jobb oldalon nyílik meg.
-- **A jobb egérgomb** a képen egy rövid menüt nyit meg; a menüsort is ez hozza vissza.
+- **A jobb egérgomb** a képen menüt nyit, benne a teljes **Videó** (méret, képarány, vágás képarányra, nagyítás …), **Hang** (sáv, kimenet …) és **Felirat** menüvel; a menüsort is ez hozza vissza. Amit itt állítasz, csak a lejátszásra érvényes, a fájl nem változik.
 - A **Nézet → Fájladatok** (Ctrl+I) a méretet, a kodekeket, a bitrátát és a kihagyott képek számát mutatja.
 - A **Nézet → Médiaadatok** (Ctrl+Shift+I) ablakában az látszik, ami a fájlba van írva (cím, előadó, év …), a **Kodekadatok** (Ctrl+J) ugyanebben az ablakban minden sávot mutat: kodek, képméret, bitráta, nyelv. Az értékek kijelölhetők és másolhatók.
 - Ha a filmben tekersz, a kép jobb felső sarkában látod, hol tartasz, a felirat betűtípusával, méretével és színével.
 - A **T** egy pillanatra kiírja az időt, és azt, mennyi van hátra.
+- **Teljes képernyőn** (és ha csak a videó látszik) a vezérlő a kép fölött van, és két másodperc után eltűnik. Két gomb csak itt van: az egyik teljes szélességben alulra teszi, vagy újra lebegteti; a másik egy kis panelt nyit a kinézetéhez: fedettség,
+  valamint az idő mögötti doboz színe, fedettsége és sarkai.
 
 ![A fájladatok panelje](../pictures/information-hu.webp)
 
@@ -54,7 +56,7 @@ Ugyanazok, mint a VLC-ben, ahol mindkét program tudja ugyanazt. Mindegyik átá
 |---|---|
 | **Szóköz** | lejátszás, szünet |
 | **← →** | 10 másodperc; **Shift**: 3 másodperc, **Ctrl**: 1 perc, **Ctrl+Alt**: 5 perc |
-| **↑ ↓**, görgő | hangerő, 200 %-ig |
+| **↑ ↓**, görgő | hangerő, 200 %-ig; a csúszkáján dupla kattintás: 100 % |
 | **M**, **S** | némítás, leállítás |
 | **N**, **P** | következő, előző fájl |
 | **R**, **L**, **Ctrl+L** | véletlen sorrend, ismétlés, a lista |
@@ -175,12 +177,14 @@ A videó melletti felirat (`film.srt`, `film.en.srt`) magától elindul; mást a
 
 - **Felirat**: melyik legyen, vagy egyik sem; a **V** a következőre vált, a **Shift+V** elrejti.
 - A **Második felirat (felül)** egyszerre egy másik nyelvet is mutat: nyelvtanuláshoz jó.
-- **A felirat kinézete** (Ctrl+Alt+E): betűtípus (a gép összes betűtípusa), félkövér, dőlt, méret, hely, körvonal, tetszőleges szín, vagy sötét háttéren. A **Beállítások → Lejátszás** oldalról is megnyílik. A saját kinézetű (`.ass`) felirat megtartja a magáét.
+- **A felirat kinézete** (Ctrl+Alt+E): betűtípus (a gép összes betűtípusa), félkövér, dőlt, méret, hely, sorköz, körvonal, tetszőleges szín; árnyék és doboz a szöveg mögött, mindkettő saját színnel és fedettséggel, a doboz lekerekítve is. A legfontosabbak a **Felirat** menüben is ott vannak, minden pedig a **Beállítások → Felirat** oldalon. A saját kinézetű (`.ass`) felirat megtartja a magáét.
   Ha éppen nincs felirat, két mintasor mutatja, milyen lesz. A színek listája melletti mezővel bármilyen más színt is kikeverhetsz.
 - Ha a vezérlő a kép fölött van (teljes képernyő, csak a videó, a Sziget és a Lebegő elrendezés), a felirat fölé emelkedik, és vele együtt megy vissza a helyére.
 - A **G** és a **H** időben eltolja. Vagy hallás után: nyomd meg a **Shift+H**-t, amikor hallasz egy mondatot, és a **Shift+J**-t, amikor olvasod.
 
-A **Felirat → Felirat keresése az interneten** egy feliratos oldalt nyit meg a böngésződben a film nevével: a feliratok.eu-t, vagy amit a **Beállítások → Lejátszás** oldalon megadsz. Maga az ExoMotion senkitől nem kérdez semmit. A letöltött
+![A beállítások „Felirat” oldala](../pictures/subtitle-page-hu.webp)
+
+A **Felirat → Felirat keresése az interneten** egy feliratos oldalt nyit meg a böngésződben a film nevével: a feliratok.eu-t, vagy amit a **Beállítások → Felirat** oldalon megadsz. Maga az ExoMotion senkitől nem kérdez semmit. A letöltött
 fájlt húzd rá a videóra, vagy tedd a film mellé ugyanazzal a névvel.
 
 ## Képernyőfelvétel
@@ -288,6 +292,7 @@ A **Beállítások → Távvezérlés** ki van kapcsolva, amíg be nem kapcsolod
 - Először azt válaszd ki, melyikről van szó: a lejátszás gombjairól vagy az ikonsorról.
 - Kapcsold be és ki a gombokat, a sorokat pedig húzással rakd sorba. A **Vonal hozzáadása** vonalat tesz két csoport közé.
 - Ez minden elrendezésre és minden skinre érvényes. Ami egy keskeny ablakba nem fér be, az ott kimarad.
+- Alatta állíthatod be, milyen a vezérlő a kép fölött, és milyen doboz legyen a csúszka melletti idő mögött.
 
 ## A beállítások, oldalanként
 
@@ -297,10 +302,12 @@ A bal felső mező beállítást, parancsot vagy bővítményt keres. Minden azo
 |---|---|
 | **Általános** | csak egy példány; ikon az óra mellett, a kinézete, és hogy bezárt ablaknál ott maradjon-e a program; értesítések; a betűk mérete |
 | **Megjelenés** | világos vagy sötét, nyelv, a program ikonja, elrendezés, skin és a színei: [fent](#saját-gombsor-és-kinézet) |
-| **Gombok** | a gombok és a sorrendjük, menüsor, ikonsor: [fent](#saját-gombsor-és-kinézet) |
-| **Lejátszás** | a mappa többi fájlja, folytatás, magától induló felirat, zenék azonos hangerővel, feliratos weboldal, erősítő |
+| **Gombok** | a gombok és a sorrendjük, menüsor, ikonsor, a kép fölötti vezérlő és az idő kinézete: [fent](#saját-gombsor-és-kinézet) |
+| **Lejátszás** | a mappa többi fájlja, folytatás, zenék azonos hangerővel, erősítő |
+| **Felirat** | melyik induljon magától, feliratos weboldal, és a kinézete: [fent](#felirat) |
 | **Videó** | mi csomagolja ki, az ablak rajzolása a processzorral, HDR |
 | **Rendszer** | az asztal menüje és a „Megnyitás ezzel” |
+| **Tárolás** | melyik mappában legyenek a beállítások és az adatok: [lent](#hol-van-minden) |
 | **Billentyűk** | minden parancs a billentyűivel: nyomd meg a **Módosítás** gombot, aztán az új billentyűt |
 | **Állapot** | az ExoMotion által használt programok, hiányzik-e vagy elavult-e valamelyik, és egy gomb, ami telepíti őket |
 | **Bővítmények** | mindegyik bővítményt be- és kikapcsolja; mappa a továbbiaknak |
@@ -351,12 +358,16 @@ Csak ahhoz, amit kérsz: egy cím megnyitásához, egy hiányzó program letölt
 
 ### Hol van minden?
 
+![A beállítások „Tárolás” oldala](../pictures/storage-hu.webp)
+
 | | Windows | Linux |
 |---|---|---|
-| A beállítások, amit a videókról megjegyez, skinek, bővítmények | `%APPDATA%\exomotion` | `~/.config/exomotion` |
-| A letöltött programok (yt-dlp, Deno, ffmpeg) | `%LOCALAPPDATA%\exomotion\tools` | `~/.local/share/exomotion/tools` |
+| A beállítások, a saját skinjeid és bővítményeid | `%APPDATA%\exo\motion` | `~/.config/exo/motion` |
+| Amit a videókról megjegyez, a letöltött programok (yt-dlp, Deno, ffmpeg) | `%LOCALAPPDATA%\exo\motion` | `~/.local/share/exo/motion` |
 
-Új telepítésnél a beállítások a program melletti `exomotion-data` mappába kerülnek, az első sor többi dolgával együtt: így a program mappája egészben magaddal vihető. A táblázat helyei akkor számítanak, ha ott már vannak beállítások, vagy ha a program mellé nem lehet írni.
+Új telepítésnél a beállítások a program mellé, az `exo-data` mappába kerülnek; a táblázat helye akkor számít, ha ott már vannak, vagy ha a program mellé nem lehet írni. A **Beállítások → Tárolás** oldalon mindkettőnek más helyet választhatsz: a program mellett, így a mappája egészben magaddal vihető, a felhasználói mappában, vagy bárhol máshol. A váltás a következő indításkor történik.
+
+Amit egy régebbi változat az `exomotion-data` vagy a `~/.config/exomotion` (`%APPDATA%\exomotion`) mappában hagyott, az első indításkor átkerül. A régi fájlok megmaradnak, amíg azon az oldalon le nem törlöd őket.
 
 A felvételek és a mentett videók a videóid között, az „ExoMotion” mappában vannak.
 

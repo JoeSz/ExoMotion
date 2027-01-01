@@ -36,11 +36,13 @@ Von oben nach unten: das Menü, die Symbolleiste, das Bild und die Zeitleiste mi
 
 - **Die Zeitleiste**: klicken oder ziehen. Steht die Maus darüber, zeigt ein kleines Bild, welche Szene dort ist.
 - **Die Liste** (Strg+L) öffnet sich rechts.
-- **Die rechte Maustaste** auf dem Bild öffnet ein kurzes Menü; damit holen Sie auch die Menüleiste zurück.
+- **Die rechte Maustaste** auf dem Bild öffnet ein Menü mit dem ganzen Inhalt von **Video** (Größe, Seitenverhältnis, Zuschneiden, Zoom …), **Ton** (Spur, Ausgang …) und **Untertitel**; damit holen Sie auch die Menüleiste zurück. Was Sie dort einstellen, gilt nur für die Wiedergabe, die Datei bleibt, wie sie ist.
 - **Ansicht → Dateiinformationen** (Strg+I) zeigt Größe, Codecs, Bitrate und wie viele Bilder ausgelassen wurden.
 - **Ansicht → Medieninformationen** (Strg+Umschalt+I) öffnet ein Fenster mit dem, was in der Datei gespeichert ist (Titel, Interpret, Jahr …), **Codec-Informationen** (Strg+J) dasselbe Fenster mit allen Spuren: Codec, Bildgröße, Bitrate, Sprache. Die Werte lassen sich markieren und kopieren.
 - Wenn Sie im Film springen, steht oben rechts im Bild, wo Sie sind, in Schrift, Größe und Farbe der Untertitel.
 - **T** zeigt für einen Moment die Zeit und wie viel noch übrig ist.
+- **Im Vollbild** (und mit nur dem Video) liegt die Bedienung über dem Bild und verschwindet nach zwei Sekunden. Zwei Knöpfe gibt es nur dort: Der eine setzt sie über die ganze Breite an den unteren Rand oder lässt sie wieder schweben; der andere
+  öffnet ein kleines Feld für ihr Aussehen: Deckkraft sowie Farbe, Deckkraft und Ecken des Kastens hinter der Zeit.
 
 ![Das Feld mit den Dateiinformationen](../pictures/information-de.webp)
 
@@ -54,7 +56,7 @@ Wo beide Programme dasselbe können, sind es die Tasten von VLC. Alle lassen sic
 |---|---|
 | **Leertaste** | abspielen, Pause |
 | **← →** | 10 Sekunden; **Umschalt**: 3 Sekunden, **Strg**: 1 Minute, **Strg+Alt**: 5 Minuten |
-| **↑ ↓**, Mausrad | Lautstärke, bis 200 % |
+| **↑ ↓**, Mausrad | Lautstärke, bis 200 %; ein Doppelklick auf ihren Regler gibt 100 % |
 | **M**, **S** | stumm, Stopp |
 | **N**, **P** | nächste, vorherige Datei |
 | **R**, **L**, **Strg+L** | zufällige Reihenfolge, wiederholen, die Liste |
@@ -175,12 +177,14 @@ Untertitel neben dem Video (`film.srt`, `film.en.srt`) beginnen von selbst; ande
 
 - **Untertitel**: welche, oder keine; **V** nimmt die nächsten, **Umschalt+V** blendet sie aus.
 - **Zweite Untertitel (oben)** zeigt gleichzeitig eine andere Sprache: gut zum Lernen.
-- **Aussehen der Untertitel** (Strg+Alt+E): Schriftart (alle dieses Computers), fett, kursiv, Größe, Position, Kontur, beliebige Farbe oder auf dunklem Kasten. Auch unter **Einstellungen → Wiedergabe**. Untertitel mit eigenem Aussehen (`.ass`) behalten es.
+- **Aussehen der Untertitel** (Strg+Alt+E): Schriftart (alle dieses Computers), fett, kursiv, Größe, Position, Zeilenabstand, Kontur, beliebige Farbe; ein Schatten und ein Kasten hinter dem Text, beide mit eigener Farbe und Deckkraft, der Kasten auch mit abgerundeten Ecken. Das Wichtigste steht auch im Menü **Untertitel**, alles unter **Einstellungen → Untertitel**. Untertitel mit eigenem Aussehen (`.ass`) behalten es.
   Wo gerade keine Untertitel sind, zeigen zwei Zeilen, wie sie aussehen werden. Das Feld neben der Farbliste öffnet eine Farbauswahl für jede andere Farbe.
 - Wenn die Bedienung über dem Bild liegt (Vollbild, nur das Video, die Anordnungen Insel und Schwebend), rücken die Untertitel darüber und kehren mit ihr an ihren Platz zurück.
 - **G** und **H** verschieben sie in der Zeit. Oder nach Gehör: Drücken Sie **Umschalt+H**, wenn Sie einen Satz hören, und **Umschalt+J**, wenn Sie ihn lesen.
 
-**Untertitel → Untertitel im Internet suchen** öffnet eine Website für Untertitel in Ihrem Browser, mit dem Namen des Films: feliratok.eu oder eine andere, die Sie unter **Einstellungen → Wiedergabe** angeben. ExoMotion selbst fragt niemanden.
+![Die Seite „Untertitel“ der Einstellungen](../pictures/subtitle-page-de.webp)
+
+**Untertitel → Untertitel im Internet suchen** öffnet eine Website für Untertitel in Ihrem Browser, mit dem Namen des Films: feliratok.eu oder eine andere, die Sie unter **Einstellungen → Untertitel** angeben. ExoMotion selbst fragt niemanden.
 Ziehen Sie die geladene Datei auf das Video, oder legen Sie sie unter demselben Namen neben den Film.
 
 ## Den Bildschirm aufnehmen
@@ -288,6 +292,7 @@ Tippen Sie die Adresse, den Port und den Code, die dort stehen, in die App ein. 
 - Wählen Sie zuerst, welche: die Knöpfe zum Abspielen oder die Symbolleiste.
 - Schalten Sie sie ein und aus, und ziehen Sie die Zeilen, um sie zu ordnen. **Linie hinzufügen** setzt eine Linie zwischen zwei Gruppen.
 - Das gilt für jede Anordnung und jeden Skin. Was in ein schmales Fenster nicht passt, fehlt dort.
+- Darunter steht, wie die Bedienung über dem Bild aussieht und welcher Kasten hinter der Zeit neben dem Regler liegt.
 
 ## Die Einstellungen, Seite für Seite
 
@@ -297,10 +302,12 @@ Das Feld oben links sucht eine Einstellung, einen Befehl oder eine Erweiterung. 
 |---|---|
 | **Allgemein** | nur eines zur gleichen Zeit; Symbol neben der Uhr, sein Aussehen, und ob das Programm dort bleibt, wenn sein Fenster geschlossen wird; Meldungen; Größe der Schrift |
 | **Darstellung** | hell oder dunkel, Sprache, Symbol des Programms, Anordnung, Skin und seine Farben: [siehe oben](#eigene-knöpfe-und-eigenes-aussehen) |
-| **Knöpfe** | die Knöpfe und ihre Reihenfolge, Menüleiste, Symbolleiste: [siehe oben](#eigene-knöpfe-und-eigenes-aussehen) |
-| **Wiedergabe** | die übrigen Dateien des Ordners, Fortsetzen, Untertitel, die von selbst beginnen, Musik gleich laut, Website für Untertitel, Verstärker |
+| **Knöpfe** | die Knöpfe und ihre Reihenfolge, Menüleiste, Symbolleiste, Aussehen der Bedienung über dem Bild und der Zeit: [siehe oben](#eigene-knöpfe-und-eigenes-aussehen) |
+| **Wiedergabe** | die übrigen Dateien des Ordners, Fortsetzen, Musik gleich laut, Verstärker |
+| **Untertitel** | welche von selbst beginnen, Website für Untertitel, und wie sie aussehen: [siehe oben](#untertitel) |
 | **Video** | wer es entpackt, das Fenster mit dem Prozessor zeichnen, HDR |
 | **System** | Menü der Arbeitsfläche und „Öffnen mit“ |
+| **Speicherorte** | in welchen Ordnern die Einstellungen und die Daten liegen: [siehe unten](#wo-liegt-alles) |
 | **Tasten** | jeder Befehl mit seinen Tasten: Klicken Sie auf **Ändern** und drücken Sie dann die neue Taste |
 | **Status** | die Programme, die ExoMotion verwendet, ob sie fehlen oder veraltet sind, und ein Knopf, der sie einrichtet |
 | **Erweiterungen** | schaltet jede Erweiterung ein und aus, Ordner für weitere |
@@ -351,12 +358,16 @@ Nur für das, worum Sie es bitten: eine Adresse öffnen, ein fehlendes Programm 
 
 ### Wo liegt alles?
 
+![Die Seite „Speicherorte“ der Einstellungen](../pictures/storage-de.webp)
+
 | | Windows | Linux |
 |---|---|---|
-| Einstellungen, was zu den Videos gemerkt wird, Skins, Erweiterungen | `%APPDATA%\exomotion` | `~/.config/exomotion` |
-| Geladene Programme (yt-dlp, Deno, ffmpeg) | `%LOCALAPPDATA%\exomotion\tools` | `~/.local/share/exomotion/tools` |
+| Einstellungen, eigene Skins und Erweiterungen | `%APPDATA%\exo\motion` | `~/.config/exo/motion` |
+| Was zu den Videos gemerkt wird, geladene Programme (yt-dlp, Deno, ffmpeg) | `%LOCALAPPDATA%\exo\motion` | `~/.local/share/exo/motion` |
 
-Neue Einstellungen liegen im Ordner `exomotion-data` neben dem Programm, mit allem anderen aus der ersten Zeile: So lässt sich der Ordner des Programms ganz mitnehmen. Die Orte in der Tabelle gelten, wenn dort schon Einstellungen sind oder wenn neben das Programm nichts geschrieben werden kann.
+Neue Einstellungen liegen neben dem Programm, im Ordner `exo-data`; der Ort in der Tabelle gilt, wenn dort schon welche sind oder wenn neben das Programm nichts geschrieben werden kann. Unter **Einstellungen → Speicherorte** wählen Sie für beides einen anderen Ort: neben dem Programm, so lässt sich sein Ordner ganz mitnehmen, Ihren Ordner für Programme oder einen beliebigen anderen. Gewechselt wird beim nächsten Start.
+
+Was eine ältere Version in `exomotion-data` oder in `~/.config/exomotion` (`%APPDATA%\exomotion`) hinterlassen hat, kommt beim ersten Start mit. Die alten Dateien bleiben, bis Sie sie auf dieser Seite löschen.
 
 Aufnahmen und gespeicherte Videos liegen bei Ihren Videos im Ordner „ExoMotion“.
 

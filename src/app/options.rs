@@ -1,13 +1,18 @@
 //! The settings: what can be set, page by page, and what happens then. The window itself is that of all Exo programs (exocommon), and only shows this list.
+use super::panels::color;
 use super::{skins, App};
 use crate::decoder::{self, AUTOMATIC, PROCESSOR, WAYS};
 use crate::hdr::OUTPUTS;
 use crate::integrate::{self, IntegrationState};
 use crate::keys::{shown, Keys, COMMANDS};
-use crate::settings::{Settings, ICONS, LANGUAGES, SUBTITLE_SITE};
+use crate::settings::{ControlsLook, CounterLook, Settings, ICONS, LANGUAGES, SUBTITLE_SITE};
 use crate::sound::EVENLY;
+use crate::subtitles::SubtitleLook;
 use crate::toolbar::{self, Row, LAYOUTS};
-use crate::{AppIcons, Bar, ExoSettings, MainWindow, SettingsTexts, SettingsWindow, SettingsWords, Words};
+use crate::{
+    AppIcons, Bar, ControlsValues, Counters, ExoSettings, MainWindow, SettingsTexts, SettingsWindow,
+    SettingsWords, Words,
+};
 use exocommon::{Entry, Event, Heard, Kind, Looks, Value};
 use slint::ComponentHandle;
 use std::cell::{Cell, RefCell};
@@ -21,6 +26,8 @@ pub struct Options {
     /// Whose buttons are shown: 0 those that play, 1 the icon bar.
     which: Cell<usize>,
     integration_error: RefCell<String>,
+    /// What the page "Storage" remembers.
+    pub storage: RefCell<exocommon::storage::StoragePage>,
 }
 
 /// The SVGs of `ICONS`.
@@ -115,7 +122,8 @@ impl App {
                 window.on_layout_chosen(move |number| app.choose_layout(number));
                 let looks = RefCell::new(skins::looks(&main, &self.settings.borrow(), &texts));
                 let (which, integration_error) = (Cell::default(), RefCell::default());
-                self.options.replace(Some(Options { window, all, looks, which, integration_error }));
+                let storage = RefCell::default();
+                self.options.replace(Some(Options { window, all, looks, which, integration_error, storage }));
             }
             Err(err) => eprintln!("exomotion: settings window: {err}"),
         }
@@ -215,6 +223,7 @@ impl App {
             .go("buttons", &*t.choose_buttons, "");
 
         self.list_system(all, options, looks, t);
+        self.list_storage(all, skins::own_icon(skin, "page-storage"), t);
         self.list_buttons(all, main, options, looks, now, t);
 
         let words = main.global::<Words>();
@@ -230,22 +239,18 @@ impl App {
         }
 
         let go_on = [&t.go_on_ask, &t.go_on_there, &t.go_on_never];
-        let subtitles = [&t.subtitles_beside, &t.subtitles_marked, &t.never];
         let evenly = [&t.evenly_no, &t.evenly_songs, &t.evenly_albums];
         all.page("playback", &*t.playback, &icon("page-playback"))
             .switch("with_folder", &*t.with_folder, "", now.with_folder)
             .list("go_on", &*t.go_on, "", &go_on, now.go_on as usize)
             .button("forget", &*t.forget_all, &*t.forget_what, &t.forget)
-            .list("subtitles", &*t.subtitles, "", &subtitles, now.subtitles as usize)
-            .button("subtitle_look", &*t.subtitle_look, &*t.subtitle_look_what, &t.open)
-            .text("subtitle_site", &*t.site, &*t.site_what, "", &now.subtitle_site)
-            .full()
-            .usual(SUBTITLE_SITE)
             .list("evenly", &*t.evenly, "", &evenly, place(&EVENLY, &now.evenly))
             .head(&*t.amplifier)
             .note(&*t.amplifier_what)
             .switch("passthrough", &*t.passthrough, "", now.passthrough)
             .switch("encode", &*t.encode, "", now.encode);
+
+        self.list_subtitles(all, &icon("page-subtitles"), main, now, t);
 
         let ways = decoder::ways();
         let known = ways.iter().filter_map(|way| WAYS.iter().find(|(id, _)| id == way));
@@ -276,6 +281,153 @@ impl App {
 
         self.list_plugins(all, main, looks, t, open);
         self.list_status(skins::with_icon(all.common("status").group(), skin, "page-status"), t);
+    }
+
+    /// The same as the panel beside the video (ui/panels.slint), and what else there is about subtitles.
+    fn list_subtitles(
+        &self,
+        all: &mut exocommon::Settings,
+        icon: &str,
+        main: &MainWindow,
+        now: &Settings,
+        t: &SettingsTexts,
+    ) {
+        let look = &now.subtitle_look;
+        let begins = [&t.subtitles_beside, &t.subtitles_marked, &t.never];
+        // (Until the fonts are known there is only the one that is chosen: `offer_fonts` lists them again.)
+        self.offer_fonts(main);
+        let (fonts, font) = (main.get_fonts(), main.get_font_at());
+        let fonts: Vec<String> = slint::Model::iter(&fonts).map(String::from).collect();
+        let usual = SubtitleLook::default();
+        all.page("subtitle-page", &*t.subtitle_page, icon)
+            .list("subtitles", &*t.subtitles, "", &begins, now.subtitles as usize)
+            .text("subtitle_site", &*t.site, &*t.site_what, "", &now.subtitle_site)
+            .full()
+            .usual(SUBTITLE_SITE)
+            .head(&*t.subtitle_look)
+            .button("subtitle_look", &*t.beside_video, &*t.beside_video_what, &t.open)
+            .list("sub:font", &*t.font, "", &fonts, font.max(0) as usize)
+            .shown(!fonts.is_empty())
+            .slider("sub:size", &*t.size, "", 40..=250, look.size)
+            .unit("%")
+            .usual(usual.size)
+            .slider("sub:place", &*t.place, &*t.place_what, 0..=100, look.place)
+            .usual(usual.place)
+            .slider("sub:line", &*t.line_height, "", 60..=200, look.line_height)
+            .unit("%")
+            .usual(usual.line_height)
+            .slider("sub:outline", &*t.outline, "", 0..=60, look.outline)
+            .usual(usual.outline)
+            .color("sub:color", &*t.color, "", &look.color().to_lowercase())
+            .switch("sub:bold", &*t.bold, "", look.bold)
+            .switch("sub:italic", &*t.italic, "", look.italic)
+            .head(&*t.shadow)
+            .switch("sub:shadow", &*t.with_shadow, "", look.shadow)
+            .color("sub:shadow-color", &*t.color, "", &look.shadow_color)
+            .enabled(look.shadow)
+            .slider("sub:shadow-opacity", &*t.opacity, "", 0..=100, look.shadow_opacity)
+            .unit("%")
+            .enabled(look.shadow)
+            .slider("sub:shadow-size", &*t.distance, "", 0..=80, look.shadow_size)
+            .enabled(look.shadow)
+            .head(&*t.box_behind)
+            .switch("sub:box", &*t.on_box, "", look.on_box)
+            .color("sub:box-color", &*t.color, "", &look.box_color)
+            .enabled(look.on_box)
+            .slider("sub:box-opacity", &*t.opacity, "", 0..=100, look.box_opacity)
+            .unit("%")
+            .enabled(look.on_box)
+            .slider("sub:box-round", &*t.rounding, "", 0..=40, look.box_round)
+            .enabled(look.on_box)
+            .button("sub-usual", &*t.subtitle_look, &*t.look_note, &t.as_usual);
+    }
+
+    fn change_subtitle_look(self: &Rc<App>, part: &str, value: &Value) {
+        let Some(main) = self.window.upgrade() else { return };
+        let mut look = self.settings.borrow().subtitle_look.clone();
+        match part {
+            "font" => {
+                let name = slint::Model::row_data(&main.get_fonts(), value.at()).filter(|_| value.at() > 0);
+                look.font = name.unwrap_or_default().into();
+            }
+            "size" => look.size = value.number(),
+            "place" => look.place = value.number(),
+            "line" => look.line_height = value.number(),
+            "outline" => look.outline = value.number(),
+            "color" => look.take_color(value.text()),
+            "bold" => look.bold = value.is_on(),
+            "italic" => look.italic = value.is_on(),
+            "shadow" => look.shadow = value.is_on(),
+            "shadow-color" => look.shadow_color = value.text().into(),
+            "shadow-opacity" => look.shadow_opacity = value.number(),
+            "shadow-size" => look.shadow_size = value.number(),
+            "box" => look.on_box = value.is_on(),
+            "box-color" => look.box_color = value.text().into(),
+            "box-opacity" => look.box_opacity = value.number(),
+            "box-round" => look.box_round = value.number(),
+            _ => return,
+        }
+        self.use_subtitle_look(look);
+        self.show_subtitle_look(&main);
+        if part == "font" {
+            self.offer_fonts(&main);
+        }
+        self.enable_subtitle_lines();
+    }
+
+    fn enable_subtitle_lines(&self) {
+        let Some(options) = &*self.options.borrow() else { return };
+        let (shadow, on_box) = {
+            let settings = self.settings.borrow();
+            (settings.subtitle_look.shadow, settings.subtitle_look.on_box)
+        };
+        options.all.edit(|all| {
+            for (on, lines) in [
+                (shadow, ["sub:shadow-color", "sub:shadow-opacity", "sub:shadow-size"]),
+                (on_box, ["sub:box-color", "sub:box-opacity", "sub:box-round"]),
+            ] {
+                lines.iter().for_each(|line| all.enable(line, on));
+            }
+        });
+    }
+
+    /// Something was changed in the panel or in the menu: the page follows.
+    pub fn tell_subtitle_page(&self) {
+        if let Some(options) = &*self.options.borrow() {
+            let look = self.settings.borrow().subtitle_look.clone();
+            let font = self.window.upgrade().map_or(0, |main| main.get_font_at().max(0) as usize);
+            options.all.edit(|all| {
+                for (key, number) in [
+                    ("sub:size", look.size),
+                    ("sub:place", look.place),
+                    ("sub:line", look.line_height),
+                    ("sub:outline", look.outline),
+                    ("sub:shadow-opacity", look.shadow_opacity),
+                    ("sub:shadow-size", look.shadow_size),
+                    ("sub:box-opacity", look.box_opacity),
+                    ("sub:box-round", look.box_round),
+                ] {
+                    all.set(key, number);
+                }
+                for (key, color) in [
+                    ("sub:color", look.color().to_lowercase()),
+                    ("sub:shadow-color", look.shadow_color),
+                    ("sub:box-color", look.box_color),
+                ] {
+                    all.set(key, color.as_str());
+                }
+                for (key, on) in [
+                    ("sub:bold", look.bold),
+                    ("sub:italic", look.italic),
+                    ("sub:shadow", look.shadow),
+                    ("sub:box", look.on_box),
+                ] {
+                    all.set(key, on);
+                }
+                all.set("sub:font", Value::At(font));
+            });
+        }
+        self.enable_subtitle_lines();
     }
 
     fn list_system(
@@ -336,7 +488,20 @@ impl App {
             .order("bar-icons", "", "", &entries, &icons)
             .separators()
             .buttons(&[&t.as_usual])
-            .shown(which == 1);
+            .shown(which == 1)
+            .head(&*t.controls)
+            .switch("controls-docked", &*t.docked, &*t.docked_what, now.controls.docked)
+            .slider("controls-opacity", &*t.opacity, "", 20..=100, now.controls.opacity)
+            .unit("%")
+            .usual(ControlsLook::default().opacity)
+            .head(&*t.counter)
+            .color("counter-color", &*t.counter_color, "", &counter_color(main, now))
+            .slider("counter-opacity", &*t.opacity, "", 0..=100, now.counter.opacity)
+            .unit("%")
+            .usual(CounterLook::default().opacity)
+            .slider("counter-round", &*t.rounding, "", 0..=20, now.counter.round)
+            .usual(CounterLook::default().round)
+            .button("counter-usual", &*t.counter, "", &t.as_usual);
     }
 
     /// What the user has done in the window.
@@ -366,6 +531,7 @@ impl App {
         match event {
             Event::Changed { key, value } => self.change(key, value),
             Event::Pressed { key, button } => self.button_pressed(key, *button),
+            Event::Browse { key } => self.browse_storage(key),
             _ => (),
         }
     }
@@ -382,8 +548,11 @@ impl App {
         if let Some(plugin) = key.strip_prefix("plugin:") {
             return self.switch_plugin(plugin, value.is_on());
         }
-        if self.change_remote(key, value) {
+        if self.change_remote(key, value) || self.change_storage(key, value) {
             return;
+        }
+        if let Some(part) = key.strip_prefix("sub:") {
+            return self.change_subtitle_look(part, value);
         }
         if key == "which" {
             if let Some(options) = &*self.options.borrow() {
@@ -427,6 +596,11 @@ impl App {
             "draw_by_processor" => new.draw_by_processor = value.is_on(),
             "hdr_output" => new.hdr_output = OUTPUTS.get(value.at()).copied().unwrap_or_default(),
             "subtitle_site" => new.subtitle_site = value.text().trim().into(),
+            "controls-docked" => new.controls.docked = value.is_on(),
+            "controls-opacity" => new.controls.opacity = value.number(),
+            "counter-color" => new.counter.color = value.text().into(),
+            "counter-opacity" => new.counter.opacity = value.number(),
+            "counter-round" => new.counter.round = value.number(),
             _ => return,
         }
         self.use_settings(&before, new);
@@ -450,8 +624,31 @@ impl App {
         if let Some(plugin) = key.strip_prefix("plugin:") {
             return self.show_page(&format!("plugin-{plugin}"));
         }
+        if self.press_storage(key, button) {
+            return;
+        }
         match (key, button) {
             ("forget", _) => self.forget(true),
+            ("counter-usual", _) => {
+                let before = self.settings.borrow().clone();
+                self.use_settings(
+                    &before,
+                    Settings {
+                        counter: CounterLook::default(),
+                        controls: ControlsLook::default(),
+                        ..before.clone()
+                    },
+                );
+                self.show_options();
+            }
+            ("sub-usual", _) => {
+                self.use_subtitle_look(SubtitleLook::default());
+                if let Some(main) = self.window.upgrade() {
+                    self.show_subtitle_look(&main);
+                }
+                self.settings.borrow().save();
+                self.show_options();
+            }
             ("subtitle_look", _) => {
                 if let Some(main) = self.window.upgrade().filter(|_| self.player.is_usable()) {
                     main.set_panel(3);
@@ -569,6 +766,12 @@ impl App {
             self.fit_subtitle_site(&main);
             self.fit_bar(&main);
         }
+        if new.counter != before.counter {
+            self.show_counter(&main);
+        }
+        if (&new.controls, &new.layout) != (&before.controls, &before.layout) {
+            self.show_controls(&main);
+        }
         if new.evenly != before.evenly {
             self.player.set_evenly(new.evenly);
         }
@@ -593,6 +796,76 @@ impl App {
         }
         self.player.set_subtitle_rule(new.subtitles, language(&main));
     }
+}
+
+impl App {
+    /// The controls while they lie over the picture, for the window and its panel.
+    pub fn show_controls(&self, main: &MainWindow) {
+        let settings = self.settings.borrow();
+        let values = ControlsValues {
+            can_dock: toolbar::can_dock(toolbar::layout(&settings.layout)),
+            docked: settings.controls.docked,
+            opacity: settings.controls.opacity,
+            color: color(&counter_color(main, &settings), 0),
+            counter_opacity: settings.counter.opacity,
+            round: settings.counter.round,
+        };
+        main.set_controls_look(values);
+        self.show_counter(main);
+    }
+
+    pub fn change_controls(&self, what: impl FnOnce(&mut ControlsLook)) {
+        what(&mut self.settings.borrow_mut().controls);
+        self.controls_changed();
+    }
+
+    /// Something was changed in the panel. `None`: everything as usual.
+    pub fn take_controls(&self, values: &ControlsValues) {
+        let Some(main) = self.window.upgrade() else { return };
+        let shown = color(&counter_color(&main, &self.settings.borrow()), 0);
+        {
+            let mut settings = self.settings.borrow_mut();
+            settings.controls = ControlsLook { docked: values.docked, opacity: values.opacity };
+            (settings.counter.opacity, settings.counter.round) = (values.counter_opacity, values.round);
+            if values.color.alpha() == 0 {
+                settings.counter.color.clear();
+            } else if values.color != shown {
+                settings.counter.color = super::panels::text(values.color);
+            }
+        }
+        self.controls_changed();
+    }
+
+    fn controls_changed(&self) {
+        self.settings.borrow().save();
+        if let Some(main) = self.window.upgrade() {
+            self.show_controls(&main);
+            self.fit_bar(&main);
+        }
+        if self.options.borrow().is_some() {
+            self.show_options();
+        }
+    }
+
+    /// The box below the time beside the slider.
+    pub fn show_counter(&self, main: &MainWindow) {
+        let look = self.settings.borrow().counter.clone();
+        main.global::<Counters>().set_look(crate::CounterLook {
+            own: !look.color.is_empty(),
+            color: color(&look.color, 0),
+            opacity: look.opacity,
+            round: look.round,
+        });
+    }
+}
+
+/// The color of that box: without one of its own that of the text, which it is a trace of.
+fn counter_color(main: &MainWindow, now: &Settings) -> String {
+    if !now.counter.color.is_empty() {
+        return now.counter.color.clone();
+    }
+    let text = main.get_text_color();
+    exocommon::skin::Rgb([text.red(), text.green(), text.blue()]).text()
 }
 
 /// Behind the title in a menu, which has a column for it, or in brackets on a button: the first key is enough there.

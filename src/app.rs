@@ -14,6 +14,7 @@ mod recorder;
 mod remote;
 mod setup;
 mod skins;
+mod storage;
 mod subtitle_search;
 mod system;
 mod tray;
@@ -33,7 +34,8 @@ use crate::settings::{self, Settings};
 use crate::sound::{Bands, Sound};
 use crate::subtitles::InTime;
 use crate::tracks::Kind;
-use crate::{Act, Entry, MainWindow, Words};
+use crate::wheel::Wheel;
+use crate::{Act, Counters, Entry, MainWindow, Words};
 use options::Options;
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::cell::{Cell, RefCell};
@@ -42,6 +44,7 @@ use std::rc::Rc;
 use std::sync::mpsc::{Receiver, Sender};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
+pub use system::AGAIN;
 use watching::Watching;
 
 struct App {
@@ -51,9 +54,12 @@ struct App {
     /// So long it is written in the picture where one is.
     place_until: Cell<Option<Instant>>,
     /// What mpv has been told about the place of the subtitles.
-    subtitle_place: Cell<Option<i32>>,
-    /// A sample of the subtitles is in the picture.
-    sample_seen: Cell<bool>,
+    subtitle_place: Cell<Option<(i32, f64)>>,
+    /// The time at the upper right, when src/painter.rs writes it, and how far it stays from the edges, in a picture that is 720 high.
+    clock: RefCell<Option<String>>,
+    clock_at: Cell<(f64, f64)>,
+    /// The wheel over the picture.
+    wheel: RefCell<Wheel>,
     /// The window with the information about the file, once it was opened.
     media: RefCell<Option<media::Shown>>,
     /// Whether the place beside the clock is dark, and when that was asked.
@@ -344,6 +350,8 @@ impl App {
                 toggle_panel(&window, 3);
                 self.offer_fonts(&window);
             }
+            Act::BarLook => toggle_panel(&window, 5),
+            Act::Dock => self.change_controls(|controls| controls.docked = !controls.docked),
             Act::Level => self.toggle_level(&window),
             Act::Headphones => {
                 let on = !self.settings.borrow().headphones;
@@ -457,11 +465,18 @@ impl App {
             (true, true) => format!("{} / {}", clock(position), clock(state.duration)).into(),
         });
         let set = |name: &str| !matches!(state.detail(name), "" | "no");
-        window.set_part(i32::from(set("ab-loop-a")) + i32::from(set("ab-loop-b")));
+        let part = i32::from(set("ab-loop-a")) + i32::from(set("ab-loop-b"));
+        window.set_part(part);
+        // (So wide the times may become: nothing beside them moves every second.)
+        let counters = window.global::<Counters>();
+        let longest = clock(state.duration.max(position));
+        counters.set_before(["", "A…  ", "A-B  "][part as usize].into());
+        counters.set_room_now(widest(&longest).into());
+        counters.set_room_both(
+            widest(&if state.duration > 0.0 { format!("{longest} / {longest}") } else { longest }).into(),
+        );
+        self.write_place(&state, position);
         self.place_subtitles(&window, &state);
-        if !self.shows_sample(&window, &state) {
-            self.write_place(&state, position);
-        }
         self.watch_media(&window, &state);
         self.watch(&window, &state);
         self.fit_sound();
@@ -576,10 +591,17 @@ impl App {
     /// Ten times a second. (Music has no picture, and another device its own.)
     fn write_place(&self, state: &State, position: f64) {
         if !self.place_until.get().is_some_and(|until| until > Instant::now()) {
+            self.clock.take();
             return self.place_until.set(None);
         }
         if state.file.is_some() && !state.is_music() && self.cast_state().is_none() {
-            self.player.write_in_picture(&player::place(position, state.duration));
+            let text = player::place(position, state.duration);
+            if self.settings.borrow().subtitle_look.on_box {
+                self.clock.replace(Some(text));
+            } else {
+                self.clock.take();
+                self.player.write_in_picture(&text);
+            }
         }
     }
 
@@ -594,10 +616,11 @@ impl App {
         };
         let buttons = if matches!(window.get_layout(), 4 | 7) { 56.0 } else { 0.0 };
         let mpv = |length: f32| length * 720.0 / whole.max(1.0);
-        self.player
-            .mpv()
-            .set("osd-margin-y", &(18.0 + mpv(above + buttons)).clamp(0.0, 600.0).round().to_string());
-        self.player.mpv().set("osd-margin-x", &(20.0 + mpv(beside)).clamp(0.0, 300.0).round().to_string());
+        let down = (18.0 + mpv(above + buttons)).clamp(0.0, 600.0).round();
+        let left = (20.0 + mpv(beside)).clamp(0.0, 300.0).round();
+        self.player.mpv().set("osd-margin-y", &down.to_string());
+        self.player.mpv().set("osd-margin-x", &left.to_string());
+        self.clock_at.set((f64::from(left), f64::from(down)));
         picture::place(&self.player, area);
         self.place_subtitles(&window, &self.player.state());
     }
@@ -616,6 +639,12 @@ fn area(window: &MainWindow) -> Area {
         window_width: width,
         window_height: height,
     }
+}
+
+/// Three lines with the digits that are wide in one font or another.
+fn widest(time: &str) -> String {
+    let with = |digit: &str| time.replace(|one: char| one.is_ascii_digit(), digit);
+    [with("0"), with("4"), with("8")].join("\n")
 }
 
 /// Only one of the panels is open.
@@ -655,7 +684,9 @@ pub fn run(
         away: Cell::new(false),
         place_until: Cell::default(),
         subtitle_place: Cell::default(),
-        sample_seen: Cell::default(),
+        wheel: RefCell::default(),
+        clock: RefCell::default(),
+        clock_at: Cell::default(),
         media: RefCell::default(),
         tray_dark: Cell::new((false, Instant::now())),
         list_before: RefCell::default(),
@@ -668,7 +699,7 @@ pub fn run(
         media_keys: RefCell::default(),
         orders,
         list: RefCell::default(),
-        recent: RefCell::new(Recent::load(settings::recent())),
+        recent: RefCell::new(Recent::load(settings::data("recent.txt"))),
         looking: RefCell::default(),
         by_itself: Cell::default(),
         failed: Cell::default(),
@@ -713,6 +744,8 @@ pub fn run(
     app.watching.borrow_mut().sound = app.settings.borrow().sound.clone();
     app.show_sound(&window);
     app.show_subtitle_look(&window);
+    app.show_counter(&window);
+    app.show_controls(&window);
     app.show_list();
     app.show_recent();
     if player.is_usable() {
@@ -763,12 +796,23 @@ pub fn run(
     let on = app.clone();
     window.on_set_volume(move |to| on.set_volume(f64::from(to)));
     let on = app.clone();
-    window.on_wheel(move |by| {
-        if by != 0.0 {
-            on.change_volume(LOUDER.copysign(f64::from(by)));
+    window.on_wheel(move |by, zooms| {
+        let steps = on.wheel.borrow_mut().turned(by);
+        if zooms {
+            for _ in 0..steps.abs() {
+                on.act(if steps > 0 { Act::ZoomIn } else { Act::ZoomOut });
+            }
+        } else if steps != 0 {
+            on.change_volume(LOUDER * f64::from(steps));
             on.refresh();
         }
     });
+    let on = app.clone();
+    window.on_controls_changed(move |values| on.take_controls(&values));
+    let on = app.clone();
+    window.on_controls_settings(move || on.show_settings_page("buttons"));
+    let on = app.clone();
+    window.on_subtitle_settings(move || on.show_settings_page("subtitle-page"));
     let on = app.clone();
     window.on_dropped(move |data, add| {
         let files = data.file_paths().map(|paths| list::texts(paths.map(|path| path.to_path_buf())));
@@ -935,6 +979,18 @@ pub fn run(
     });
     let on = app.clone();
     window.on_area_changed(move || on.place());
+    let weak = window.as_weak();
+    window.on_pointer_changed(move || {
+        // (Not at once: it is told while the window works out something else.)
+        let weak = weak.clone();
+        slint::Timer::single_shot(Duration::ZERO, move || {
+            // (The mouse may have left the picture: then nobody may say that it is still there.)
+            if let Some(window) = weak.upgrade().filter(|window| window.get_over_picture_now()) {
+                let position = slint::LogicalPosition::new(window.get_pointer_x(), window.get_pointer_y());
+                window.window().dispatch_event(slint::platform::WindowEvent::PointerMoved { position });
+            }
+        });
+    });
     let (on, weak) = (app.clone(), window.as_weak());
     window.on_covered_changed(move || {
         if let Some(window) = weak.upgrade() {
@@ -981,6 +1037,7 @@ pub fn run(
     slint::Timer::single_shot(Duration::from_millis(1), move || on.place());
 
     window.show().map_err(|err| err.to_string())?;
+    app.tell_storage(&window);
     // Once the window is there: Windows wants to know which one it is.
     let on = app.clone();
     slint::Timer::single_shot(Duration::from_millis(300), move || {

@@ -198,6 +198,6 @@ Auf der [Seite für Issues](https://github.com/JoeSz/ExoMotion/issues). Hilfreic
 - die Version (**Hilfe → Über ExoMotion**) und das System, unter Linux auch X11 oder Wayland und welches Paket
 - was Sie getan haben, was geschah und was Sie erwartet haben
 - bei einem gestörten Bild: was unter **Einstellungen → Video** bei „Jetzt“ steht, und ob es mit dem Prozessor genauso ist
-- nach einem Absturz die Datei `crash.txt` neben den Einstellungen (`exomotion-data` neben dem Programm, oder Linux `~/.config/exomotion`, Windows `%APPDATA%\exomotion`)
+- nach einem Absturz die Datei `crash.txt` bei den Daten (der Ordner steht auf der Seite **Speicherorte** der Einstellungen; üblich sind Linux `~/.local/share/exo/motion`, Windows `%LOCALAPPDATA%\exo\motion`)
 
 Bitte hängen Sie keine Filme an, die jemand anderem gehören.

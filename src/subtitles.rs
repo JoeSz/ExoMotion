@@ -23,8 +23,20 @@ pub struct SubtitleLook {
     pub italic: bool,
     /// In tenths of what mpv calls 1.
     pub outline: i32,
-    /// A dark box behind the text.
+    /// From one line to the next, in percent of the usual.
+    pub line_height: i32,
+    pub shadow: bool,
+    pub shadow_color: String,
+    /// In percent.
+    pub shadow_opacity: i32,
+    /// How far from the letters, in tenths of what mpv calls 1.
+    pub shadow_size: i32,
+    /// A box behind the text.
     pub on_box: bool,
+    pub box_color: String,
+    pub box_opacity: i32,
+    /// Its corners, as if the picture were 720 high.
+    pub box_round: i32,
 }
 
 impl Default for SubtitleLook {
@@ -38,19 +50,25 @@ impl Default for SubtitleLook {
             bold: false,
             italic: false,
             outline: 17,
+            line_height: 100,
+            shadow: false,
+            shadow_color: "#000000".into(),
+            shadow_opacity: 80,
+            shadow_size: 20,
             on_box: false,
+            box_color: "#000000".into(),
+            box_opacity: 69,
+            box_round: 6,
         }
     }
 }
 
 /// How large mpv writes subtitles of 100 % in a window that is 720 high; its other texts would be smaller.
-const HEIGHT: &str = "38";
+const LETTERS: f64 = 38.0;
 /// The height that mpv measures its texts with.
-const WHOLE: f64 = 720.0;
-/// The height that it measures places in them with (`\pos`).
-const PLACES: f64 = 288.0;
+pub const WHOLE: f64 = 720.0;
 /// So far from the lower edge subtitles stay with the place 100 (`sub-margin-y` of mpv).
-const MARGIN: f64 = 34.0;
+pub const MARGIN: f64 = 34.0;
 
 /// Where subtitles may be, as parts of the height of what mpv draws on: 0 is its upper edge, 1 the lower one.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -60,7 +78,7 @@ pub struct Frame {
 }
 
 impl Frame {
-    fn height(self) -> f64 {
+    pub fn height(self) -> f64 {
         (self.bottom - self.top).max(0.01)
     }
 
@@ -75,44 +93,113 @@ impl Frame {
 }
 
 impl SubtitleLook {
-    /// The same look for what is written at the upper right: where one is in the film. (The owner, 2026-12-31: as in VLC.)
-    pub fn options_for_place(&self) -> Vec<(String, String)> {
-        let same = self.options().into_iter().filter(|(name, _)| *name != "sub-pos");
-        let mut all: Vec<_> = same.map(|(name, value)| (name.replacen("sub-", "osd-", 1), value)).collect();
-        let own = [("osd-font-size", HEIGHT), ("osd-align-x", "right"), ("osd-align-y", "top")];
-        all.extend(own.map(|(name, value)| (name.to_string(), value.to_string())));
-        all
+    /// "#rrggbb"
+    pub fn color(&self) -> String {
+        let own = Rgb::typed(&self.own_colour).filter(|_| self.colour == OWN).map(Rgb::text);
+        own.unwrap_or_else(|| (*COLOURS.get(self.colour as usize).unwrap_or(&COLOURS[0])).to_string())
     }
 
-    /// A text for `show-text` of mpv that looks like subtitles and lies where they would, for a moment without any. `place`: as
-    /// `sub-pos`, `middle`: of the picture, in parts of the height.
-    pub fn sample(&self, text: &str, place: i32, frame: Frame, middle: f64) -> String {
-        let high = text.lines().count() as f64 * 38.0 * f64::from(self.size.clamp(30, 300)) / 100.0;
-        let bottom = (frame.top + frame.height() * f64::from(place) / 100.0) * WHOLE - MARGIN;
-        let bottom = bottom.max(frame.top * WHOLE + high);
-        let text = text.replace('\n', "\\N");
-        let (x, y) = (middle * PLACES, bottom / WHOLE * PLACES);
-        format!("${{osd-ass-cc/0}}{{\\an2\\pos({x:.1},{y:.1})}}{text}")
+    /// The other way: one of the list, if it is there.
+    pub fn take_color(&mut self, color: &str) {
+        let Some(color) = Rgb::typed(color) else { return };
+        let listed = COLOURS.iter().position(|one| Rgb::typed(one) == Some(color));
+        self.colour = listed.map_or(OWN, |at| at as i32);
+        if listed.is_none() {
+            self.own_colour = color.text();
+        }
     }
 
-    pub fn options(&self) -> [(&'static str, String); 9] {
-        let own = Rgb::typed(&self.own_colour).filter(|_| self.colour == OWN).map(|own| own.text());
-        let colour =
-            own.unwrap_or_else(|| (*COLOURS.get(self.colour as usize).unwrap_or(&COLOURS[0])).to_string());
-        let yes = |on: bool| String::from(if on { "yes" } else { "no" });
-        let font = if self.font.trim().is_empty() { "sans-serif" } else { self.font.trim() };
-        [
-            ("sub-scale", format!("{:.2}", f64::from(self.size.clamp(30, 300)) / 100.0)),
-            ("sub-pos", self.place.clamp(0, 100).to_string()),
-            ("sub-font", font.into()),
-            ("sub-color", colour),
-            ("sub-bold", yes(self.bold)),
-            ("sub-italic", yes(self.italic)),
-            ("sub-border-size", format!("{:.1}", f64::from(self.outline.clamp(0, 60)) / 10.0)),
-            ("sub-back-color", if self.on_box { "#B0000000" } else { "#00000000" }.into()),
-            ("sub-border-style", if self.on_box { "background-box" } else { "outline-and-shadow" }.into()),
+    pub fn font(&self) -> &str {
+        if self.font.trim().is_empty() {
+            "sans-serif"
+        } else {
+            self.font.trim()
+        }
+    }
+
+    fn scale(&self) -> f64 {
+        f64::from(self.size.clamp(30, 300)) / 100.0
+    }
+
+    /// Of one line, in a picture that is 720 high.
+    pub fn height(&self) -> f64 {
+        LETTERS * self.scale()
+    }
+
+    /// What mpv adds between two lines (`sub-line-spacing`), in real pixels. `whole`: the height of what it draws on.
+    pub fn spacing(&self, whole: f64) -> f64 {
+        self.height() * f64::from(self.line_height.clamp(50, 250) - 100) / 100.0 * whole / WHOLE
+    }
+
+    /// What mpv shows at the upper right: where one is in the film, in the same look. (The owner, 2026-12-31: as in VLC.)
+    pub fn options_for_place(&self) -> Vec<(&'static str, String)> {
+        let (back, size) = if self.shadow {
+            let size = f64::from(self.shadow_size.clamp(0, 100)) / 10.0;
+            (with_alpha(&self.shadow_color, self.shadow_opacity), size)
+        } else {
+            (NOTHING.into(), 0.0)
+        };
+        let [font, scale, bold, italic, outline] = self.letters();
+        vec![
+            ("osd-font", font),
+            ("osd-scale", scale),
+            ("osd-bold", bold),
+            ("osd-italic", italic),
+            ("osd-border-size", outline),
+            ("osd-color", self.color()),
+            ("osd-back-color", back),
+            // (Never a box: everything that this program draws would get one, too. With a box src/painter.rs writes the time.)
+            ("osd-border-style", "outline-and-shadow".into()),
+            ("osd-shadow-offset", format!("{size:.1}")),
+            ("osd-font-size", format!("{LETTERS:.0}")),
+            ("osd-align-x", "right".into()),
+            ("osd-align-y", "top".into()),
         ]
     }
+
+    fn letters(&self) -> [String; 5] {
+        let yes = |on: bool| String::from(if on { "yes" } else { "no" });
+        let outline = format!("{:.1}", f64::from(self.outline.clamp(0, 60)) / 10.0);
+        [self.font().into(), format!("{:.2}", self.scale()), yes(self.bold), yes(self.italic), outline]
+    }
+
+    /// For mpv. On a box src/painter.rs draws them, and those of mpv cannot be seen.
+    pub fn options(&self) -> Vec<(&'static str, String)> {
+        let [font, scale, bold, italic, outline] = self.letters();
+        let shadow = self.shadow && !self.on_box;
+        vec![
+            ("sub-scale", scale),
+            ("sub-pos", self.place.clamp(0, 100).to_string()),
+            ("sub-font", font),
+            ("sub-color", if self.on_box { NOTHING.into() } else { self.color() }),
+            ("sub-border-color", if self.on_box { NOTHING } else { "#000000" }.into()),
+            ("sub-bold", bold),
+            ("sub-italic", italic),
+            ("sub-border-size", outline),
+            ("sub-border-style", "outline-and-shadow".into()),
+            (
+                "sub-back-color",
+                if shadow { with_alpha(&self.shadow_color, self.shadow_opacity) } else { NOTHING.into() },
+            ),
+            (
+                "sub-shadow-offset",
+                if shadow {
+                    format!("{:.1}", f64::from(self.shadow_size.clamp(0, 100)) / 10.0)
+                } else {
+                    "0".into()
+                },
+            ),
+        ]
+    }
+}
+
+/// A color that is not seen.
+const NOTHING: &str = "#00000000";
+
+/// "#aarrggbb", as mpv wants it.
+fn with_alpha(color: &str, opacity: i32) -> String {
+    let color = Rgb::typed(color).unwrap_or(Rgb([0; 3])).text();
+    format!("#{:02X}{}", opacity.clamp(0, 100) * 255 / 100, color.trim_start_matches('#').to_uppercase())
 }
 
 /// Two key presses put subtitles in time: one when a sentence is heard, one when it is read. Gives by how much later they have
@@ -141,29 +228,57 @@ impl InTime {
 mod tests {
     use super::*;
 
+    fn find(options: &[(&'static str, String)], name: &str) -> String {
+        options.iter().find(|(other, _)| *other == name).unwrap().1.clone()
+    }
+
     #[test]
     fn look_as_options() {
-        let find = |look: &SubtitleLook, name: &str| {
-            look.options().into_iter().find(|(other, _)| *other == name).unwrap().1
-        };
         let mut look = SubtitleLook::default();
-        assert_eq!((find(&look, "sub-scale"), find(&look, "sub-font")), ("1.00".into(), "sans-serif".into()));
-        (look.size, look.colour, look.font, look.on_box) = (150, 99, " Noto Serif ".into(), true);
-        assert_eq!((find(&look, "sub-scale"), find(&look, "sub-font")), ("1.50".into(), "Noto Serif".into()));
+        let all = look.options();
+        assert_eq!((find(&all, "sub-scale"), find(&all, "sub-font")), ("1.00".into(), "sans-serif".into()));
         assert_eq!(
-            (find(&look, "sub-color"), find(&look, "sub-border-style")),
-            ("#FFFFFF".into(), "background-box".into())
+            (find(&all, "sub-color"), find(&all, "sub-shadow-offset")),
+            ("#FFFFFF".into(), "0".into())
         );
+        (look.size, look.colour, look.font, look.shadow) = (150, 99, " Noto Serif ".into(), true);
+        (look.shadow_color, look.shadow_opacity) = ("#ff0000".into(), 50);
+        let all = look.options();
+        assert_eq!((find(&all, "sub-scale"), find(&all, "sub-font")), ("1.50".into(), "Noto Serif".into()));
+        assert_eq!(
+            (find(&all, "sub-back-color"), find(&all, "sub-shadow-offset")),
+            ("#7FFF0000".into(), "2.0".into())
+        );
+        // On a box they are drawn by this program: nothing of those of mpv is seen.
+        look.on_box = true;
+        let all = look.options();
+        for name in ["sub-color", "sub-border-color", "sub-back-color"] {
+            assert_eq!(find(&all, name), NOTHING);
+        }
     }
 
     #[test]
     fn the_place_is_written_as_the_subtitles() {
-        let look =
+        let mut look =
             SubtitleLook { size: 150, font: "Noto Serif".into(), place: 20, ..SubtitleLook::default() };
         let all = look.options_for_place();
-        let find = |name: &str| all.iter().find(|(other, _)| other == name).map(|(_, value)| value.as_str());
-        assert_eq!((find("osd-scale"), find("osd-font")), (Some("1.50"), Some("Noto Serif")));
-        assert_eq!((find("osd-align-x"), find("osd-pos"), find("sub-font")), (Some("right"), None, None));
+        assert_eq!((find(&all, "osd-scale"), find(&all, "osd-font")), ("1.50".into(), "Noto Serif".into()));
+        assert!(all.iter().all(|(name, _)| name.starts_with("osd-") && *name != "osd-pos"));
+        (look.on_box, look.shadow, look.shadow_opacity) = (true, true, 100);
+        let all = look.options_for_place();
+        assert_eq!(find(&all, "osd-border-style"), "outline-and-shadow");
+        assert_eq!(
+            (find(&all, "osd-back-color"), find(&all, "osd-color")),
+            ("#FF000000".into(), "#FFFFFF".into())
+        );
+    }
+
+    #[test]
+    fn the_height_of_a_line() {
+        let mut look = SubtitleLook::default();
+        assert_eq!(look.spacing(1440.0), 0.0);
+        look.line_height = 150;
+        assert_eq!((look.spacing(720.0), look.spacing(1440.0)), (19.0, 38.0));
     }
 
     #[test]
@@ -183,25 +298,18 @@ mod tests {
     }
 
     #[test]
-    fn a_sample_lies_where_subtitles_would() {
-        let (look, all) = (SubtitleLook::default(), Frame { top: 0.0, bottom: 1.0 });
-        let sample = look.sample("One\nTwo", 100, all, 0.9);
-        assert_eq!(sample, "${osd-ass-cc/0}{\\an2\\pos(259.2,274.4)}One\\NTwo");
-        // At the top it is not cut off.
-        assert!(look.sample("One\nTwo", 0, all, 0.9).contains("pos(259.2,30.4)"));
-    }
-
-    #[test]
-    fn a_colour_of_ones_own() {
-        let colour = |look: &SubtitleLook| {
-            look.options().into_iter().find(|(name, _)| *name == "sub-color").unwrap().1
-        };
+    fn a_color_of_ones_own() {
         let mut look = SubtitleLook { own_colour: "#ff8800".into(), ..SubtitleLook::default() };
-        assert_eq!(colour(&look), "#FFFFFF");
+        assert_eq!(look.color(), "#FFFFFF");
         look.colour = OWN;
-        assert_eq!(colour(&look).to_lowercase(), "#ff8800");
+        assert_eq!(look.color(), "#ff8800");
         look.own_colour = "orange?".into();
-        assert_eq!(colour(&look), "#FFFFFF");
+        assert_eq!(look.color(), "#FFFFFF");
+        look.take_color("#123456");
+        assert_eq!((look.colour, look.color()), (OWN, "#123456".into()));
+        // One of the list is that one.
+        look.take_color("#ffe600");
+        assert_eq!((look.colour, look.own_colour.as_str()), (1, "#123456"));
     }
 
     #[test]

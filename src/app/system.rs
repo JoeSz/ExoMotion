@@ -118,26 +118,31 @@ impl App {
     }
 
     /// mpv is there now. (If a video is just being converted, the user is told so, and the button stays.)
-    fn end_for_again(&self, files: Vec<String>) {
+    pub fn end_for_again(&self, files: Vec<String>) {
         if self.may_close() {
-            AGAIN.set(Some(files));
+            NEXT.set(Some(files));
             let _ = slint::quit_event_loop();
-        } else if let Some(window) = self.window.upgrade() {
+        } else if let Some(window) = self.window.upgrade().filter(|_| !self.player.is_usable()) {
             window.set_can_load_mpv(true);
             window.set_message(window.global::<Words>().invoke_no_mpv(cfg!(windows)));
         }
     }
 }
 
+/// Set for a program that was started by the one before it, which may not be gone yet.
+pub const AGAIN: &str = "EXOMOTION_AGAIN";
+
 thread_local! {
     /// The program shall start once more, with these files.
-    static AGAIN: RefCell<Option<Vec<String>>> = const { RefCell::new(None) };
+    static NEXT: RefCell<Option<Vec<String>>> = const { RefCell::new(None) };
 }
 
 /// At the very end: the settings are saved, and what only one program can have is free.
 pub fn start_again() {
-    let Some(files) = AGAIN.take() else { return };
-    if let Err(err) = std::process::Command::new(integrate::program_file()).args(&files).spawn() {
+    let Some(files) = NEXT.take() else { return };
+    if let Err(err) =
+        std::process::Command::new(integrate::program_file()).args(&files).env(AGAIN, "1").spawn()
+    {
         eprintln!("exomotion: starting again: {err}");
     }
 }

@@ -40,7 +40,7 @@ jobs:
       # The settings window and the skins of all Exo programs. It has to lie beside this folder (Cargo.toml: path = "../exocommon"), always in the same state.
       - name: exocommon
         env:
-          EXOCOMMON: f744cc855eff453c496bb590422c75fa8f7ae98c
+          EXOCOMMON: cacfe831c4af4308ef233271f965a5109172aa45
         run: |
           git clone --quiet https://github.com/JoeSz/exocommon ../exocommon
           git -C ../exocommon checkout --quiet "$EXOCOMMON"

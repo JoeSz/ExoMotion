@@ -36,11 +36,13 @@ From top to bottom: the menu, the icon bar, the picture, and the slider with the
 
 - **The slider**: click or drag. With the mouse above it, a small picture shows which scene is there.
 - **The list** (Ctrl+L) opens at the right.
-- **The right mouse button** on the picture opens a short menu; it also brings the menu bar back.
+- **The right mouse button** on the picture opens a menu with the whole of **Video** (size, aspect ratio, cutting to a ratio, zoom …), **Audio** (track, output …) and **Subtitles**; it also brings the menu bar back. What you set there counts for the playing only, the file stays as it is.
 - **View → File information** (Ctrl+I) shows size, codecs, bit rate and how many pictures were lost.
 - **View → Media information** (Ctrl+Shift+I) opens a window with what is written in the file (title, artist, year …), **Codec information** (Ctrl+J) the same window with every stream: codec, size, bit rate, language. The values can be marked and copied.
 - When you jump in a film, its picture tells at the upper right where you are, in the font, size and color of the subtitles.
 - **T** shows the time for a moment, and how much is left.
+- **In full screen** (and with only the video) the controls lie over the picture and go away after two seconds. Two buttons are only there: one puts them across the whole width at the lower edge, or lets them float again; the other opens a small
+  panel for their look: opacity, and the color, opacity and corners of the box behind the time.
 
 ![The panel with the file information](../pictures/information-en.webp)
 
@@ -54,7 +56,7 @@ They are those of VLC wherever both programs can do the same. All of them can be
 |---|---|
 | **Space** | play, pause |
 | **← →** | 10 seconds; **Shift**: 3 seconds, **Ctrl**: 1 minute, **Ctrl+Alt**: 5 minutes |
-| **↑ ↓**, wheel | volume, up to 200 % |
+| **↑ ↓**, wheel | volume, up to 200 %; a double click on its slider gives 100 % |
 | **M**, **S** | mute, stop |
 | **N**, **P** | next, previous file |
 | **R**, **L**, **Ctrl+L** | shuffle, repeat, the list |
@@ -175,12 +177,14 @@ Those beside the video (`film.srt`, `film.en.srt`) begin by themselves; others a
 
 - **Subtitles**: which one, or none; **V** takes the next one, **Shift+V** hides them.
 - **Second subtitles (above)** shows another language at the same time: good for learning.
-- **Look of the subtitles** (Ctrl+Alt+E): font (all that this computer has), bold, italic, size, place, outline, any color, or on a dark box. Also under **Settings → Playback**. Subtitles with a look of their own (`.ass`) keep it.
+- **Look of the subtitles** (Ctrl+Alt+E): font (all that this computer has), bold, italic, size, place, line height, outline, any color; a shadow and a box behind the text, each with a color and an opacity of its own, the box also with round corners. The most important things are in the menu **Subtitles**, too, and everything under **Settings → Subtitles**. Subtitles with a look of their own (`.ass`) keep it.
   Where there are no subtitles at the moment, two lines show how they will look. The field beside the list of colors opens a picker for any other color.
 - When the controls lie over the picture (full screen, only the video, the layouts Island and Floating), the subtitles move above them and come down again with them.
 - **G** and **H** move them in time. Or by ear: press **Shift+H** when you hear a sentence and **Shift+J** when you read it.
 
-**Subtitles → Find subtitles on the internet** opens a website for subtitles in your browser, with the name of the film: feliratok.eu, or another one that you write under **Settings → Playback**. ExoMotion itself asks nobody. Drop the file
+![The page "Subtitles" of the settings](../pictures/subtitle-page-en.webp)
+
+**Subtitles → Find subtitles on the internet** opens a website for subtitles in your browser, with the name of the film: feliratok.eu, or another one that you write under **Settings → Subtitles**. ExoMotion itself asks nobody. Drop the file
 that you have loaded on the video, or put it beside the film under the same name.
 
 ## Recording the screen
@@ -288,6 +292,7 @@ Type the address, the port and the code that are shown there into the app. Only 
 - Choose first which ones: the buttons that play, or the icon bar.
 - Switch them on and off, and drag the rows to put them in order. **Add a line** puts a line between two groups.
 - This counts for every layout and every skin. What does not fit into a narrow window is left out there.
+- Below it is how the controls look over the picture, and the box behind the time beside the slider.
 
 ## The settings, page by page
 
@@ -297,10 +302,12 @@ The field at the top left looks for a setting, a command or a plugin. Everything
 |---|---|
 | **General** | only one at a time; icon beside the clock, its look, and whether the program stays there when its window is closed; messages; size of the letters |
 | **Appearance** | light or dark, language, icon of the program, layout, skin, its colors: [above](#your-own-buttons-and-look) |
-| **Buttons** | the buttons and their order, menu bar, icon bar: [above](#your-own-buttons-and-look) |
-| **Playback** | the rest of the folder, going on, subtitles that begin by themselves, music equally loud, website for subtitles, amplifier |
+| **Buttons** | the buttons and their order, menu bar, icon bar, look of the controls over the picture and of the time: [above](#your-own-buttons-and-look) |
+| **Playback** | the rest of the folder, going on, music equally loud, amplifier |
+| **Subtitles** | which ones begin by themselves, website for subtitles, and how they look: [above](#subtitles) |
 | **Video** | who unpacks it, drawing the window with the processor, HDR |
 | **System** | menu of the desktop and "Open with" |
+| **Storage** | in which folders the settings and the data lie: [below](#where-is-everything) |
 | **Keys** | every command with its keys: press **Change** and then the new key |
 | **Status** | the programs that ExoMotion uses, whether they are missing or old, and a button that sets them up |
 | **Plugins** | switches each plugin on and off, folder for more |
@@ -351,12 +358,16 @@ Only for what you ask it to do: opening an address, loading a program that is mi
 
 ### Where is everything?
 
+![The page "Storage" of the settings](../pictures/storage-en.webp)
+
 | | Windows | Linux |
 |---|---|---|
-| Settings, what is remembered of the videos, skins, plugins | `%APPDATA%\exomotion` | `~/.config/exomotion` |
-| Programs that were loaded (yt-dlp, Deno, ffmpeg) | `%LOCALAPPDATA%\exomotion\tools` | `~/.local/share/exomotion/tools` |
+| Settings, your own skins and plugins | `%APPDATA%\exo\motion` | `~/.config/exo/motion` |
+| What is remembered of the videos, programs that were loaded (yt-dlp, Deno, ffmpeg) | `%LOCALAPPDATA%\exo\motion` | `~/.local/share/exo/motion` |
 
-New settings lie in the folder `exomotion-data` beside the program, with everything else of the first line: so the folder of the program can be taken along whole. The places in the table count when there are settings already, or when nothing can be written beside the program.
+New settings lie beside the program, in the folder `exo-data`; the place in the table counts when there are some already, or when nothing can be written beside the program. Under **Settings → Storage** you choose another place for each of the two: beside the program, so that its folder can be taken along whole, your folder for programs, or any other one. The change is made at the next start.
+
+What an older version has left in `exomotion-data` or in `~/.config/exomotion` (`%APPDATA%\exomotion`) comes along at the first start. The old files stay until you delete them on that page.
 
 Recordings and saved videos are among your videos in the folder "ExoMotion".
 

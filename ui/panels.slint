@@ -15,7 +15,51 @@ export struct SoundValues {
     // -1: none of them.
     preset: int
 }
-export struct SubtitleValues { size: int, place: int, font: string, colour: int, own-colour: color, bold: bool, italic: bool, outline: int, on-box: bool }
+export struct SubtitleValues {
+    size: int, place: int, line-height: int, font: string, colour: int, own-colour: color, bold: bool, italic: bool, outline: int,
+    shadow: bool, shadow-color: color, shadow-opacity: int, shadow-size: int,
+    on-box: bool, box-color: color, box-opacity: int, box-round: int
+}
+// The controls that lie over the picture, and the time beside their slider. A color that is transparent: as usual.
+export struct ControlsValues { can-dock: bool, docked: bool, opacity: int, color: color, counter-opacity: int, round: int }
+
+// A field with the color that it is now; a click opens the picker.
+component Swatch inherits VerticalLayout {
+    in property <color> given;
+    in property <bool> enabled: true;
+    callback pick(color);
+    public function open() { picker.show(); }
+    alignment: center;
+    horizontal-stretch: 0;
+    field := Rectangle {
+        width: 38px;
+        height: ExoLook.high - 4px;
+        border-radius: 6px;
+        background: root.given;
+        opacity: root.enabled ? 1 : 0.4;
+        border-width: press.focused ? 2px : 1px;
+        border-color: press.focused || press.has-hover ? ExoLook.accent : ExoLook.pointed;
+        accessible-role: button;
+        accessible-label: @tr("Choose the color");
+        accessible-action-default => { press.clicked(); }
+        press := Press { enabled: root.enabled; tip: @tr("Choose the color"); clicked => { picker.show(); } }
+        picker := PickerPopup {
+            x: 0px;
+            y: parent.height;
+            right: parent.width;
+            given: root.given;
+            pick(color, done) => { root.pick(color); }
+        }
+    }
+}
+
+component ColorRow inherits HorizontalLayout {
+    in property <string> name: @tr("Color");
+    in property <color> given;
+    callback pick(color);
+    Say { horizontal-stretch: 1; text: root.name; }
+    Swatch { given: root.given; pick(color) => { root.pick(color); } }
+}
 
 // The colors that can be chosen by their names, as in src/subtitles.rs; after them one of the user.
 global SubtitleColors {
@@ -25,52 +69,93 @@ global SubtitleColors {
     }
 }
 
-// Two lines in the look of the subtitles, where mpv would write them.
+// One line of the sample, with its shadow and its outline.
+component SampleLine inherits Rectangle {
+    in property <string> text;
+    in property <SubtitleValues> look;
+    in property <string> font;
+    in property <length> unit;
+    in property <length> letters;
+    out property <length> wide: shown.preferred-width;
+    property <length> line: root.unit * root.look.outline / 10;
+    if root.look.shadow: Text {
+        x: root.unit * root.look.shadow-size / 10;
+        y: self.x;
+        width: root.width;
+        height: root.height;
+        text: root.text;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        font-family: root.font;
+        font-size: root.letters;
+        font-weight: shown.font-weight;
+        font-italic: root.look.italic;
+        color: root.look.shadow-color.with-alpha(root.look.shadow-opacity / 100);
+    }
+    // (The outline: dark copies around it.)
+    for turn in root.look.outline == 0 ? 0 : 16: Text {
+        x: root.line * cos(turn * 22.5deg);
+        y: root.line * sin(turn * 22.5deg);
+        width: root.width;
+        height: root.height;
+        text: root.text;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        font-family: root.font;
+        font-size: root.letters;
+        font-weight: shown.font-weight;
+        font-italic: root.look.italic;
+        color: black;
+    }
+    shown := Text {
+        width: 100%;
+        height: 100%;
+        text: root.text;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        font-family: root.font;
+        font-size: root.letters;
+        font-weight: root.look.bold ? 700 : 400;
+        font-italic: root.look.italic;
+        color: SubtitleColors.of(root.look);
+    }
+}
+
+// Two lines in the look of the subtitles, where mpv would write them: as src/painter.rs draws them in a film.
 export component SubtitleSample inherits Rectangle {
     in property <SubtitleValues> look;
     in property <length> covered;
     // mpv measures as if the picture were 720 high, and a font by its whole line.
     property <length> unit: root.height / 720;
     property <float> line: measure.preferred-height / 100px;
+    property <length> high: 38 * root.unit * root.look.size / 100;
+    property <length> step: root.high * root.look.line-height / 100;
+    property <length> tall: root.step + root.high;
     // (The one of mpv, not that of the window.)
     in property <string> usual-font;
     property <string> font: root.look.font != "" ? root.look.font : root.usual-font;
     property <length> wanted: root.height * root.look.place / 100 - 34 * root.unit;
-    property <length> bottom: root.covered > 0px ? min(root.wanted, root.height - root.covered - 10px) : root.wanted;
+    property <length> end: max(root.tall, root.covered > 0px ? min(root.wanted, root.height - root.covered - 10px) : root.wanted);
+    property <length> wide: max(first.wide, second.wide);
     measure := Text { visible: false; text: "X"; font-size: 100px; font-family: root.font; }
     if root.look.on-box: Rectangle {
-        x: sample.x - 6 * root.unit;
-        y: sample.y - 3 * root.unit;
-        width: sample.width + 12 * root.unit;
-        height: sample.height + 6 * root.unit;
-        background: #000000b0;
+        width: root.wide + 0.6 * root.high;
+        y: root.end - root.tall - 0.1 * root.high;
+        height: root.tall + 0.2 * root.high;
+        border-radius: min(self.height / 2, root.look.box-round * root.unit);
+        background: root.look.box-color.with-alpha(root.look.box-opacity / 100);
     }
-    // (The outline: dark copies around it.)
-    for turn in root.look.on-box || root.look.outline == 0 ? 0 : 16: Text {
-        x: sample.x + root.unit * root.look.outline / 10 * cos(turn * 22.5deg);
-        y: sample.y + root.unit * root.look.outline / 10 * sin(turn * 22.5deg);
-        width: sample.width;
-        height: sample.height;
-        text: sample.text;
-        horizontal-alignment: center;
-        font-family: sample.font-family;
-        font-size: sample.font-size;
-        font-weight: sample.font-weight;
-        font-italic: sample.font-italic;
-        color: black;
+    first := SampleLine {
+        y: root.end - root.tall;
+        height: root.high;
+        text: Words.subtitle-line(0);
+        look: root.look; font: root.font; unit: root.unit; letters: max(4px, root.high / max(0.5, root.line));
     }
-    sample := Text {
-        x: (root.width - self.width) / 2;
-        y: max(0px, root.bottom - self.height);
-        width: min(self.preferred-width, root.width);
-        height: self.preferred-height;
-        text: Words.subtitle-sample();
-        horizontal-alignment: center;
-        font-family: root.font;
-        font-size: max(4px, 38 * root.unit * root.look.size / 100 / max(0.5, root.line));
-        font-weight: root.look.bold ? 700 : 400;
-        font-italic: root.look.italic;
-        color: SubtitleColors.of(root.look);
+    second := SampleLine {
+        y: root.end - root.high;
+        height: root.high;
+        text: Words.subtitle-line(1);
+        look: root.look; font: root.font; unit: root.unit; letters: max(4px, root.high / max(0.5, root.line));
     }
 }
 
@@ -220,6 +305,7 @@ export component SoundPanel inherits Panel {
 export component SubtitlePanel inherits Panel {
     in-out property <SubtitleValues> look;
     callback look-changed;
+    callback settings;
     title: @tr("Look of the subtitles");
     width: max(360px, ExoLook.size * 25);
     in property <[string]> fonts;
@@ -245,6 +331,7 @@ export component SubtitlePanel inherits Panel {
 
     Row { name: @tr("Size"); least: 40; most: 250; value: root.look.size; moved(to) => { root.look.size = to; root.look-changed(); } }
     Row { name: @tr("Place"); least: 0; most: 100; value: root.look.place; moved(to) => { root.look.place = to; root.look-changed(); } }
+    Row { name: @tr("Line height"); least: 60; most: 200; value: root.look.line-height; moved(to) => { root.look.line-height = to; root.look-changed(); } }
     Row { name: @tr("Outline"); least: 0; most: 60; value: root.look.outline; moved(to) => { root.look.outline = to; root.look-changed(); } }
     HorizontalLayout {
         spacing: 8px;
@@ -254,40 +341,55 @@ export component SubtitlePanel inherits Panel {
             selected => {
                 root.look.colour = self.current-index;
                 root.look-changed();
-                if (self.current-index == SubtitleColors.own) { picker.show(); }
+                if (self.current-index == SubtitleColors.own) { own.open(); }
             }
         }
         // The color that they have; a click opens the picker, whatever the list says. (The owner, 2027-01-01.)
-        VerticalLayout {
-            alignment: center;
-            Rectangle {
-                width: 38px;
-                height: ExoLook.high - 4px;
-                border-radius: 6px;
-                background: SubtitleColors.of(root.look);
-                border-width: own.focused ? 2px : 1px;
-                border-color: own.focused || own.has-hover ? ExoLook.accent : ExoLook.pointed;
-                accessible-role: button;
-                accessible-label: @tr("Choose the color");
-                accessible-action-default => { own.clicked(); }
-                own := Press { tip: @tr("Choose the color"); clicked => { picker.show(); } }
-                picker := PickerPopup {
-                    x: 0px;
-                    y: parent.height;
-                    right: parent.width;
-                    given: SubtitleColors.of(root.look);
-                    pick(color, done) => { root.look.own-colour = color; root.look.colour = SubtitleColors.own; root.look-changed(); }
-                }
-            }
+        own := Swatch {
+            given: SubtitleColors.of(root.look);
+            pick(color) => { root.look.own-colour = color; root.look.colour = SubtitleColors.own; root.look-changed(); }
         }
     }
     Option { text: @tr("Bold"); checked: root.look.bold; toggled => { root.look.bold = self.checked; root.look-changed(); } }
     Option { text: @tr("Italic"); checked: root.look.italic; toggled => { root.look.italic = self.checked; root.look-changed(); } }
-    Option { text: @tr("On a dark box"); checked: root.look.on-box; toggled => { root.look.on-box = self.checked; root.look-changed(); } }
+    Option { text: @tr("With a shadow"); checked: root.look.shadow; toggled => { root.look.shadow = self.checked; root.look-changed(); } }
+    if root.look.shadow: ColorRow { given: root.look.shadow-color; pick(color) => { root.look.shadow-color = color; root.look-changed(); } }
+    if root.look.shadow: Row { name: @tr("Opacity"); least: 0; most: 100; value: root.look.shadow-opacity; moved(to) => { root.look.shadow-opacity = to; root.look-changed(); } }
+    if root.look.shadow: Row { name: @tr("Distance"); least: 0; most: 80; value: root.look.shadow-size; moved(to) => { root.look.shadow-size = to; root.look-changed(); } }
+    Option { text: @tr("On a box"); checked: root.look.on-box; toggled => { root.look.on-box = self.checked; root.look-changed(); } }
+    if root.look.on-box: ColorRow { given: root.look.box-color; pick(color) => { root.look.box-color = color; root.look-changed(); } }
+    if root.look.on-box: Row { name: @tr("Opacity"); least: 0; most: 100; value: root.look.box-opacity; moved(to) => { root.look.box-opacity = to; root.look-changed(); } }
+    if root.look.on-box: Row { name: @tr("Corners"); least: 0; most: 40; value: root.look.box-round; moved(to) => { root.look.box-round = to; root.look-changed(); } }
     Note { text: @tr("Counts for all videos. Subtitles with a look of their own (.ass) keep it."); }
     HorizontalLayout {
         alignment: start;
-        Button { text: @tr("As usual"); clicked => { root.look = { size: 100, place: 100, font: "", colour: 0, own-colour: white, bold: false, italic: false, outline: 17, on-box: false }; font-names.current-index = 0; root.look-changed(); } }
+        spacing: 8px;
+        Button { text: @tr("Settings…"); clicked => { root.settings(); } }
+        Button { text: @tr("As usual"); clicked => { root.look = {
+            size: 100, place: 100, line-height: 100, font: "", colour: 0, own-colour: white, bold: false, italic: false, outline: 17,
+            shadow: false, shadow-color: black, shadow-opacity: 80, shadow-size: 20, on-box: false, box-color: black, box-opacity: 69, box-round: 6
+        }; font-names.current-index = 0; root.look-changed(); } }
+    }
+}
+
+// How the controls look while they lie over the picture. (The same is on the page "Buttons" of the settings.)
+export component ControlsPanel inherits Panel {
+    in-out property <ControlsValues> look;
+    callback look-changed;
+    callback settings;
+    title: @tr("Look of the controls");
+    width: max(360px, ExoLook.size * 25);
+    if root.look.can-dock: Option { text: @tr("Across the whole width, at the lower edge"); checked: root.look.docked; toggled => { root.look.docked = self.checked; root.look-changed(); } }
+    Row { name: @tr("Opacity"); least: 20; most: 100; value: root.look.opacity; moved(to) => { root.look.opacity = to; root.look-changed(); } }
+    Say { text: @tr("The time beside the slider"); font-weight: 600; }
+    ColorRow { given: root.look.color; pick(color) => { root.look.color = color; root.look-changed(); } }
+    Row { name: @tr("Opacity"); least: 0; most: 100; value: root.look.counter-opacity; moved(to) => { root.look.counter-opacity = to; root.look-changed(); } }
+    Row { name: @tr("Corners"); least: 0; most: 20; value: root.look.round; moved(to) => { root.look.round = to; root.look-changed(); } }
+    HorizontalLayout {
+        alignment: start;
+        spacing: 8px;
+        Button { text: @tr("Settings…"); clicked => { root.settings(); } }
+        Button { text: @tr("As usual"); clicked => { root.look = { can-dock: root.look.can-dock, docked: false, opacity: 86, color: transparent, counter-opacity: 12, round: 6 }; root.look-changed(); } }
     }
 }
 

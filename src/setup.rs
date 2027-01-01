@@ -55,10 +55,7 @@ enum Way {
 
 /// Programs that were loaded for ExoMotion alone.
 pub fn folder() -> Option<PathBuf> {
-    if cfg!(windows) {
-        return Some(crate::settings::recent()?.with_file_name("tools"));
-    }
-    Some(directories::BaseDirs::new()?.data_local_dir().join("exomotion/tools"))
+    crate::settings::data("tools")
 }
 
 fn package_manager() -> Option<&'static str> {

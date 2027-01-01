@@ -26,7 +26,8 @@ export global Words {
     pure public function pause() -> string { return @tr("Pause"); }
     pure public function no-subtitles() -> string { return @tr("No subtitles"); }
     // Two lines, to see how subtitles look where there are none at the moment.
-    pure public function subtitle-sample() -> string { return @tr("This is how subtitles look") + "\n" + @tr("when they have two lines."); }
+    pure public function subtitle-line(number: int) -> string { return number == 0 ? @tr("This is how subtitles look") : @tr("when they have two lines."); }
+    pure public function subtitle-sample() -> string { return root.subtitle-line(0) + "\n" + root.subtitle-line(1); }
     pure public function audio-delay(ms: int) -> string { return @tr("Sound {} ms later", ms); }
     pure public function audio-ahead(ms: int) -> string { return @tr("Sound {} ms earlier", ms); }
     pure public function audio-in-time() -> string { return @tr("Sound as in the file"); }

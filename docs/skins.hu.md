@@ -95,6 +95,7 @@ Az ExoMotion ikonjai:
 | `only-picture` | csak a videó, sávok nélkül | `video-x-generic` |
 | `pencil` | módosítás | `edit-rename` |
 | `view-fullscreen` | teljes képernyő | |
+| `view-restore` | kilépés a teljes képernyőből | |
 | `view-media-playlist` | a lista megjelenítése | `view-list-details`, `view-list` |
 | `view-refresh` | keresés újra | |
 | `window-close` | bezárás, elvétel | `dialog-close` |
@@ -108,7 +109,7 @@ Az ExoMotion ikonjai:
 | `show-menubar` | a menüsor | `application-menu`, `show-menu`, `open-menu` |
 | `folder` | mappa megnyitása | `folder-video`, `folder-videos` |
 
-A beállítások ablaka minden skinnél vonalas ikonokat mutat, a szöveg színében. Ha egy skin ott mást szeretne, ezeken a neveken hozhat sajátot: `page-general`, `page-look`, `page-toolbar`, `page-keys`, `page-playback`, `page-video`, `page-system`, `page-status`, `page-plugins`, `page-record`, `page-cut`, `page-cast`, `page-remote`, `page-other`.
+A beállítások ablaka minden skinnél vonalas ikonokat mutat, a szöveg színében. Ha egy skin ott mást szeretne, ezeken a neveken hozhat sajátot: `page-general`, `page-look`, `page-toolbar`, `page-keys`, `page-playback`, `page-subtitles`, `page-storage`, `page-video`, `page-system`, `page-status`, `page-plugins`, `page-record`, `page-cut`, `page-cast`, `page-remote`, `page-other`.
 
 A színeket a felhasználó is átírhatja a beállításokban. Ez a program beállításaiba kerül (`[own-colors."MAPPA".dark]`), a skin fájljaiba soha.
 

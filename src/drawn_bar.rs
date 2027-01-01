@@ -77,7 +77,8 @@ fn icon(id: &str, view: &View) -> &'static str {
         "cast" => svg!("cast"),
         "list" => svg!("list"),
         "only-video" => svg!("only-video"),
-        "full" => svg!("full"),
+        // (It is only seen in full screen.)
+        "full" => svg!("leave-full"),
         _ => svg!("settings"),
     }
 }
@@ -111,7 +112,9 @@ fn places(view: &View) -> Places {
         buttons.push((id, x, own));
         x += own;
     }
-    let times = view.times.chars().count() as f64 * 13.5 + 20.0;
+    // (As wide as it can become: the slider beside it does not move.)
+    let long = view.times.split_once(" / ").map_or(0, |(_, whole)| 2 * whole.chars().count() + 3);
+    let times = view.times.chars().count().max(long) as f64 * 13.5 + 20.0;
     Places {
         frame: [left, top, width, 126.0],
         slider: [left + EDGE, top + 14.0, room - times, 36.0],

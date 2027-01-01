@@ -159,8 +159,6 @@ msgstr "Ugrás időpontra…"
 msgid "Track"
 msgstr "Hangsáv"
 
-msgid "Sound track"
-msgstr "Hangsáv"
 
 msgid "Output"
 msgstr "Kimenet"
@@ -738,8 +736,6 @@ msgstr "Betűtípus"
 msgid "The usual one"
 msgstr "A szokásos"
 
-msgid "On a dark box"
-msgstr "Sötét háttéren"
 
 msgid "Counts for all videos. Subtitles with a look of their own (.ass) keep it."
 msgstr "Minden videóra érvényes. A saját kinézetű (.ass) felirat megtartja a magáét."
@@ -1617,8 +1613,6 @@ msgstr "Félkövér"
 msgid "Italic"
 msgstr "Dőlt"
 
-msgid "Font, size, color and place. Opens beside the video, so you see at once how it looks."
-msgstr "Betűtípus, méret, szín és hely. A videó mellett nyílik meg, így rögtön látod az eredményt."
 
 msgid "Media information…"
 msgstr "Médiaadatok…"
@@ -1760,3 +1754,75 @@ msgstr "amikor két sorból áll."
 
 msgid "Own color…"
 msgstr "Saját szín…"
+
+msgid "Across the whole width, at the lower edge"
+msgstr "Teljes szélességben, alul"
+
+msgid "Floating over the picture"
+msgstr "Lebegjen a kép fölött"
+
+msgid "Look of the controls…"
+msgstr "A vezérlő kinézete…"
+
+msgid "Look of the controls"
+msgstr "A vezérlő kinézete"
+
+msgid "Line height"
+msgstr "Sorköz"
+
+msgid "With a shadow"
+msgstr "Árnyékkal"
+
+msgid "Opacity"
+msgstr "Fedettség"
+
+msgid "Distance"
+msgstr "Távolság"
+
+msgid "On a box"
+msgstr "Dobozban"
+
+msgid "Corners"
+msgstr "Sarkok"
+
+msgid "The time beside the slider"
+msgstr "Idő a csúszka mellett"
+
+msgid "Size of the letters"
+msgstr "Betűméret"
+
+msgid "All settings of the subtitles…"
+msgstr "A felirat összes beállítása…"
+
+msgid "Set it beside the video"
+msgstr "Állítás a videó mellett"
+
+msgid "The same in a small panel over the picture, where you see at once how it looks. Also in the menu Subtitles."
+msgstr "Ugyanez egy kis panelen a kép fölött, ahol rögtön látod az eredményt. A Felirat menüből is megnyílik."
+
+msgid "100: at the lower edge, 0: at the upper one."
+msgstr "100: a kép alján, 0: a tetején."
+
+msgid "Shadow"
+msgstr "Árnyék"
+
+msgid "Box behind the text"
+msgstr "Doboz a szöveg mögött"
+
+msgid "Round corners"
+msgstr "Lekerekítés"
+
+msgid "The controls over the picture (full screen, only the video)"
+msgstr "Vezérlő a kép fölött (teljes képernyő, csak a videó)"
+
+msgid "Otherwise they float a little above it. For the usual layout and “Center”."
+msgstr "Különben kicsit feljebb lebeg. A szokásos és a „Középpont” elrendezésnél érvényes."
+
+msgid "Color of the box behind it"
+msgstr "A mögötte lévő doboz színe"
+
+msgid "Settings, keys, your own skins and plugins. Small: worth a backup."
+msgstr "Beállítások, billentyűk, saját skinek és pluginek. Kicsi: érdemes menteni."
+
+msgid "Where you were in each video, and programs that were loaded for ExoMotion."
+msgstr "Hol tartottál az egyes videókban, és az ExoMotionhoz letöltött programok."

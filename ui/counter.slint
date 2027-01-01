@@ -1,0 +1,66 @@
+// Where one is in the film, beside the slider: it always takes the same room, so that nothing beside it moves every second, and lies on a small box whose look can be set.
+import { ExoLook } from "@exo/settings.slint";
+import { BarText } from "parts.slint";
+import { Theme } from "theme.slint";
+
+export struct CounterLook {
+    // False: a trace of the color of the text, which fits every skin.
+    own: bool, color: color,
+    // In percent.
+    opacity: int,
+    // The corners, in pixels.
+    round: int
+}
+
+export global Counters {
+    in property <CounterLook> look: { own: false, color: black, opacity: 12, round: 6 };
+    // Written before the time: a part is being repeated.
+    in property <string> before;
+    // The widest that the time, and "time / length", can become: three lines with other digits, because not every font has digits of the same width.
+    in property <string> room-now;
+    in property <string> room-both;
+    out property <bool> is-changed: root.look.own || root.look.opacity != 12 || root.look.round != 6;
+    property <color> under: root.look.own ? root.look.color : white;
+    property <bool> strong: root.look.own && root.look.opacity >= 50;
+    out property <bool> has-ink: root.strong;
+    // What can be read on a strong color.
+    out property <color> ink: root.under.red * 0.3 + root.under.green * 0.59 + root.under.blue * 0.11 > 140 ? #101010 : #f4f4f4;
+}
+
+export component Counter inherits Rectangle {
+    in property <string> text;
+    // "0:05 / 1:30:00", not only one of them.
+    in property <bool> both;
+    // The time that runs, with what stands before it.
+    in property <bool> runs: true;
+    in property <brush> ink: Theme.foreground;
+    in property <length> letters: min(ExoLook.size, 14px);
+    // It lies on something already: a box only if the user has wished for one.
+    in property <bool> bare;
+    property <bool> boxed: root.text != "" && (!root.bare || Counters.is-changed);
+    property <string> whole: (root.runs ? Counters.before : "") + root.text;
+    property <length> beside: root.boxed ? 7px : 0px;
+    horizontal-stretch: 0;
+    vertical-stretch: 0;
+    width: root.text == "" ? 0px : ceil(max(shown.preferred-width, room.preferred-width + (root.runs ? before.preferred-width : 0px)) / 1px) * 1px + 2 * root.beside;
+    min-height: shown.preferred-height + (root.boxed ? 4px : 0px);
+    preferred-height: self.min-height;
+    // (Only to be measured: without a size of their own they would make all of it higher.)
+    room := BarText { visible: false; width: 0px; height: 0px; text: root.both ? Counters.room-both : Counters.room-now; font-size: root.letters; }
+    before := BarText { visible: false; width: 0px; height: 0px; text: Counters.before; font-size: root.letters; }
+    if root.boxed: Rectangle {
+        y: (parent.height - self.height) / 2;
+        height: min(parent.height, shown.preferred-height + 6px);
+        border-radius: min(self.height / 2, Counters.look.round * 1px);
+        background: (Counters.look.own ? Counters.look.color : Theme.foreground).with-alpha(Counters.look.opacity / 100);
+    }
+    shown := BarText {
+        width: 100%;
+        height: 100%;
+        text: root.whole;
+        font-size: root.letters;
+        color: root.boxed && Counters.has-ink ? Counters.ink : root.ink;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}

@@ -134,7 +134,7 @@ impl Found {
 
 /// The one where the user puts plugins: beside the settings.
 pub fn own_folder() -> Option<PathBuf> {
-    Some(crate::settings::recent()?.with_file_name("plugins"))
+    crate::settings::own("plugins")
 }
 
 /// Beside the program (for an AppImage: beside the file and inside it).

@@ -114,6 +114,11 @@ impl Track {
         self.kind == if kind == Kind::Audio { "audio" } else { "sub" }
     }
 
+    /// Subtitles with a look of their own.
+    pub fn has_own_look(&self) -> bool {
+        matches!(self.codec.as_deref(), Some("ass" | "ssa"))
+    }
+
     /// The one that is seen or heard, not the second one.
     pub fn is_main(&self) -> bool {
         self.selected && self.main_selection != Some(1)

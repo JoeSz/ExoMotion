@@ -1,10 +1,11 @@
 //! What is played and how: the state for the window, and the orders for mpv.
 use crate::mpv::{Event, Mpv};
+use crate::painter::{Painter, Scene, Size};
 use crate::settings::{self, Settings};
 use crate::sound::{Bands, Sound};
 use crate::subtitles::SubtitleLook;
 use crate::tracks::{first_subtitle, list, Chapter, Kind, Output, Track};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
@@ -15,7 +16,7 @@ pub const LOUDER: f64 = 5.0;
 /// One step of the keys for sound or subtitles that come too early or too late, in seconds.
 pub const DELAY: f64 = 0.05;
 /// What "File information" tells and what the look of the picture needs, by the names of mpv.
-const DETAILS: [&str; 37] = [
+const DETAILS: [&str; 38] = [
     "metadata",
     "metadata/by-key/title",
     "metadata/by-key/artist",
@@ -49,13 +50,16 @@ const DETAILS: [&str; 37] = [
     "video-target-params/gamma",
     "osd-width",
     "osd-height",
-    // What is left free around the video in what mpv draws on, and what the subtitles say now.
+    // What is left free around the video in what mpv draws on, and what the subtitles say now (`SAYS`).
     "osd-dimensions/ml",
     "osd-dimensions/mr",
     "osd-dimensions/mt",
     "osd-dimensions/mb",
-    "sub-text",
+    SAYS[0],
+    SAYS[1],
 ];
+/// The subtitles and the second ones, with the marks of .ass.
+const SAYS: [&str; 2] = ["sub-text/ass", "secondary-sub-text/ass"];
 /// What was found about black bars. mpv only tells it when it is asked (`Mpv::ask`).
 pub const BARS: &str = "vf-metadata/exo-crop";
 /// What yt-dlp has told about a page. mpv does not always give the title in it to `media-title`.
@@ -293,6 +297,7 @@ pub struct Player {
     tell: Mutex<Option<Tell>>,
     state: Mutex<State>,
     dragging: Mutex<Dragging>,
+    painter: Painter,
     /// What to open as soon as there is something to draw into; `None`: there is.
     waiting: Mutex<Option<Option<String>>>,
     subtitles: Mutex<Subtitles>,
@@ -373,7 +378,7 @@ impl Player {
             ("af", filters.as_str()),
         ];
         options.extend(subtitles.iter().map(|(name, value)| (*name, value.as_str())));
-        options.extend(place.iter().map(|(name, value)| (name.as_str(), value.as_str())));
+        options.extend(place.iter().map(|(name, value)| (*name, value.as_str())));
         options.extend(extra.split_whitespace().filter_map(|option| option.split_once('=')));
         if !settings.audio_device.is_empty() {
             options.push(("audio-device", &settings.audio_device));
@@ -392,7 +397,7 @@ impl Player {
         let listening = player.clone();
         let listen = move || loop {
             match listening.mpv.wait() {
-                Event::Over => return,
+                Event::Over => return listening.painter.end(),
                 Event::Shown => {
                     let next = lock(&listening.dragging).arrived(Instant::now());
                     if let Some(to) = next {
@@ -404,6 +409,11 @@ impl Player {
                     listening.tell(vec!["mouse".into(), place])
                 }
                 event => {
+                    if let Event::Text(name, value) = &event {
+                        if let Some(at) = SAYS.iter().position(|own| own == name) {
+                            listening.painter.says(at == 1, value.as_deref().unwrap_or_default());
+                        }
+                    }
                     if event == Event::Started {
                         *lock(&listening.subtitles) = Subtitles::Automatic(None);
                     }
@@ -428,6 +438,9 @@ impl Player {
             }
         };
         std::thread::Builder::new().name("mpv events".into()).spawn(listen).map_err(|err| err.to_string())?;
+        let painting = player.clone();
+        let paint = move || painting.paint();
+        std::thread::Builder::new().name("subtitles".into()).spawn(paint).map_err(|err| err.to_string())?;
         Ok(player)
     }
 
@@ -445,6 +458,7 @@ impl Player {
             tell: Mutex::default(),
             state: Mutex::default(),
             dragging: Mutex::default(),
+            painter: Painter::default(),
             waiting: Mutex::new(Some(None)),
             subtitles: Mutex::default(),
             amplifier: Mutex::new(Amplifier {
@@ -620,22 +634,44 @@ impl Player {
             self.mpv.set(name, &value);
         }
         for (name, value) in look.options_for_place() {
-            self.mpv.set(&name, &value);
+            self.mpv.set(name, &value);
         }
     }
 
-    pub fn place_subtitles(&self, place: i32) {
+    /// `spacing`: between two lines, in pixels.
+    pub fn place_subtitles(&self, place: i32, spacing: f64) {
         self.mpv.set("sub-pos", &place.to_string());
+        self.mpv.set("sub-line-spacing", &format!("{spacing:.1}"));
     }
 
-    /// What `SubtitleLook::sample` gives, for a moment; empty: nothing any more.
-    pub fn write_sample(&self, text: &str) {
-        self.mpv.command(&[
-            "expand-properties",
-            "show-text",
-            text,
-            if text.is_empty() { "1" } else { "350" },
-        ]);
+    /// What src/painter.rs draws.
+    pub fn show_subtitles(&self, scene: Scene) {
+        self.painter.show(scene);
+    }
+
+    /// A thread of its own, until mpv ends.
+    fn paint(&self) {
+        let (mut shown, mut known) = (None, HashMap::<(String, Size), f64>::new());
+        let mut width = |line: &str, size: &Size| {
+            let key = (line.to_string(), size.clone());
+            if let Some(wide) = known.get(&key) {
+                return Some(*wide);
+            }
+            let wide = self.mpv.width(line, size)?;
+            if known.len() > 200 {
+                known.clear();
+            }
+            known.insert(key, wide);
+            Some(wide)
+        };
+        while let Some(new) = self.painter.wait(&mut width) {
+            let (lines, size) = &new;
+            let kind = if lines.is_empty() { "none" } else { "ass-events" };
+            if shown.as_ref() != Some(&new) {
+                self.mpv.command(&["osd-overlay", "2", kind, lines, &size.0, &size.1, "0", "no", "no"]);
+                shown = Some(new);
+            }
+        }
     }
 
     /// A short text at the upper right of the picture, in the look of the subtitles.

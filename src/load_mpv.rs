@@ -32,9 +32,9 @@ const MPV: File = File {
 
 pub const NAME: &str = "libmpv-2.dll";
 
-/// Beside the settings, because it can always be written there.
+/// With the data, because it can always be written there.
 pub fn folder() -> Option<PathBuf> {
-    Some(crate::settings::recent()?.with_file_name("mpv"))
+    crate::settings::data("mpv")
 }
 
 /// Waits: not on the thread of the window. `report`: how much of it is there, 0 to 1.
@@ -128,7 +128,7 @@ const BUILDS: &str = "https://github.com/BtbN/FFmpeg-Builds/releases/download/la
 const FFMPEG: &str = "ffmpeg-n8.1-latest-win64-gpl-shared-8.1.zip";
 
 pub fn ffmpeg_folder() -> Option<PathBuf> {
-    Some(crate::settings::recent()?.with_file_name("ffmpeg"))
+    crate::settings::data("ffmpeg")
 }
 
 fn ask(address: &str) -> Result<ureq::http::Response<ureq::Body>, String> {

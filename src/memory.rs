@@ -178,7 +178,7 @@ impl Memory {
 }
 
 pub fn place() -> Option<PathBuf> {
-    Some(crate::settings::recent()?.with_file_name("memory.db"))
+    crate::settings::data("memory.db")
 }
 
 #[cfg(test)]

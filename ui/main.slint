@@ -10,7 +10,8 @@ import { Arranged, BarGroup, BigPlay, CornerStrip, IconBar, MiddleStrip, TopStri
 import { ExoTray } from "@exo/tray.slint";
 import { SetupRow, SetupWindow } from "setup.slint";
 import { AboutWindow } from "about.slint";
-import { DevicePanel, SoundPanel, SoundValues, SubtitlePanel, SubtitleSample, SubtitleValues } from "panels.slint";
+import { CounterLook, Counters } from "counter.slint";
+import { ControlsPanel, ControlsValues, DevicePanel, SoundPanel, SoundValues, SubtitlePanel, SubtitleSample, SubtitleValues } from "panels.slint";
 import { Entry, PlaylistBar } from "playlist.slint";
 import { LookValues, PicturePanel } from "picture.slint";
 import { Keys, Words } from "words.slint";
@@ -21,7 +22,7 @@ import { TextWindow } from "plugins.slint";
 import { StartPage } from "start_page.slint";
 import { MediaLine, MediaWindow, MediaWords } from "media.slint";
 import { AppIcons, Exo, SettingsTexts, SettingsWindow, SettingsWords } from "settings.slint";
-export { AboutWindow, Act, AppIcons, BarGroup, Bar, Icons, ConvertRow, ConvertValues, ConvertWindow, CutPart, Entry, Exo, ExoMenu, Keys, LookValues, RecorderWindow, SettingsTexts, SettingsWindow, SettingsWords, SetupRow, SetupWindow, SkinColors, SoundValues, SubtitleValues, TextWindow, Theme, ExoTray, Words, MediaLine, MediaWindow, MediaWords }
+export { AboutWindow, Act, AppIcons, BarGroup, Bar, Icons, ConvertRow, ConvertValues, ConvertWindow, ControlsValues, CounterLook, Counters, CutPart, Entry, Exo, ExoMenu, Keys, LookValues, RecorderWindow, SettingsTexts, SettingsWindow, SettingsWords, SetupRow, SetupWindow, SkinColors, SoundValues, SubtitleValues, TextWindow, Theme, ExoTray, Words, MediaLine, MediaWindow, MediaWords }
 
 export struct Info {
     file: string, container: string, video: string, colours: string, decoder: string, sound: string, untouched: bool, lost: string
@@ -102,7 +103,7 @@ export component MainWindow inherits Window {
     in property <bool> can-cast;
     // The buttons that fit, and the room for them.
     in property <[string]> bar;
-    out property <float> bar-room: (root.layout > 0 ? controls-place.width : root.bare ? min(root.width - (root.list-open ? playlist.width : 0px) - 32px, 820px) : root.width) / 1px - 16;
+    out property <float> bar-room: (root.layout > 0 ? controls-place.width : root.bare && !root.docked ? min(root.width - (root.list-open ? playlist.width : 0px) - 32px, 820px) : root.width - (root.bare && root.list-open ? playlist.width : 0px)) / 1px - 16;
     // How the slider and the buttons are arranged (ui/layouts.slint), and where the buttons lie then.
     in property <int> layout;
     in property <[BarGroup]> bar-left;
@@ -149,7 +150,7 @@ export component MainWindow inherits Window {
     // "Loading: 40 %"
     in property <string> busy;
     in-out property <LookValues> look;
-    // 0: none, 1: picture, 2: sound, 3: subtitles, 4: other devices.
+    // 0: none, 1: picture, 2: sound, 3: subtitles, 4: other devices, 5: the controls.
     in-out property <int> panel;
     in-out property <SoundValues> sound;
     in property <[int]> bands;
@@ -166,6 +167,11 @@ export component MainWindow inherits Window {
     callback set-preset(int);
     callback sound-for-all;
     callback subtitle-look-changed;
+    callback subtitle-settings;
+    callback controls-settings;
+    in-out property <ControlsValues> controls-look: { docked: false, opacity: 86 };
+    callback controls-changed(ControlsValues);
+    out property <color> text-color: ExoLook.text;
     // The names of all fonts, before them "The usual one"; and which one is chosen.
     in property <[string]> fonts;
     in property <int> font-at;
@@ -219,7 +225,8 @@ export component MainWindow inherits Window {
     callback drag(float);
     callback go-to(float);
     callback set-volume(float);
-    callback wheel(float);
+    // `true`: with Ctrl, it zooms.
+    callback wheel(float, bool);
     callback pick-audio(string);
     callback pick-subtitle(string);
     callback pick-output(string);
@@ -246,7 +253,9 @@ export component MainWindow inherits Window {
     }
 
     // No bars: the controls lie over the picture and come with the mouse.
-    property <bool> bare: only-video || full;
+    out property <bool> bare: only-video || full;
+    // As wide as the picture at its lower edge, as in VLC, instead of floating.
+    property <bool> docked: root.controls-look.docked && root.controls-look.can-dock;
     property <bool> shown: true;
     // They lie over the picture: the island and "Floating" always do.
     property <bool> floats: root.bare || root.layout == 4 || root.layout == 7;
@@ -276,7 +285,23 @@ export component MainWindow inherits Window {
     callback covered-changed;
     changed covered => { root.covered-changed(); }
 
+    // The mouse has stood still over the picture for a moment: its pointer goes away, in a window only while something plays. (As in VLC; the owner, 2027-01-01.)
+    property <bool> rests;
+    rest := Timer {
+        interval: 2s;
+        running: root.loaded && over-picture.has-hover && !root.rests;
+        triggered => { root.rests = true; }
+    }
+    out property <bool> pointer-gone: root.loaded && over-picture.has-hover && !over-picture.pressed && (root.bare ? !root.shown : root.rests && root.playing && root.panel == 0);
+    // Slint looks for another pointer only when the mouse does something: it is told so, at the same place.
+    callback pointer-changed;
+    changed pointer-gone => { root.pointer-changed(); }
+    out property <bool> over-picture-now: over-picture.has-hover;
+    out property <length> pointer-x: over-picture.absolute-position.x + over-picture.mouse-x;
+    out property <length> pointer-y: over-picture.absolute-position.y + over-picture.mouse-y;
     function wake() {
+        root.rests = false;
+        rest.restart();
         root.hidden-name = false;
         root.shown = true;
         hide.restart();
@@ -341,7 +366,7 @@ export component MainWindow inherits Window {
 
     hide := Timer {
         interval: 2s;
-        running: root.floats && root.shown && root.loaded && !over-controls.has-hover && !strip.hovered && !middle.hovered && !corners.hovered && !root.dragging;
+        running: root.floats && root.shown && root.loaded && !over-controls.has-hover && !strip.hovered && !middle.hovered && !corners.hovered && !root.dragging && root.panel != 5;
         triggered => { root.shown = false; }
     }
 
@@ -556,7 +581,28 @@ export component MainWindow inherits Window {
                 MenuItem { title: @tr("No subtitles"); checkable: true; checked: !root.has-second; activated => { root.pick-second("no"); } }
                 for entry in root.second-subtitles: MenuItem { title: entry.name; checkable: true; checked: entry.chosen; activated => { root.pick-second(entry.id); } }
             }
-            MenuItem { title: @tr("Look of the subtitles") + "…" + Keys.of("subtitle-look", Keys.version); enabled: root.usable; activated => { root.act(Act.subtitle-look); } }
+            MenuItem { icon: ExoMenuIcons.subtitles; title: @tr("Look of the subtitles") + "…" + Keys.of("subtitle-look", Keys.version); enabled: root.usable; activated => { root.act(Act.subtitle-look); } }
+            Menu {
+                title: @tr("Color");
+                enabled: root.usable;
+                MenuItem { title: @tr("White"); checkable: true; checked: root.subtitle-look.colour == 0; activated => { root.subtitle-look.colour = 0; root.subtitle-look-changed(); } }
+                MenuItem { title: @tr("Yellow"); checkable: true; checked: root.subtitle-look.colour == 1; activated => { root.subtitle-look.colour = 1; root.subtitle-look-changed(); } }
+                MenuItem { title: @tr("Light gray"); checkable: true; checked: root.subtitle-look.colour == 2; activated => { root.subtitle-look.colour = 2; root.subtitle-look-changed(); } }
+                MenuItem { title: @tr("Green"); checkable: true; checked: root.subtitle-look.colour == 3; activated => { root.subtitle-look.colour = 3; root.subtitle-look-changed(); } }
+                MenuItem { title: @tr("Own color…"); checkable: true; checked: root.subtitle-look.colour == 4; activated => { root.subtitle-look.colour = 4; root.subtitle-look-changed(); if (root.panel != 3) { root.act(Act.subtitle-look); } } }
+            }
+            Menu {
+                title: @tr("Size of the letters");
+                enabled: root.usable;
+                MenuItem { title: @tr("Larger"); activated => { root.subtitle-look.size = min(250, root.subtitle-look.size + 10); root.subtitle-look-changed(); } }
+                MenuItem { title: @tr("Smaller"); activated => { root.subtitle-look.size = max(40, root.subtitle-look.size - 10); root.subtitle-look-changed(); } }
+                MenuItem { title: @tr("As usual"); activated => { root.subtitle-look.size = 100; root.subtitle-look-changed(); } }
+            }
+            MenuItem { title: @tr("Bold"); checkable: true; checked: root.subtitle-look.bold; enabled: root.usable; activated => { root.subtitle-look.bold = !root.subtitle-look.bold; root.subtitle-look-changed(); } }
+            MenuItem { title: @tr("Italic"); checkable: true; checked: root.subtitle-look.italic; enabled: root.usable; activated => { root.subtitle-look.italic = !root.subtitle-look.italic; root.subtitle-look-changed(); } }
+            MenuItem { title: @tr("With a shadow"); checkable: true; checked: root.subtitle-look.shadow; enabled: root.usable; activated => { root.subtitle-look.shadow = !root.subtitle-look.shadow; root.subtitle-look-changed(); } }
+            MenuItem { title: @tr("On a box"); checkable: true; checked: root.subtitle-look.on-box; enabled: root.usable; activated => { root.subtitle-look.on-box = !root.subtitle-look.on-box; root.subtitle-look-changed(); } }
+            MenuItem { icon: ExoMenuIcons.settings; title: @tr("All settings of the subtitles…"); activated => { root.subtitle-settings(); } }
         }
         Menu {
             title: @tr("View");
@@ -602,18 +648,157 @@ export component MainWindow inherits Window {
                     MenuItem { icon: ExoMenuIcons.stop; title: @tr("Stop") + Keys.of("stop", Keys.version); enabled: root.loaded; activated => { root.act(Act.stop); } }
                     MenuItem { icon: ExoMenuIcons.open; title: @tr("Open…") + Keys.of("open", Keys.version); enabled: root.usable; activated => { root.act(Act.open); } }
                     MenuSeparator { }
+                    // (The same as in the menu bar, word for word: a test in src/lib.rs compares them. Slint cannot show one menu at two places.)
                     Menu {
-                        title: @tr("Sound track");
-                        enabled: root.audio-tracks.length > 0;
-                        for entry in root.audio-tracks: MenuItem { title: entry.name; checkable: true; checked: entry.chosen; activated => { root.pick-audio(entry.id); } }
+                        title: @tr("Video");
+                        Menu {
+                            title: @tr("Size") + Keys.of("next-fit", Keys.version);
+                            enabled: root.usable;
+                            for number in 5: MenuItem { title: Words.fit(number); checkable: true; checked: root.look.fit == number; activated => { root.pick-look("fit-" + number); } }
+                        }
+                        Menu {
+                            title: @tr("Aspect ratio") + Keys.of("next-aspect", Keys.version);
+                            enabled: root.loaded && !root.music;
+                            for number in 10: MenuItem { title: Words.ratio(false, number); checkable: true; checked: root.look.aspect == number; activated => { root.pick-look("aspect-" + number); } }
+                        }
+                        Menu {
+                            title: @tr("Cut to a ratio") + Keys.of("next-crop", Keys.version);
+                            enabled: root.loaded && !root.music;
+                            for number in 10: MenuItem { title: Words.ratio(true, number); checkable: true; checked: root.look.crop-to == number; activated => { root.pick-look("crop-" + number); } }
+                        }
+                        MenuItem { title: @tr("Cut off black bars") + Keys.of("black-bars", Keys.version); checkable: true; checked: root.look.without-bars; enabled: root.loaded && !root.music; activated => { root.act(Act.black-bars); } }
+                        Menu {
+                            title: @tr("Zoom");
+                            enabled: root.loaded;
+                            MenuItem { title: @tr("Larger") + Keys.of("zoom-in", Keys.version); activated => { root.act(Act.zoom-in); } }
+                            MenuItem { title: @tr("Smaller") + Keys.of("zoom-out", Keys.version); activated => { root.act(Act.zoom-out); } }
+                            MenuItem { title: @tr("Without zoom") + Keys.of("zoom-normal", Keys.version); activated => { root.act(Act.zoom-normal); } }
+                        }
+                        Menu {
+                            title: @tr("Turn");
+                            enabled: root.loaded;
+                            MenuItem { title: @tr("To the right") + Keys.of("turn-right", Keys.version); activated => { root.act(Act.turn-right); } }
+                            MenuItem { title: @tr("To the left") + Keys.of("turn-left", Keys.version); activated => { root.act(Act.turn-left); } }
+                            MenuItem { title: @tr("Left and right swapped") + Keys.of("mirror", Keys.version); checkable: true; checked: root.look.mirror; activated => { root.act(Act.mirror); } }
+                            MenuItem { title: @tr("Upside down") + Keys.of("flip", Keys.version); checkable: true; checked: root.look.flip; activated => { root.act(Act.flip); } }
+                        }
+                        Menu {
+                            title: @tr("3D for red and cyan glasses");
+                            enabled: root.loaded;
+                            MenuItem { title: @tr("Off"); checkable: true; checked: root.look.eyes == 0; activated => { root.pick-look("eyes-0"); } }
+                            MenuItem { title: @tr("The pictures lie side by side"); checkable: true; checked: root.look.eyes == 1; activated => { root.pick-look("eyes-1"); } }
+                            MenuItem { title: @tr("The pictures lie one above the other"); checkable: true; checked: root.look.eyes == 2; activated => { root.pick-look("eyes-2"); } }
+                            MenuItem { title: @tr("Swap left and right eye"); checkable: true; checked: root.look.swap-eyes; enabled: root.look.eyes != 0; activated => { root.act(Act.swap-eyes); } }
+                        }
+                        Menu {
+                            title: @tr("Remove combs (deinterlacing)") + Keys.of("combs", Keys.version);
+                            enabled: root.loaded && !root.music;
+                            MenuItem { title: @tr("Where the video says so"); checkable: true; checked: root.look.combs == 0; activated => { root.pick-look("combs-0"); } }
+                            MenuItem { title: @tr("Always (old television, camcorders)"); checkable: true; checked: root.look.combs == 1; activated => { root.pick-look("combs-1"); } }
+                            MenuItem { title: @tr("Off"); checkable: true; checked: root.look.combs == 2; activated => { root.pick-look("combs-2"); } }
+                        }
+                        MenuItem { icon: ExoMenuIcons.picture; title: @tr("Brightness and colors…") + Keys.of("picture", Keys.version); enabled: root.loaded; activated => { root.act(Act.picture); } }
+                        MenuSeparator { }
+                        Menu {
+                            title: @tr("Quality on web pages");
+                            enabled: root.usable;
+                            for number in 7: MenuItem { title: Words.quality(number); checkable: true; checked: root.quality == number; activated => { root.pick-quality(number); } }
+                        }
+                        MenuItem {
+                            title: (root.saving == "" ? (root.on-stream ? @tr("Save this stream from now on") : @tr("Save this video from the web")) : @tr("Stop saving ({})", root.saving)) + Keys.of("save-video", Keys.version);
+                            enabled: root.on-web || root.saving != "";
+                            activated => { root.act(Act.save-video); }
+                        }
+                        MenuItem { icon: ExoMenuIcons.save; title: @tr("Save this picture") + Keys.of("save-picture", Keys.version); enabled: root.loaded && !root.music; activated => { root.act(Act.save-picture); } }
+                        MenuItem { icon: ExoMenuIcons.view; title: @tr("Save and open in ExoImageViewer") + Keys.of("show-picture", Keys.version); enabled: root.loaded && !root.music; activated => { root.act(Act.show-picture); } }
+                    }
+                    Menu {
+                        title: @tr("Audio");
+                        Menu {
+                            title: @tr("Track");
+                            enabled: root.audio-tracks.length > 0;
+                            for entry in root.audio-tracks: MenuItem { title: entry.name; checkable: true; checked: entry.chosen; activated => { root.pick-audio(entry.id); } }
+                        }
+                        Menu {
+                            title: @tr("Output");
+                            enabled: root.usable;
+                            MenuItem { title: @tr("Automatic"); checkable: true; checked: root.output-by-itself; activated => { root.pick-output("auto"); } }
+                            for entry in root.outputs: MenuItem { title: entry.name; checkable: true; checked: entry.chosen; activated => { root.pick-output(entry.id); } }
+                            MenuSeparator { }
+                            Menu {
+                                title: @tr("All other outputs");
+                                enabled: root.more-outputs.length > 0;
+                                for entry in root.more-outputs: MenuItem { title: entry.name; checkable: true; checked: entry.chosen; activated => { root.pick-output(entry.id); } }
+                            }
+                        }
+                        MenuItem { icon: ExoMenuIcons.open; title: @tr("Add a sound file…") + Keys.of("add-audio", Keys.version); enabled: root.loaded; activated => { root.act(Act.add-audio); } }
+                        MenuItem { title: @tr("Surround sound for headphones") + Keys.of("headphones", Keys.version); checkable: true; checked: root.headphones; enabled: root.usable; activated => { root.act(Act.headphones); } }
+                        MenuSeparator { }
+                        MenuItem { title: @tr("Louder") + Keys.of("louder", Keys.version); enabled: root.usable; activated => { root.act(Act.louder); } }
+                        MenuItem { title: @tr("Quieter") + Keys.of("quieter", Keys.version); enabled: root.usable; activated => { root.act(Act.quieter); } }
+                        MenuItem { title: (root.muted ? @tr("Sound on") : @tr("Mute")) + Keys.of("mute", Keys.version); enabled: root.usable; activated => { root.act(Act.mute); } }
+                        MenuSeparator { }
+                        MenuItem { icon: ExoMenuIcons.sound; title: @tr("Equalizer and channels…") + Keys.of("sound", Keys.version); enabled: root.usable; activated => { root.act(Act.sound); } }
+                        MenuItem { title: @tr("Bring quiet and loud parts nearer to each other") + Keys.of("level", Keys.version); checkable: true; checked: root.sound.level; enabled: root.loaded; activated => { root.act(Act.level); } }
+                        MenuSeparator { }
+                        MenuItem { title: @tr("Sound later") + Keys.of("audio-later", Keys.version); enabled: root.loaded; activated => { root.act(Act.audio-later); } }
+                        MenuItem { title: @tr("Sound earlier") + Keys.of("audio-earlier", Keys.version); enabled: root.loaded; activated => { root.act(Act.audio-earlier); } }
+                        MenuItem { title: @tr("Sound as in the file"); enabled: root.loaded; activated => { root.act(Act.audio-in-time); } }
+                        MenuSeparator { }
+                        Menu {
+                            title: @tr("Amplifier (optical cable, HDMI)");
+                            enabled: root.usable;
+                            MenuItem { title: @tr("Hand over Dolby Digital and DTS as they are"); checkable: true; checked: root.passthrough; activated => { root.act(Act.passthrough); } }
+                            MenuItem { title: @tr("Turn other 5.1 sound into Dolby Digital"); checkable: true; checked: root.encode; activated => { root.act(Act.encode); } }
+                        }
                     }
                     Menu {
                         title: @tr("Subtitles");
-                        enabled: root.loaded;
                         MenuItem { title: @tr("No subtitles"); checkable: true; checked: !root.has-subtitle; enabled: root.loaded; activated => { root.pick-subtitle("no"); } }
                         for entry in root.subtitle-tracks: MenuItem { title: entry.name; checkable: true; checked: entry.chosen; activated => { root.pick-subtitle(entry.id); } }
-                        MenuItem { icon: ExoMenuIcons.subtitles; title: @tr("Add a subtitle file…") + Keys.of("add-subtitle", Keys.version); activated => { root.act(Act.add-subtitle); } }
+                        MenuSeparator { }
+                        MenuItem { icon: ExoMenuIcons.subtitles; title: @tr("Add a subtitle file…") + Keys.of("add-subtitle", Keys.version); enabled: root.loaded; activated => { root.act(Act.add-subtitle); } }
                         if root.can-find-subtitles: MenuItem { icon: ExoMenuIcons.find; title: @tr("Find subtitles on the internet…") + Keys.of("find-subtitles", Keys.version); enabled: root.loaded && !root.music; activated => { root.act(Act.find-subtitles); } }
+                        MenuItem { title: @tr("Hide or show") + Keys.of("toggle-subtitles", Keys.version); enabled: root.has-subtitle; activated => { root.act(Act.toggle-subtitles); } }
+                        MenuSeparator { }
+                        MenuItem { title: @tr("Subtitles later") + Keys.of("subtitle-later", Keys.version); enabled: root.has-subtitle; activated => { root.act(Act.subtitle-later); } }
+                        MenuItem { title: @tr("Subtitles earlier") + Keys.of("subtitle-earlier", Keys.version); enabled: root.has-subtitle; activated => { root.act(Act.subtitle-earlier); } }
+                        MenuItem { title: @tr("Subtitles as in the file"); enabled: root.has-subtitle; activated => { root.act(Act.subtitle-in-time); } }
+                        Menu {
+                            title: @tr("Put them in time by ear");
+                            enabled: root.has-subtitle;
+                            MenuItem { title: @tr("I hear the sentence now") + Keys.of("heard-now", Keys.version); activated => { root.act(Act.heard-now); } }
+                            MenuItem { title: @tr("I read it now") + Keys.of("read-now", Keys.version); activated => { root.act(Act.read-now); } }
+                        }
+                        MenuSeparator { }
+                        Menu {
+                            title: @tr("Second subtitles (above)");
+                            enabled: root.second-subtitles.length > 0;
+                            MenuItem { title: @tr("No subtitles"); checkable: true; checked: !root.has-second; activated => { root.pick-second("no"); } }
+                            for entry in root.second-subtitles: MenuItem { title: entry.name; checkable: true; checked: entry.chosen; activated => { root.pick-second(entry.id); } }
+                        }
+                        MenuItem { icon: ExoMenuIcons.subtitles; title: @tr("Look of the subtitles") + "…" + Keys.of("subtitle-look", Keys.version); enabled: root.usable; activated => { root.act(Act.subtitle-look); } }
+                        Menu {
+                            title: @tr("Color");
+                            enabled: root.usable;
+                            MenuItem { title: @tr("White"); checkable: true; checked: root.subtitle-look.colour == 0; activated => { root.subtitle-look.colour = 0; root.subtitle-look-changed(); } }
+                            MenuItem { title: @tr("Yellow"); checkable: true; checked: root.subtitle-look.colour == 1; activated => { root.subtitle-look.colour = 1; root.subtitle-look-changed(); } }
+                            MenuItem { title: @tr("Light gray"); checkable: true; checked: root.subtitle-look.colour == 2; activated => { root.subtitle-look.colour = 2; root.subtitle-look-changed(); } }
+                            MenuItem { title: @tr("Green"); checkable: true; checked: root.subtitle-look.colour == 3; activated => { root.subtitle-look.colour = 3; root.subtitle-look-changed(); } }
+                            MenuItem { title: @tr("Own color…"); checkable: true; checked: root.subtitle-look.colour == 4; activated => { root.subtitle-look.colour = 4; root.subtitle-look-changed(); if (root.panel != 3) { root.act(Act.subtitle-look); } } }
+                        }
+                        Menu {
+                            title: @tr("Size of the letters");
+                            enabled: root.usable;
+                            MenuItem { title: @tr("Larger"); activated => { root.subtitle-look.size = min(250, root.subtitle-look.size + 10); root.subtitle-look-changed(); } }
+                            MenuItem { title: @tr("Smaller"); activated => { root.subtitle-look.size = max(40, root.subtitle-look.size - 10); root.subtitle-look-changed(); } }
+                            MenuItem { title: @tr("As usual"); activated => { root.subtitle-look.size = 100; root.subtitle-look-changed(); } }
+                        }
+                        MenuItem { title: @tr("Bold"); checkable: true; checked: root.subtitle-look.bold; enabled: root.usable; activated => { root.subtitle-look.bold = !root.subtitle-look.bold; root.subtitle-look-changed(); } }
+                        MenuItem { title: @tr("Italic"); checkable: true; checked: root.subtitle-look.italic; enabled: root.usable; activated => { root.subtitle-look.italic = !root.subtitle-look.italic; root.subtitle-look-changed(); } }
+                        MenuItem { title: @tr("With a shadow"); checkable: true; checked: root.subtitle-look.shadow; enabled: root.usable; activated => { root.subtitle-look.shadow = !root.subtitle-look.shadow; root.subtitle-look-changed(); } }
+                        MenuItem { title: @tr("On a box"); checkable: true; checked: root.subtitle-look.on-box; enabled: root.usable; activated => { root.subtitle-look.on-box = !root.subtitle-look.on-box; root.subtitle-look-changed(); } }
+                        MenuItem { icon: ExoMenuIcons.settings; title: @tr("All settings of the subtitles…"); activated => { root.subtitle-settings(); } }
                     }
                     MenuSeparator { }
                     MenuItem { icon: ExoMenuIcons.window; title: (root.only-video ? @tr("With menu and bars") : @tr("Only the video")) + Keys.of("only-video", Keys.version); activated => { root.act(Act.only-video); } }
@@ -627,16 +812,21 @@ export component MainWindow inherits Window {
                 }
 
                 over-picture := TouchArea {
-                    mouse-cursor: root.over-start && (root.usable || root.can-load-mpv) ? pointer : root.shown || !root.bare || !root.loaded ? default : none;
+                    mouse-cursor: root.over-start && (root.usable || root.can-load-mpv) ? pointer : root.pointer-gone ? none : default;
                     clicked => { if (root.over-start) { root.begin(); } }
                     // Dragging moves the picture, when it is larger than the window.
                     property <length> from-x;
                     property <length> from-y;
+                    property <length> last-x;
+                    property <length> last-y;
                     pointer-event(event) => {
                         if (event.kind == PointerEventKind.down) { self.from-x = self.mouse-x; self.from-y = self.mouse-y; }
                     }
                     moved => {
-                        root.wake();
+                        // (Not when it is only told again where it is.)
+                        if (self.mouse-x != self.last-x || self.mouse-y != self.last-y) { root.wake(); }
+                        self.last-x = self.mouse-x;
+                        self.last-y = self.mouse-y;
                         if (self.pressed && root.look.zoomed) {
                             root.pan((self.mouse-x - self.from-x) / root.picture-width, (self.mouse-y - self.from-y) / root.picture-height);
                             self.from-x = self.mouse-x;
@@ -647,11 +837,7 @@ export component MainWindow inherits Window {
                     changed mouse-y => { root.wake(); }
                     double-clicked => { if (!root.over-start) { root.act(Act.full-screen); } }
                     scroll-event(event) => {
-                        if (event.modifiers.control) {
-                            if (event.delta-y != 0) { root.act(event.delta-y > 0 ? Act.zoom-in : Act.zoom-out); }
-                        } else {
-                            root.wheel(event.delta-y / 1px);
-                        }
+                        if (event.delta-y != 0) { root.wheel(event.delta-y / 1px, event.modifiers.control); }
                         accept
                     }
                 }
@@ -834,7 +1020,18 @@ export component MainWindow inherits Window {
             fonts: root.fonts;
             font-at: root.font-at;
             look-changed => { root.subtitle-look-changed(); }
+            settings => { root.subtitle-settings(); }
             done => { root.act(Act.subtitle-look); keys.focus(); }
+        }
+
+        if root.panel == 5: ControlsPanel {
+            x: 16px;
+            y: root.picture-y + root.inset;
+            room: root.picture-height - root.inset - 8px;
+            look <=> root.controls-look;
+            look-changed => { root.controls-changed(self.look); }
+            settings => { root.controls-settings(); }
+            done => { root.act(Act.bar-look); keys.focus(); }
         }
 
         // Which scene is there?
@@ -1073,74 +1270,74 @@ export component MainWindow inherits Window {
             out property <length> room: root.width - (root.floats && root.list-open && root.layout != 5 ? playlist.width : 0px);
             x: root.layout == 5 ? root.width - self.width - (root.bare ? 14px : 0px) : (self.room - self.width) / 2;
             y: root.layout == 5 ? (root.bare ? 14px : root.picture-y)
-                : parent.height - self.height - (!root.bare ? (root.floats ? root.cut-height : 0px) : root.layout == 0 ? 20px : root.layout == 3 ? 16px : 0px);
-            width: root.layout == 5 ? root.side-width : root.bare && root.layout == 0 ? min(self.room - 32px, 820px) : root.bare && root.layout == 3 ? self.room - 36px
+                : parent.height - self.height - (!root.bare ? (root.floats ? root.cut-height : 0px) : root.docked ? 0px : root.layout == 0 ? 20px : root.layout == 3 ? 16px : 0px);
+            width: root.layout == 5 ? root.side-width : root.bare && root.layout == 0 && !root.docked ? min(self.room - 32px, 820px) : root.bare && root.layout == 3 && !root.docked ? self.room - 36px
                 : root.floats ? self.room : parent.width;
             height: root.layout == 0 ? controls.height : arranged.wanted-height;
-            border-radius: root.bare && (root.layout == 0 || root.layout == 3 || (root.layout == 5 && !root.list-open)) ? 10px : 0px;
-            background: root.layout == 4 || root.layout == 7 || (root.bare && (root.layout == 2 || root.layout == 6)) ? transparent : root.bare && root.layout != 5 ? Theme.background.with-alpha(0.86) : Theme.background;
+            border-radius: root.bare && !root.docked && (root.layout == 0 || root.layout == 3 || (root.layout == 5 && !root.list-open)) ? 10px : 0px;
+            background: root.layout == 4 || root.layout == 7 || (root.bare && (root.layout == 2 || root.layout == 6)) ? transparent : root.bare && root.layout != 5 ? Theme.background.with-alpha(root.controls-look.opacity / 100) : Theme.background;
             visible: !root.floats || root.shown || !root.loaded;
 
-            // A click between the buttons is not one on the picture.
-            over-controls := TouchArea { }
+            // A click between the buttons is not one on the picture. (Around all of them: as long as the mouse is on one of them, too, the controls stay.)
+            over-controls := TouchArea {
+                arranged := Arranged {
+                    visible: root.layout > 0;
+                    width: 100%;
+                    height: 100%;
+                    layout: root.layout;
+                    floats: root.floats;
+                    left: root.bar-left;
+                    middle: root.bar-middle;
+                    right: root.bar-right;
+                    state: {
+                        playing: root.playing, loaded: root.loaded, muted: root.muted, untouched: root.untouched, can-next: root.can-next, can-previous: root.can-previous,
+                        list-open: root.list-open, shuffled: root.shuffled, repeat: root.repeat, cutting: root.cutting, usable: root.usable
+                    };
+                    title: root.hidden-name ? "" : root.file-name;
+                    about: root.info.video;
+                    parts: root.cutting ? root.cut-parts : [];
+                    duration: root.duration;
+                    position <=> root.position;
+                    volume <=> root.volume;
+                    now: root.time-now;
+                    whole: root.time-whole;
+                    speed: root.speed;
+                    saving: root.saving;
+                    act(what) => { root.act(what); keys.focus(); }
+                    drag(to) => { root.drag(to); }
+                    go-to(to) => { root.go-to(to); keys.focus(); }
+                    set-volume(to) => { root.set-volume(to); keys.focus(); }
+                    changed hovered => { root.preview-at(self.hovered); }
+                }
 
-            arranged := Arranged {
-                visible: root.layout > 0;
-                width: 100%;
-                height: 100%;
-                layout: root.layout;
-                floats: root.floats;
-                left: root.bar-left;
-                middle: root.bar-middle;
-                right: root.bar-right;
-                state: {
-                    playing: root.playing, loaded: root.loaded, muted: root.muted, untouched: root.untouched, can-next: root.can-next, can-previous: root.can-previous,
-                    list-open: root.list-open, shuffled: root.shuffled, repeat: root.repeat, cutting: root.cutting, usable: root.usable
-                };
-                title: root.hidden-name ? "" : root.file-name;
-                about: root.info.video;
-                parts: root.cutting ? root.cut-parts : [];
-                duration: root.duration;
-                position <=> root.position;
-                volume <=> root.volume;
-                now: (root.part == 0 ? "" : root.part == 1 ? "A…  " : "A-B  ") + root.time-now;
-                whole: root.time-whole;
-                speed: root.speed;
-                saving: root.saving;
-                act(what) => { root.act(what); keys.focus(); }
-                drag(to) => { root.drag(to); }
-                go-to(to) => { root.go-to(to); keys.focus(); }
-                set-volume(to) => { root.set-volume(to); keys.focus(); }
-                changed hovered => { root.preview-at(self.hovered); }
-            }
-
-            controls := Controls {
-                visible: root.layout == 0;
-                width: 100%;
-                playing: root.playing;
-                loaded: root.loaded;
-                usable: root.usable;
-                muted: root.muted;
-                untouched: root.untouched;
-                can-next: root.can-next;
-                can-previous: root.can-previous;
-                list-open: root.list-open;
-                parts: root.cutting ? root.cut-parts : [];
-                duration: root.duration;
-                position <=> root.position;
-                volume <=> root.volume;
-                saving: root.saving;
-                bar: root.bar;
-                shuffled: root.shuffled;
-                repeat: root.repeat;
-                cutting: root.cutting;
-                times: (root.part == 0 ? "" : root.part == 1 ? "A…  " : "A-B  ") + root.times;
-                speed: root.speed;
-                act(what) => { root.act(what); keys.focus(); }
-                drag(to) => { root.drag(to); }
-                go-to(to) => { root.go-to(to); keys.focus(); }
-                set-volume(to) => { root.set-volume(to); keys.focus(); }
-                changed hovered => { root.preview-at(self.hovered); }
+                controls := Controls {
+                    visible: root.layout == 0;
+                    width: 100%;
+                    playing: root.playing;
+                    loaded: root.loaded;
+                    usable: root.usable;
+                    muted: root.muted;
+                    untouched: root.untouched;
+                    can-next: root.can-next;
+                    can-previous: root.can-previous;
+                    list-open: root.list-open;
+                    parts: root.cutting ? root.cut-parts : [];
+                    duration: root.duration;
+                    position <=> root.position;
+                    volume <=> root.volume;
+                    saving: root.saving;
+                    bar: root.bar;
+                    shuffled: root.shuffled;
+                    repeat: root.repeat;
+                    cutting: root.cutting;
+                    times: root.times;
+                    speed: root.speed;
+                    act(what) => { root.act(what); keys.focus(); }
+                    drag(to) => { root.drag(to); }
+                    go-to(to) => { root.go-to(to); keys.focus(); }
+                    set-volume(to) => { root.set-volume(to); keys.focus(); }
+                    changed hovered => { root.preview-at(self.hovered); }
+                }
             }
         }
 

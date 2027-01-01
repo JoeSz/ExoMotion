@@ -7,6 +7,8 @@ export component FlatSlider inherits Rectangle {
     in property <bool> enabled: true;
     in property <float> maximum: 100;
     in-out property <float> value;
+    // A double click takes this one; negative: it does nothing of its own.
+    in property <float> usual: -1;
     in property <length> thick: 4px;
     in property <length> knob: 13px;
     // Its way begins and ends at the edges, not half a knob before them.
@@ -66,16 +68,26 @@ export component FlatSlider inherits Rectangle {
     }
     area := TouchArea {
         enabled: root.enabled;
+        // (Until the button is let go, so that a small movement does not take it back.)
+        property <bool> jumped;
+        double-clicked => {
+            if (root.usual >= 0) {
+                self.jumped = true;
+                root.value = root.usual;
+                root.changed(root.value);
+            }
+        }
         pointer-event(event) => {
             if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
                 root.value = root.hovered-value;
                 root.changed(root.value);
             } else if (event.button == PointerEventButton.left && event.kind == PointerEventKind.up) {
                 root.released(root.value);
+                self.jumped = false;
             }
         }
         moved => {
-            if (self.pressed) {
+            if (self.pressed && !self.jumped) {
                 root.value = root.hovered-value;
                 root.changed(root.value);
             }

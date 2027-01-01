@@ -29,6 +29,7 @@ mod mpv;
 mod noise;
 mod notify;
 mod one_instance;
+mod painter;
 mod picture;
 mod player;
 mod playlist;
@@ -50,6 +51,7 @@ mod tracks;
 mod unzip;
 mod update;
 mod web;
+mod wheel;
 
 use media_keys::Order;
 
@@ -74,7 +76,7 @@ exocommon::common_look!(
 fn write_down_crashes() {
     let usual = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |what| {
-        if let Some(place) = settings::recent().map(|recent| recent.with_file_name("crash.txt")) {
+        if let Some(place) = settings::crash_file() {
             let thread = std::thread::current().name().unwrap_or("?").to_string();
             let trace = std::backtrace::Backtrace::force_capture();
             let version = env!("CARGO_PKG_VERSION");
@@ -105,6 +107,8 @@ pub fn main() {
     exocommon::own_menus();
     #[cfg(windows)]
     std::thread::spawn(|| update::clean_up(&integrate::program_file()));
+    // (Before anything is opened: what lay at an old place comes along now.)
+    settings::open_storage(std::env::var_os(app::AGAIN).is_some());
     let settings = settings::Settings::load();
     #[cfg(target_os = "linux")]
     if settings.draw_by_processor && std::env::var_os("LIBGL_ALWAYS_SOFTWARE").is_none() {
@@ -129,5 +133,23 @@ pub fn main() {
     if let Err(err) = app::run(files, settings, send, orders) {
         eprintln!("exomotion: {err}");
         std::process::exit(1);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    /// The menus of the right mouse button are those of the menu bar.
+    #[test]
+    fn both_menus_are_the_same() {
+        let window = include_str!("../ui/main.slint").replace("\r\n", "\n");
+        let menu = |name: &str, indent: &str| {
+            let begin = format!("\n{indent}Menu {{\n{indent}    title: @tr(\"{name}\");\n");
+            let from = window.find(&begin).unwrap_or_else(|| panic!("no menu {name}"));
+            let end = window[from..].find(&format!("\n{indent}}}\n")).unwrap();
+            window[from..from + end].lines().map(str::trim).collect::<Vec<_>>().join("\n")
+        };
+        for name in ["Video", "Audio", "Subtitles"] {
+            assert_eq!(menu(name, &" ".repeat(8)), menu(name, &" ".repeat(20)), "{name}");
+        }
     }
 }

@@ -198,6 +198,6 @@ On the [page for issues](https://github.com/JoeSz/ExoMotion/issues). Helpful are
 - the version (**Help → About ExoMotion**) and the system, on Linux also X11 or Wayland and which package
 - what you did, what happened, and what you expected
 - for a picture that is broken: what **Settings → Video** says under "Now", and whether it is the same with the processor
-- after a crash the file `crash.txt` beside the settings (`exomotion-data` beside the program, or Linux `~/.config/exomotion`, Windows `%APPDATA%\exomotion`)
+- after a crash the file `crash.txt` with the data (the folder is on the page **Storage** of the settings; usually Linux `~/.local/share/exo/motion`, Windows `%LOCALAPPDATA%\exo\motion`)
 
 Please do not attach films that belong to somebody else.

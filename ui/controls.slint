@@ -4,6 +4,7 @@ import { Act, Bar } from "bar.slint";
 import { CutPart } from "cutter.slint";
 import { IconButton } from "icon_button.slint";
 import { JumpSlider } from "jump_slider.slint";
+import { Counter } from "counter.slint";
 import { BarText } from "parts.slint";
 
 // One of the buttons, the free space between them, or the volume.
@@ -31,6 +32,7 @@ component BarItem inherits HorizontalLayout {
             enabled: root.usable && !root.untouched;
             width: 120px;
             maximum: 200;
+            usual: 100;
             value <=> root.volume;
             changed(to) => { root.set-volume(to); }
         }
@@ -115,7 +117,7 @@ export component Controls inherits Rectangle {
                 changed(to) => { root.dragging = true; root.drag(to); }
                 released(to) => { root.dragging = false; root.go-to(to); }
             }
-            BarText { text: root.times; color: Theme.foreground; vertical-alignment: center; }
+            Counter { text: root.times; both: true; }
         }
 
         HorizontalLayout {

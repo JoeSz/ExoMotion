@@ -95,6 +95,7 @@ Die Symbole von ExoMotion:
 | `only-picture` | nur das Video, ohne Leisten | `video-x-generic` |
 | `pencil` | ändern | `edit-rename` |
 | `view-fullscreen` | Vollbild | |
+| `view-restore` | Vollbild verlassen | |
 | `view-media-playlist` | die Liste zeigen | `view-list-details`, `view-list` |
 | `view-refresh` | erneut suchen | |
 | `window-close` | schließen, entfernen | `dialog-close` |
@@ -108,7 +109,7 @@ Die Symbole von ExoMotion:
 | `show-menubar` | die Menüleiste | `application-menu`, `show-menu`, `open-menu` |
 | `folder` | einen Ordner öffnen | `folder-video`, `folder-videos` |
 
-Das Fenster der Einstellungen zeigt bei jedem Skin Liniensymbole in der Farbe des Textes. Möchte ein Skin dort andere, bringt er sie unter diesen Namen mit: `page-general`, `page-look`, `page-toolbar`, `page-keys`, `page-playback`, `page-video`, `page-system`, `page-status`, `page-plugins`, `page-record`, `page-cut`, `page-cast`, `page-remote`, `page-other`.
+Das Fenster der Einstellungen zeigt bei jedem Skin Liniensymbole in der Farbe des Textes. Möchte ein Skin dort andere, bringt er sie unter diesen Namen mit: `page-general`, `page-look`, `page-toolbar`, `page-keys`, `page-playback`, `page-subtitles`, `page-storage`, `page-video`, `page-system`, `page-status`, `page-plugins`, `page-record`, `page-cut`, `page-cast`, `page-remote`, `page-other`.
 
 Die Farben kann auch der Benutzer in den Einstellungen ändern. Das steht in den Einstellungen des Programms (`[own-colors."ORDNER".dark]`), nie in den Dateien des Skins.
 

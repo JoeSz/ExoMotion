@@ -95,6 +95,7 @@ The icons of ExoMotion:
 | `only-picture` | only the video, without bars | `video-x-generic` |
 | `pencil` | change | `edit-rename` |
 | `view-fullscreen` | full screen | |
+| `view-restore` | leaving full screen | |
 | `view-media-playlist` | show the list | `view-list-details`, `view-list` |
 | `view-refresh` | look again | |
 | `window-close` | close, take away | `dialog-close` |
@@ -108,7 +109,7 @@ The icons of ExoMotion:
 | `show-menubar` | the menu bar | `application-menu`, `show-menu`, `open-menu` |
 | `folder` | open a folder | `folder-video`, `folder-videos` |
 
-The settings window shows line icons in the color of the text with every skin. A skin that wants others there brings them under these names: `page-general`, `page-look`, `page-toolbar`, `page-keys`, `page-playback`, `page-video`, `page-system`, `page-status`, `page-plugins`, `page-record`, `page-cut`, `page-cast`, `page-remote`, `page-other`.
+The settings window shows line icons in the color of the text with every skin. A skin that wants others there brings them under these names: `page-general`, `page-look`, `page-toolbar`, `page-keys`, `page-playback`, `page-subtitles`, `page-storage`, `page-video`, `page-system`, `page-status`, `page-plugins`, `page-record`, `page-cut`, `page-cast`, `page-remote`, `page-other`.
 
 The colors can also be changed by the user in the settings. That is kept in the settings of the program (`[own-colors."FOLDER".dark]`), never in the files of the skin.
 

@@ -11,7 +11,7 @@ export enum Act {
     next-fit, black-bars, zoom-in, zoom-out, zoom-normal, turn-right, turn-left, mirror, flip, swap-eyes, combs, picture, save-picture, show-picture,
     part, bookmark, private, forget, sound, level, subtitle-look, heard-now, read-now,
     address, paste-address, save-video, recorder, plugins, stop-plugin, cut, cut-begin, cut-end, convert, cast, find-subtitles, headphones, guide, about, menu-bar, icon-bar,
-    show-time, old-place, media-information, codec-information, next-aspect, next-crop
+    show-time, old-place, dock, bar-look, media-information, codec-information, next-aspect, next-crop
 }
 
 export global Bar {
@@ -23,7 +23,8 @@ export global Bar {
             : id == "next-audio" ? @tr("Next sound track") : id == "next-subtitle" ? @tr("Next subtitles") : id == "find-subtitles" ? @tr("Find subtitles on the internet…")
             : id == "picture" ? @tr("Brightness and colors…") : id == "save-picture" ? @tr("Save this picture") : id == "cut" ? @tr("Cut…")
             : id == "convert" ? @tr("Convert videos…") : id == "record" ? @tr("Record the screen…") : id == "cast" ? @tr("Play on another device…")
-            : id == "list" ? @tr("List") : id == "only-video" ? @tr("Only the video") : id == "full" ? @tr("Full screen") : id == "settings" ? @tr("Settings…")
+            : id == "list" ? @tr("List") : id == "only-video" ? @tr("Only the video") : id == "full" ? @tr("Full screen") : id == "leave-full" ? @tr("Leave full screen") : id == "with-bars" ? @tr("With menu and bars")
+            : id == "dock" ? @tr("Across the whole width, at the lower edge") : id == "undock" ? @tr("Floating over the picture") : id == "bar-look" ? @tr("Look of the controls…") : id == "settings" ? @tr("Settings…")
             : id == "open-folder" ? @tr("Open a folder…") : id == "information" ? @tr("File information") : id == "menu-bar" ? @tr("Menu bar") : ""
     }
     public pure function icon(id: string) -> Icon {
@@ -53,6 +54,11 @@ export global Bar {
             : id == "list" ? Icons.list
             : id == "only-video" ? Icons.only-video
             : id == "full" ? Icons.full
+            : id == "leave-full" ? Icons.leave-full
+            : id == "with-bars" ? Icons.only-video
+            : id == "dock" ? Icons.built-in(@image-url("icons/papirus/dock.svg"), @image-url("icons/dock.svg"))
+            : id == "undock" ? Icons.built-in(@image-url("icons/papirus/undock.svg"), @image-url("icons/undock.svg"))
+            : id == "bar-look" ? Icons.built-in(@image-url("icons/papirus/bar-look.svg"), @image-url("icons/settings.svg"))
             : id == "open-folder" ? Icons.folder
             : id == "information" ? Icons.built-in(@image-url("icons/papirus/information.svg"), @image-url("icons/information.svg"))
             : id == "menu-bar" ? Icons.menu
@@ -86,6 +92,11 @@ export global Bar {
             : id == "list" ? Icons.list-plain
             : id == "only-video" ? Icons.only-video-plain
             : id == "full" ? Icons.full-plain
+            : id == "leave-full" ? Icons.leave-full-plain
+            : id == "with-bars" ? Icons.only-video-plain
+            : id == "dock" ? { image: @image-url("icons/dock.svg"), colored: false }
+            : id == "undock" ? { image: @image-url("icons/undock.svg"), colored: false }
+            : id == "bar-look" ? { image: @image-url("icons/settings.svg"), colored: false }
             : id == "open-folder" ? Icons.folder-plain
             : id == "information" ? { image: @image-url("icons/information.svg"), colored: false }
             : id == "menu-bar" ? Icons.menu-plain
@@ -96,7 +107,8 @@ export global Bar {
             : id == "previous" ? Act.previous-file : id == "next" ? Act.next-file : id == "slower" ? Act.slower : id == "faster" ? Act.faster : id == "shuffle" ? Act.shuffle
             : id == "repeat" ? Act.repeat : id == "volume" ? Act.mute : id == "sound" ? Act.sound : id == "next-audio" ? Act.next-audio : id == "next-subtitle" ? Act.next-subtitle
             : id == "find-subtitles" ? Act.find-subtitles : id == "picture" ? Act.picture : id == "save-picture" ? Act.save-picture : id == "cut" ? Act.cut : id == "convert" ? Act.convert
-            : id == "record" ? Act.recorder : id == "cast" ? Act.cast : id == "list" ? Act.show-list : id == "only-video" ? Act.only-video : id == "full" ? Act.full-screen
+            : id == "record" ? Act.recorder : id == "cast" ? Act.cast : id == "list" ? Act.show-list : id == "only-video" || id == "with-bars" ? Act.only-video : id == "full" || id == "leave-full" ? Act.full-screen
+            : id == "dock" || id == "undock" ? Act.dock : id == "bar-look" ? Act.bar-look
             : id == "open-folder" ? Act.open-folder : id == "information" ? Act.information : id == "menu-bar" ? Act.menu-bar : Act.settings
     }
     // Only when something is open.

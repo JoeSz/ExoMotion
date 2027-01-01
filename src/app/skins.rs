@@ -12,7 +12,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 /// The names of the icons that a skin can bring, in the order of `Icons` in ui/theme.slint.
-const ICONS: [&str; 31] = [
+const ICONS: [&str; 32] = [
     "audio-volume-high",
     "audio-volume-muted",
     "audio-x-generic",
@@ -44,13 +44,15 @@ const ICONS: [&str; 31] = [
     "transform-crop",
     "show-menubar",
     "folder",
+    "view-restore",
 ];
 
 /// The pages of the settings that only ExoMotion has, and their icons; a skin that has these names changes them. (The others: ui/icons of exocommon.)
-const PAGES: [(&str, &str); 9] = [
+const PAGES: [(&str, &str); 10] = [
     ("page-toolbar", include_str!("../../ui/icons/pages/page-toolbar.svg")),
     ("page-keys", include_str!("../../ui/icons/pages/page-keys.svg")),
     ("page-playback", include_str!("../../ui/icons/pages/page-playback.svg")),
+    ("page-subtitles", include_str!("../../ui/icons/pages/page-subtitles.svg")),
     ("page-video", include_str!("../../ui/icons/pages/page-video.svg")),
     ("page-record", include_str!("../../ui/icons/pages/page-record.svg")),
     ("page-cut", include_str!("../../ui/icons/pages/page-cut.svg")),
@@ -166,7 +168,7 @@ thread_local! {
 
 /// Where the user puts skins: beside the settings.
 fn own_folder() -> Option<PathBuf> {
-    Some(crate::settings::recent()?.with_file_name("skins"))
+    crate::settings::own("skins")
 }
 
 /// There, and beside the program.
@@ -427,6 +429,11 @@ fn of_skin(skin: Option<&Skin>, name: &'static str) -> Option<String> {
 pub fn page_icon(skin: Option<&Skin>, name: &str) -> String {
     let (name, ours) = PAGES.iter().find(|(own, _)| *own == name).unwrap_or(&PAGES[PAGES.len() - 1]);
     of_skin(skin, name).unwrap_or_else(|| (*ours).into())
+}
+
+/// The icon of the skin for a page that all Exo programs have, if it brings one of this name.
+pub fn own_icon(skin: Option<&Skin>, name: &'static str) -> Option<String> {
+    of_skin(skin, name)
 }
 
 /// A page that all Exo programs have, with the icon of the skin, if it brings one of this name.

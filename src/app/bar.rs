@@ -54,19 +54,24 @@ impl App {
         }
         self.fit_icon_bar(window);
         let room = window.get_bar_room() - texts;
+        let mut chosen = toolbar::chosen(&self.settings.borrow().bar, toolbar::CONTROLS);
+        if window.get_bare() {
+            chosen = toolbar::over_picture(chosen, layout, self.settings.borrow().controls.docked);
+        }
+        let (full, only_video) = (window.get_full(), window.get_only_video());
+        let name = |list: &mut Vec<String>| {
+            list.iter_mut().for_each(|id| *id = toolbar::now_called(id, full, only_video).into());
+        };
         if layout > 0 {
             // (The times beside or between the buttons; the others have them beside the slider.)
             let times = match toolbar::LAYOUTS[layout] {
-                "line" => 130.0,
-                "capsules" => 150.0,
-                "centre" => 188.0,
+                "line" => 165.0,
+                "capsules" => 180.0,
+                "centre" => 200.0,
                 _ => 0.0,
             };
-            let places = toolbar::arrange(
-                layout,
-                &toolbar::chosen(&self.settings.borrow().bar, toolbar::CONTROLS),
-                room - times,
-            );
+            let mut places = toolbar::arrange(layout, &chosen, room - times);
+            places.left.iter_mut().chain(&mut places.right).chain([&mut places.middle]).for_each(name);
             if *self.places.borrow() != places {
                 window.set_bar_left(groups(&places.left));
                 window.set_bar_middle(list_model(&places.middle));
@@ -75,7 +80,8 @@ impl App {
             }
             return;
         }
-        let list = toolbar::fitting(&toolbar::chosen(&self.settings.borrow().bar, toolbar::CONTROLS), room);
+        let mut list = toolbar::fitting(&chosen, room);
+        name(&mut list);
         if *self.bar.borrow() != list {
             let model: Vec<SharedString> = list.iter().map(SharedString::from).collect();
             window.set_bar(ModelRc::new(VecModel::from(model)));

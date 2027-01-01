@@ -1,15 +1,16 @@
-//! What the program remembers: `settings.toml` in the folder `exomotion-data` beside the program; or in that of the user, if there are settings already, or where
-//! nothing can be written beside the program (exocommon/src/place.rs, the same for all Exo programs). Everything else that is remembered lies beside this file.
+//! What the program remembers: `settings.toml`, and where everything else lies that it keeps: in two places, for the settings and for the data, which the user can
+//! choose (the page "Storage"; exocommon/docs/new-in-0.8.0.md, the same for all Exo programs).
 use crate::look::Look;
 use crate::playlist::Repeat;
 use crate::skin::{Colors, OwnColors, Rgb};
 use crate::sound::{Bands, Sound};
 use crate::subtitles::SubtitleLook;
 use crate::talk_remote::Ways;
+use exocommon::storage::{Base, Kind, Old, Program, Storage};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
-use std::sync::OnceLock;
+use std::sync::{Mutex, MutexGuard, OnceLock};
 
 pub const LANGUAGES: [&str; 3] = ["hu", "de", "en"];
 /// In the order of `AppIcons` in ui/settings.slint and of `PICTURES` in src/app/options.rs; the first one is the usual one.
@@ -23,6 +24,39 @@ pub const ICONS: [&str; 8] = [
     "film-play",
     "ring-record",
 ];
+
+/// The controls while they lie over the picture.
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(default)]
+pub struct ControlsLook {
+    /// As wide as the picture, at its lower edge. (Otherwise they float a little above it.)
+    pub docked: bool,
+    /// In percent.
+    pub opacity: i32,
+}
+
+impl Default for ControlsLook {
+    fn default() -> ControlsLook {
+        ControlsLook { docked: false, opacity: 86 }
+    }
+}
+
+/// The small box below the time beside the slider.
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(default)]
+pub struct CounterLook {
+    /// "#rrggbb"; empty: a trace of the color of the text.
+    pub color: String,
+    /// In percent.
+    pub opacity: i32,
+    pub round: i32,
+}
+
+impl Default for CounterLook {
+    fn default() -> CounterLook {
+        CounterLook { color: String::new(), opacity: 12, round: 6 }
+    }
+}
 
 /// Which subtitles begin by themselves.
 #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Serialize)]
@@ -242,6 +276,8 @@ pub struct Settings {
     /// The sound of a video without settings of its own.
     pub sound: Sound,
     pub subtitle_look: SubtitleLook,
+    pub controls: ControlsLook,
+    pub counter: CounterLook,
     pub recorder: Recorder,
     pub remote: Remote,
     pub cutting: Cutting,
@@ -301,6 +337,8 @@ impl Default for Settings {
             bands: Bands::default(),
             sound: Sound::default(),
             subtitle_look: SubtitleLook::default(),
+            controls: ControlsLook::default(),
+            counter: CounterLook::default(),
             recorder: Recorder::default(),
             remote: Remote::default(),
             cutting: Cutting::default(),
@@ -313,23 +351,75 @@ impl Default for Settings {
     }
 }
 
-fn path() -> Option<PathBuf> {
-    // (For trials: not the settings of the user.)
-    if let Some(path) = std::env::var_os("EXOMOTION_SETTINGS").filter(|path| !path.is_empty()) {
-        return Some(path.into());
-    }
-    // (Asked once: the answer would be another one as soon as something is written.)
-    static FOLDER: OnceLock<PathBuf> = OnceLock::new();
-    let folder = FOLDER.get_or_init(|| {
-        let user = exocommon::place::user_folder("exomotion");
-        exocommon::place::choose("exomotion-data", &user, "settings.toml")
+const WHAT: &[(Kind, &str, &str)] = &[
+    (Kind::Settings, "settings.toml", "settings.toml"),
+    (Kind::Settings, "plugins", "plugins"),
+    (Kind::Settings, "skins", "skins"),
+    (Kind::Data, "recent.txt", "recent.txt"),
+    (Kind::Data, "memory.db", "memory.db"),
+    (Kind::Data, "crash.txt", "crash.txt"),
+    (Kind::Data, "mpv", "mpv"),
+    (Kind::Data, "ffmpeg", "ffmpeg"),
+    (Kind::Data, "tools", "tools"),
+];
+/// What this program keeps, and where it lay until 0.25. (The small programs for less noise are written anew when they are needed: src/noise.rs.)
+static KEEPS: Program = Program {
+    name: "motion",
+    settings: &["settings.toml", "plugins", "skins"],
+    data: &["recent.txt", "memory.db", "crash.txt", "mpv", "ffmpeg", "tools"],
+    secret: &[],
+    large: &["mpv", "ffmpeg", "tools"],
+    models: &[],
+    old: &[
+        Old { base: Base::Program, folder: "exomotion-data", what: WHAT },
+        Old { base: Base::Config, folder: "exomotion", what: WHAT },
+        Old { base: Base::Data, folder: "exomotion", what: &[(Kind::Data, "tools", "tools")] },
+    ],
+};
+
+/// Kept until the end: as long as it is there, another start sees that this one runs.
+static STORAGE: OnceLock<Mutex<Storage>> = OnceLock::new();
+
+/// At the start, before anything is opened. `again`: the one before this may not have ended yet.
+pub fn open_storage(again: bool) {
+    STORAGE.get_or_init(|| {
+        // (For trials: not the settings of the user.)
+        let trial = std::env::var_os("EXOMOTION_SETTINGS").filter(|path| !path.is_empty()).map(PathBuf::from);
+        Mutex::new(match trial.as_ref().and_then(|file| file.parent()) {
+            Some(folder) => Storage::in_one(&KEEPS, folder),
+            None if again => Storage::open_again(&KEEPS, &mut |_, _| ()),
+            None => Storage::open(&KEEPS),
+        })
     });
-    folder.is_absolute().then(|| folder.join("settings.toml"))
 }
 
-/// Where the program keeps what was opened last.
-pub fn recent() -> Option<PathBuf> {
-    Some(path()?.with_file_name("recent.txt"))
+/// `None`: it is not open (in a test).
+pub fn storage() -> Option<MutexGuard<'static, Storage>> {
+    Some(STORAGE.get()?.lock().unwrap_or_else(|err| err.into_inner()))
+}
+
+/// One of the names in `KEEPS`, or something that can be made anew.
+fn file(kind: Kind, name: &str) -> Option<PathBuf> {
+    Some(storage()?.file(kind, name)).filter(|path| path.is_absolute())
+}
+
+fn path() -> Option<PathBuf> {
+    file(Kind::Settings, "settings.toml")
+}
+
+/// Beside the settings: what the user puts there himself.
+pub fn own(name: &str) -> Option<PathBuf> {
+    file(Kind::Settings, name)
+}
+
+pub fn data(name: &str) -> Option<PathBuf> {
+    file(Kind::Data, name)
+}
+
+/// (A mistake may happen while the storage is being used: then nothing is waited for.)
+pub fn crash_file() -> Option<PathBuf> {
+    let storage = STORAGE.get()?.try_lock().ok()?;
+    Some(storage.file(Kind::Data, "crash.txt"))
 }
 
 impl Settings {

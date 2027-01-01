@@ -82,6 +82,24 @@ const FORMAT_FLAG: c_int = 3;
 const FORMAT_DOUBLE: c_int = 5;
 const END_FILE_ERROR: c_int = 4;
 
+const FORMAT_MAP: c_int = 8;
+
+/// `mpv_node`
+#[repr(C)]
+struct Node {
+    /// A number, or a pointer.
+    value: u64,
+    format: c_int,
+}
+
+/// `mpv_node_list`
+#[repr(C)]
+struct NodeList {
+    count: c_int,
+    values: *mut Node,
+    keys: *mut *mut c_char,
+}
+
 /// What mpv tells.
 #[derive(Debug, PartialEq)]
 pub enum Event {
@@ -107,6 +125,8 @@ pub enum Event {
 pub struct Mpv {
     handle: Handle,
     command: unsafe extern "C" fn(Handle, u64, *const *const c_char) -> c_int,
+    answer: unsafe extern "C" fn(Handle, *const *const c_char, *mut Node) -> c_int,
+    free: unsafe extern "C" fn(*mut Node),
     set: unsafe extern "C" fn(Handle, u64, *const c_char, c_int, *mut c_void) -> c_int,
     observe: unsafe extern "C" fn(Handle, u64, *const c_char, c_int) -> c_int,
     get: unsafe extern "C" fn(Handle, u64, *const c_char, c_int) -> c_int,
@@ -156,11 +176,15 @@ fn library() -> PathBuf {
 
 /// What stands in the place of mpv while it is missing: every order is taken and nothing happens.
 mod nobody {
-    use super::{c_char, c_int, c_void, Handle, Param, RawEvent};
+    use super::{c_char, c_int, c_void, Handle, Node, Param, RawEvent};
 
     pub extern "C" fn command(_: Handle, _: u64, _: *const *const c_char) -> c_int {
         -1
     }
+    pub extern "C" fn answer(_: Handle, _: *const *const c_char, _: *mut Node) -> c_int {
+        -1
+    }
+    pub extern "C" fn free(_: *mut Node) {}
     pub extern "C" fn set(_: Handle, _: u64, _: *const c_char, _: c_int, _: *mut c_void) -> c_int {
         -1
     }
@@ -198,6 +222,8 @@ impl Mpv {
         Mpv {
             handle: std::ptr::null_mut(),
             command: nobody::command,
+            answer: nobody::answer,
+            free: nobody::free,
             set: nobody::set,
             observe: nobody::observe,
             get: nobody::observe,
@@ -237,6 +263,8 @@ impl Mpv {
             let mpv = Mpv {
                 handle: create(),
                 command: find!("mpv_command_async"),
+                answer: find!("mpv_command_ret"),
+                free: find!("mpv_free_node_contents"),
                 set: find!("mpv_set_property_async"),
                 observe: find!("mpv_observe_property"),
                 get: find!("mpv_get_property_async"),
@@ -277,6 +305,38 @@ impl Mpv {
             words.iter().map(|word| word.as_ptr()).chain([std::ptr::null()]).collect();
         // SAFETY: a list that ends with null; mpv copies the texts before it returns.
         unsafe { (self.command)(self.handle, 0, list.as_ptr()) };
+    }
+
+    /// From where to where these lines of .ass reach, without showing them; `size`: what they are measured in. `None`: nothing is known, or nothing would be seen.
+    /// Waits for mpv: never on the thread of the window.
+    pub fn width(&self, lines: &str, size: &(String, String)) -> Option<f64> {
+        // (A number of its own, so that nothing that is shown goes away: src/app/hdr.rs has 1, src/painter.rs 2.)
+        let words =
+            ["osd-overlay", "3", "ass-events", lines, &size.0, &size.1, "0", "yes", "yes"].map(c_string);
+        let list: Vec<*const c_char> =
+            words.iter().map(|word| word.as_ptr()).chain([std::ptr::null()]).collect();
+        let mut node = Node { value: 0, format: 0 };
+        // SAFETY: a list that ends with null. What mpv gives is read as its format says, and given back.
+        unsafe {
+            if (self.answer)(self.handle, list.as_ptr(), &mut node) < 0 {
+                return None;
+            }
+            let (mut from, mut to) = (None, None);
+            if node.format == FORMAT_MAP && node.value != 0 {
+                let map = &*(node.value as usize as *const NodeList);
+                for at in 0..map.count.max(0) as usize {
+                    let one = &*map.values.add(at);
+                    let number = (one.format == FORMAT_DOUBLE).then(|| f64::from_bits(one.value));
+                    match CStr::from_ptr(*map.keys.add(at)).to_bytes() {
+                        b"x0" => from = number,
+                        b"x1" => to = number,
+                        _ => {}
+                    }
+                }
+            }
+            (self.free)(&mut node);
+            Some(to? - from?).filter(|wide| *wide > 0.0)
+        }
     }
 
     pub fn set(&self, name: &str, value: &str) {

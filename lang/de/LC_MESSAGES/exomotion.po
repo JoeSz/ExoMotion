@@ -159,8 +159,6 @@ msgstr "Zu einer Zeit springen…"
 msgid "Track"
 msgstr "Tonspur"
 
-msgid "Sound track"
-msgstr "Tonspur"
 
 msgid "Output"
 msgstr "Ausgabe"
@@ -738,8 +736,6 @@ msgstr "Schriftart"
 msgid "The usual one"
 msgstr "Die übliche"
 
-msgid "On a dark box"
-msgstr "Auf dunklem Kasten"
 
 msgid "Counts for all videos. Subtitles with a look of their own (.ass) keep it."
 msgstr "Gilt für alle Videos. Untertitel mit eigenem Aussehen (.ass) behalten es."
@@ -1617,8 +1613,6 @@ msgstr "Fett"
 msgid "Italic"
 msgstr "Kursiv"
 
-msgid "Font, size, color and place. Opens beside the video, so you see at once how it looks."
-msgstr "Schriftart, Größe, Farbe und Platz. Öffnet sich neben dem Video, so sehen Sie das Ergebnis sofort."
 
 msgid "Media information…"
 msgstr "Medieninformationen…"
@@ -1760,3 +1754,75 @@ msgstr "wenn sie zwei Zeilen haben."
 
 msgid "Own color…"
 msgstr "Eigene Farbe…"
+
+msgid "Across the whole width, at the lower edge"
+msgstr "Über die ganze Breite, am unteren Rand"
+
+msgid "Floating over the picture"
+msgstr "Schwebend über dem Bild"
+
+msgid "Look of the controls…"
+msgstr "Aussehen der Bedienung…"
+
+msgid "Look of the controls"
+msgstr "Aussehen der Bedienung"
+
+msgid "Line height"
+msgstr "Zeilenabstand"
+
+msgid "With a shadow"
+msgstr "Mit Schatten"
+
+msgid "Opacity"
+msgstr "Deckkraft"
+
+msgid "Distance"
+msgstr "Abstand"
+
+msgid "On a box"
+msgstr "Auf einem Kasten"
+
+msgid "Corners"
+msgstr "Ecken"
+
+msgid "The time beside the slider"
+msgstr "Die Zeit neben dem Regler"
+
+msgid "Size of the letters"
+msgstr "Schriftgröße"
+
+msgid "All settings of the subtitles…"
+msgstr "Alle Einstellungen der Untertitel…"
+
+msgid "Set it beside the video"
+msgstr "Neben dem Video einstellen"
+
+msgid "The same in a small panel over the picture, where you see at once how it looks. Also in the menu Subtitles."
+msgstr "Dasselbe in einem kleinen Feld über dem Bild, wo Sie das Ergebnis sofort sehen. Auch im Menü Untertitel."
+
+msgid "100: at the lower edge, 0: at the upper one."
+msgstr "100: am unteren Rand, 0: am oberen."
+
+msgid "Shadow"
+msgstr "Schatten"
+
+msgid "Box behind the text"
+msgstr "Kasten hinter dem Text"
+
+msgid "Round corners"
+msgstr "Abgerundete Ecken"
+
+msgid "The controls over the picture (full screen, only the video)"
+msgstr "Die Bedienung über dem Bild (Vollbild, nur das Video)"
+
+msgid "Otherwise they float a little above it. For the usual layout and “Center”."
+msgstr "Sonst schwebt sie etwas darüber. Für die übliche Anordnung und „Mitte“."
+
+msgid "Color of the box behind it"
+msgstr "Farbe des Kastens dahinter"
+
+msgid "Settings, keys, your own skins and plugins. Small: worth a backup."
+msgstr "Einstellungen, Tasten, eigene Skins und Plugins. Klein: eine Sicherung wert."
+
+msgid "Where you were in each video, and programs that were loaded for ExoMotion."
+msgstr "Wo Sie in jedem Video waren, und Programme, die für ExoMotion geladen wurden."

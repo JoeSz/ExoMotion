@@ -5,6 +5,7 @@ import { BarText } from "parts.slint";
 import { Icon, Icons, Theme } from "theme.slint";
 import { Act, Bar } from "bar.slint";
 import { CutPart } from "cutter.slint";
+import { Counter } from "counter.slint";
 import { FlatSlider } from "flat_slider.slint";
 import { IconButton } from "icon_button.slint";
 
@@ -83,6 +84,7 @@ component Item inherits HorizontalLayout {
                 enabled: root.state.usable && !root.state.untouched;
                 width: root.slider-width;
                 maximum: 200;
+                usual: 100;
                 ink: root.way;
                 rail: root.ink;
                 value <=> root.volume;
@@ -190,7 +192,7 @@ export component Arranged inherits Rectangle {
     callback set-volume(float);
 
     property <string> more: (root.speed == "" ? "" : "   " + root.speed) + (root.saving == "" ? "" : "   " + @tr("Saving: {}", root.saving));
-    property <string> times: root.now + (root.whole == "" ? "" : " / " + root.whole) + root.more;
+    property <string> times: root.now + (root.whole == "" ? "" : " / " + root.whole);
     // White over the picture, where there is nothing behind the signs.
     property <brush> free-ink: root.floats ? white : Theme.foreground;
 
@@ -214,7 +216,9 @@ export component Arranged inherits Rectangle {
             padding-bottom: 4px;
             spacing: 4px;
             for group in root.left: Items { ids: group.ids; state: root.state; volume <=> root.volume; act(what) => { root.act(what); } set-volume(to) => { root.set-volume(to); } }
-            Times { horizontal-stretch: 1; text: "  " + root.times; overflow: elide; }
+            Rectangle { width: 4px; }
+            Counter { text: root.times; both: true; }
+            Times { horizontal-stretch: 1; min-width: 0px; text: root.more; overflow: elide; }
             for group in root.right: Items { ids: group.ids; state: root.state; volume <=> root.volume; act(what) => { root.act(what); } set-volume(to) => { root.set-volume(to); } }
         }
     }
@@ -240,7 +244,7 @@ export component Arranged inherits Rectangle {
             HorizontalLayout {
                 spacing: 7px;
                 for group in root.left: Capsule { floats: root.floats; Items { ids: group.ids; state: root.state; volume <=> root.volume; act(what) => { root.act(what); } set-volume(to) => { root.set-volume(to); } } }
-                if root.now != "": Capsule { floats: root.floats; Times { text: "  " + root.times + "  "; } }
+                if root.now != "": Capsule { floats: root.floats; Rectangle { width: 4px; } Counter { text: root.times; both: true; bare: true; } Times { text: root.more; } Rectangle { width: 4px; } }
                 Rectangle { horizontal-stretch: 1; min-width: 0px; }
                 for group in root.right: Capsule { floats: root.floats; Items { ids: group.ids; state: root.state; volume <=> root.volume; act(what) => { root.act(what); } set-volume(to) => { root.set-volume(to); } } }
             }
@@ -259,7 +263,7 @@ export component Arranged inherits Rectangle {
             spacing: 2px;
             HorizontalLayout {
                 spacing: 10px;
-                if box.simple: Times { text: root.now; color: box.ink; }
+                if box.simple: Counter { text: root.now; ink: box.ink; }
                 FlatSlider {
                     name: @tr("Position");
                     enabled: root.state.loaded && root.duration > 0;
@@ -274,7 +278,8 @@ export component Arranged inherits Rectangle {
                     released(to) => { root.dragging = false; root.go-to(to); }
                     changed told => { root.hovered = self.hovered ? self.hovered-value : -1; root.hovered-x = self.absolute-position.x - root.absolute-position.x + self.hovered-x; }
                 }
-                if box.simple: Times { text: root.whole + root.more; color: box.ink; }
+                if box.simple: Counter { text: root.whole; runs: false; ink: box.ink; }
+                if box.simple && root.more != "": Times { text: root.more; color: box.ink; }
             }
             Rectangle {
                 vertical-stretch: 1;
@@ -288,7 +293,7 @@ export component Arranged inherits Rectangle {
                     x: (parent.width - self.width) / 2;
                     width: self.preferred-width;
                     spacing: 10px;
-                    if !box.simple: Times { width: 84px; text: root.now; horizontal-alignment: TextHorizontalAlignment.right; }
+                    if !box.simple: Counter { text: root.now; }
                     Items {
                         ids: root.middle;
                         ink: box.ink;
@@ -302,8 +307,9 @@ export component Arranged inherits Rectangle {
                         act(what) => { root.act(what); }
                         set-volume(to) => { root.set-volume(to); }
                     }
-                    if !box.simple: Times { width: 84px; text: root.whole + root.more; overflow: elide; }
+                    if !box.simple: Counter { text: root.whole; runs: false; }
                 }
+                if !box.simple && root.more != "": Times { x: centre.x + centre.width; width: 84px; height: parent.height; text: root.more; overflow: elide; }
                 HorizontalLayout {
                     x: box.simple ? centre.x + centre.width + 14px : parent.width - self.width;
                     width: self.preferred-width;
@@ -323,7 +329,7 @@ export component Arranged inherits Rectangle {
             spacing: 10px;
             HorizontalLayout {
                 spacing: 10px;
-                Times { text: root.now; color: white; }
+                Counter { text: root.now; ink: white; }
                 FlatSlider {
                     name: @tr("Position");
                     enabled: root.state.loaded && root.duration > 0;
@@ -335,7 +341,8 @@ export component Arranged inherits Rectangle {
                     released(to) => { root.dragging = false; root.go-to(to); }
                     changed told => { root.hovered = self.hovered ? self.hovered-value : -1; root.hovered-x = self.absolute-position.x - root.absolute-position.x + self.hovered-x; }
                 }
-                Times { text: root.whole + root.more; color: white; }
+                Counter { text: root.whole; runs: false; ink: white; }
+                if root.more != "": Times { text: root.more; color: white; }
             }
             HorizontalLayout {
                 alignment: center;
@@ -388,9 +395,10 @@ export component Arranged inherits Rectangle {
                 changed told => { root.hovered = self.hovered ? self.hovered-value : -1; root.hovered-x = self.hovered-x + 22px; }
             }
             HorizontalLayout {
-                Times { text: root.now; color: white; }
+                Counter { text: root.now; ink: white; }
                 Rectangle { horizontal-stretch: 1; }
-                Times { text: root.whole + root.more; color: white; }
+                if root.more != "": Times { text: root.more + "  "; color: white; }
+                Counter { text: root.whole; runs: false; ink: white; }
             }
         }
     }
@@ -412,10 +420,10 @@ export component Arranged inherits Rectangle {
             changed told => { root.hovered = self.hovered ? self.hovered-value : -1; root.hovered-x = self.hovered-x + 14px; }
         }
         HorizontalLayout {
-            height: 16px;
-            Times { text: root.now; font-size: 12px; }
+            height: 20px;
+            Counter { text: root.now; letters: 12px; }
             Times { horizontal-stretch: 1; text: root.more; font-size: 12px; horizontal-alignment: center; overflow: elide; }
-            Times { text: root.whole; font-size: 12px; }
+            Counter { text: root.whole; runs: false; letters: 12px; }
         }
         HorizontalLayout {
             height: 54px;

@@ -313,8 +313,10 @@ impl App {
                 }
             }
             "MBTN_LEFT_DBL" if down => {
-                if drawn_bar::hit(&self.view(window, &state), self.hdr.mouse.get()) == Hit::Nothing {
-                    fill_monitor(window, false);
+                match drawn_bar::hit(&self.view(window, &state), self.hdr.mouse.get()) {
+                    Hit::Nothing => fill_monitor(window, false),
+                    Hit::Volume(_) => self.set_volume(100.0),
+                    _ => {}
                 }
             }
             "WHEEL_UP" if !up => self.act(Act::Louder),
