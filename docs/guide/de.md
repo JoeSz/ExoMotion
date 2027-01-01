@@ -176,6 +176,8 @@ Untertitel neben dem Video (`film.srt`, `film.en.srt`) beginnen von selbst; ande
 - **Untertitel**: welche, oder keine; **V** nimmt die nächsten, **Umschalt+V** blendet sie aus.
 - **Zweite Untertitel (oben)** zeigt gleichzeitig eine andere Sprache: gut zum Lernen.
 - **Aussehen der Untertitel** (Strg+Alt+E): Schriftart (alle dieses Computers), fett, kursiv, Größe, Position, Kontur, beliebige Farbe oder auf dunklem Kasten. Auch unter **Einstellungen → Wiedergabe**. Untertitel mit eigenem Aussehen (`.ass`) behalten es.
+  Wo gerade keine Untertitel sind, zeigen zwei Zeilen, wie sie aussehen werden. Das Feld neben der Farbliste öffnet eine Farbauswahl für jede andere Farbe.
+- Wenn die Bedienung über dem Bild liegt (Vollbild, nur das Video, die Anordnungen Insel und Schwebend), rücken die Untertitel darüber und kehren mit ihr an ihren Platz zurück.
 - **G** und **H** verschieben sie in der Zeit. Oder nach Gehör: Drücken Sie **Umschalt+H**, wenn Sie einen Satz hören, und **Umschalt+J**, wenn Sie ihn lesen.
 
 **Untertitel → Untertitel im Internet suchen** öffnet eine Website für Untertitel in Ihrem Browser, mit dem Namen des Films: feliratok.eu oder eine andere, die Sie unter **Einstellungen → Wiedergabe** angeben. ExoMotion selbst fragt niemanden.

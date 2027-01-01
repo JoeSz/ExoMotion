@@ -15,7 +15,7 @@ pub const LOUDER: f64 = 5.0;
 /// One step of the keys for sound or subtitles that come too early or too late, in seconds.
 pub const DELAY: f64 = 0.05;
 /// What "File information" tells and what the look of the picture needs, by the names of mpv.
-const DETAILS: [&str; 32] = [
+const DETAILS: [&str; 37] = [
     "metadata",
     "metadata/by-key/title",
     "metadata/by-key/artist",
@@ -49,6 +49,12 @@ const DETAILS: [&str; 32] = [
     "video-target-params/gamma",
     "osd-width",
     "osd-height",
+    // What is left free around the video in what mpv draws on, and what the subtitles say now.
+    "osd-dimensions/ml",
+    "osd-dimensions/mr",
+    "osd-dimensions/mt",
+    "osd-dimensions/mb",
+    "sub-text",
 ];
 /// What was found about black bars. mpv only tells it when it is asked (`Mpv::ask`).
 pub const BARS: &str = "vf-metadata/exo-crop";
@@ -608,13 +614,28 @@ impl Player {
         self.fit_sound();
     }
 
+    /// (Their place is set with `place_subtitles`: it also depends on what lies over the picture.)
     pub fn set_subtitle_look(&self, look: &SubtitleLook) {
-        for (name, value) in look.options() {
+        for (name, value) in look.options().into_iter().filter(|(name, _)| *name != "sub-pos") {
             self.mpv.set(name, &value);
         }
         for (name, value) in look.options_for_place() {
             self.mpv.set(&name, &value);
         }
+    }
+
+    pub fn place_subtitles(&self, place: i32) {
+        self.mpv.set("sub-pos", &place.to_string());
+    }
+
+    /// What `SubtitleLook::sample` gives, for a moment; empty: nothing any more.
+    pub fn write_sample(&self, text: &str) {
+        self.mpv.command(&[
+            "expand-properties",
+            "show-text",
+            text,
+            if text.is_empty() { "1" } else { "350" },
+        ]);
     }
 
     /// A short text at the upper right of the picture, in the look of the subtitles.

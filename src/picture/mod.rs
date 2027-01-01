@@ -31,3 +31,15 @@ pub struct Area {
     pub window_width: f32,
     pub window_height: f32,
 }
+
+impl Area {
+    /// How much of the window is below it.
+    pub fn below(&self) -> f32 {
+        (self.window_height - self.y - self.height).max(0.0)
+    }
+
+    /// Bars of the window are above or below it.
+    pub fn has_bars(&self) -> bool {
+        self.y > 0.0 || self.below() > 0.0
+    }
+}

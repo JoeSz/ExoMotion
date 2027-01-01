@@ -2,8 +2,8 @@
 
 Languages: English · [Magyar](skins.hu.md) · [Deutsch](skins.de.md)
 
-A skin changes the colours and the icons of the program. It is a folder with a file `skin.toml` and, if you like, a folder `icons`. There is no
-program in it, only colours and pictures. ExoImageViewer, ExoImageBrowser and ExoMotion read the same format, so one skin works in all three.
+A skin changes the colors and the icons of the program. It is a folder with a file `skin.toml` and, if you like, a folder `icons`. There is no
+program in it, only colors and pictures. ExoImageViewer, ExoImageBrowser and ExoMotion read the same format, so one skin works in all three.
 
 The program looks for such folders in `skins` beside its settings file (**Settings → Appearance → Open folder**) and in `skins` beside the program. If both
 have a folder of the same name, the one beside the settings file is taken. The skin is chosen in **Settings → Appearance**.
@@ -41,17 +41,17 @@ border = "#2b3547"
 canvas = "#0a0e15"        # around the picture or the video
 
 [icons]
-one-color = true          # all icons of the skin are drawn in the colour of the text
+one-color = true          # all icons of the skin are drawn in the color of the text
 ```
 
-- **Everything but `api` and `name` can be left out.** A colour or an icon that is missing stays as it is without a skin.
+- **Everything but `api` and `name` can be left out.** A color or an icon that is missing stays as it is without a skin.
 - With `[light]` and `[dark]` the program follows its setting "Light or dark". With only one of them it always has that one.
 - With neither of them the skin only changes icons.
-- Colours are written `#rrggbb`. The text on `accent` is black or white, whichever can be read better.
+- Colors are written `#rrggbb`. The text on `accent` is black or white, whichever can be read better.
 - In full screen it stays black around the video, whatever `canvas` says.
 - A key that the program does not know is ignored. A skin with an `api` that is too new is not used, and the settings say so.
 
-On Linux the buttons, fields and menus take the colours of the skin, too. On Windows and macOS they keep the light or dark colours of the system, and
+On Linux the buttons, fields and menus take the colors of the skin, too. On Windows and macOS they keep the light or dark colors of the system, and
 everything else takes those of the skin.
 
 ## Icons
@@ -64,13 +64,13 @@ damaged is no problem: the program takes its own icon.
 - Copy the files themselves, without folders. The sets have a folder for each size; 22 or 24 is right: `cp -L /usr/share/icons/Papirus/22x22/actions/*.svg icons/`,
   the folders and drives are in `places` and `devices`. `-L` copies the pictures and not the links that many of them are.
 - Files that the program does not know do no harm.
-- If the icons of the set are all grey, write `one-color = true`, or they can hardly be seen on dark windows.
+- If the icons of the set are all gray, write `one-color = true`, or they can hardly be seen on dark windows.
 - A name may end in `-symbolic`, as with GNOME. If there are both, the one without it is taken.
-- Mind the licence of the set if you pass the skin on.
+- Mind the license of the set if you pass the skin on.
 
 The icons are shown between 16 and 48 pixels, so draw them on a square of 24 or 32 and leave out small details.
 
-With `one-color = true` only the form of the icons counts: they are drawn in the colour of the text, light on dark and dark on light.
+With `one-color = true` only the form of the icons counts: they are drawn in the color of the text, light on dark and dark on light.
 
 The icons of ExoMotion:
 
@@ -98,7 +98,7 @@ The icons of ExoMotion:
 | `view-media-playlist` | show the list | `view-list-details`, `view-list` |
 | `view-refresh` | look again | |
 | `window-close` | close, take away | `dialog-close` |
-| `color-picker` | brightness and colours | `color-select` |
+| `color-picker` | brightness and colors | `color-select` |
 | `draw-text` | subtitles | `insert-text` |
 | `edit-find` | look for subtitles | `magnifier` |
 | `media-record` | record the screen | |
@@ -108,11 +108,11 @@ The icons of ExoMotion:
 | `show-menubar` | the menu bar | `application-menu`, `show-menu`, `open-menu` |
 | `folder` | open a folder | `folder-video`, `folder-videos` |
 
-The settings window shows line icons in the colour of the text with every skin. A skin that wants others there brings them under these names: `page-general`, `page-look`, `page-toolbar`, `page-keys`, `page-playback`, `page-video`, `page-system`, `page-status`, `page-plugins`, `page-record`, `page-cut`, `page-cast`, `page-remote`, `page-other`.
+The settings window shows line icons in the color of the text with every skin. A skin that wants others there brings them under these names: `page-general`, `page-look`, `page-toolbar`, `page-keys`, `page-playback`, `page-video`, `page-system`, `page-status`, `page-plugins`, `page-record`, `page-cut`, `page-cast`, `page-remote`, `page-other`.
 
-The colours can also be changed by the user in the settings. That is kept in the settings of the program (`[own-colors."FOLDER".dark]`), never in the files of the skin.
+The colors can also be changed by the user in the settings. That is kept in the settings of the program (`[own-colors."FOLDER".dark]`), never in the files of the skin.
 
-Whatever a skin does not bring comes from the icons of ExoMotion itself: the coloured ones of Papirus, or, with `one-color = true` and in the layouts "Simple" and "Floating", plain ones in the colour of the text. The logo of the program is not replaced.
+Whatever a skin does not bring comes from the icons of ExoMotion itself: the colored ones of Papirus, or, with `one-color = true` and in the layouts "Simple" and "Floating", plain ones in the color of the text. The logo of the program is not replaced.
 
 ## Trying it
 

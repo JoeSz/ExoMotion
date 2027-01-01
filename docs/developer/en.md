@@ -8,7 +8,7 @@ How the program is built, how to run and test it, and how to add something: a pl
 | I want to … | Read |
 |---|---|
 | … add a function without touching the program | [A first plugin](#a-first-plugin), then [Writing a plugin](../plugins.md) |
-| … change colours and icons | [Making a skin](../skins.md) (no programming) |
+| … change colors and icons | [Making a skin](../skins.md) (no programming) |
 | … translate it into my language | [Texts and languages](#texts-and-languages) |
 | … build it, or change the program itself | [Building](#building) and everything after it |
 | … report a fault | [Faults and proposals](#faults-and-proposals) |
@@ -29,7 +29,7 @@ flowchart LR
 
 | Folder | What is in it |
 |---|---|
-| `ui/` | the windows; `main.slint` is the main one, `words.slint` has the texts that are used from Rust, `layouts.slint` the seven layouts, `theme.slint` colours and icons |
+| `ui/` | the windows; `main.slint` is the main one, `words.slint` has the texts that are used from Rust, `layouts.slint` the seven layouts, `theme.slint` colors and icons |
 | `src/app.rs`, `src/app/` | what happens when something is clicked: one file for each window or subject |
 | `src/` | the work itself, one file for each subject: `player.rs` the orders for mpv, `memory.rs` what is remembered, `keys.rs`, `web.rs`, `update.rs` … The first lines of every file say what it is for. |
 | `src/picture/` | how the picture of mpv gets into the window: `qt.rs` on Linux, `gl.rs` on Windows |
@@ -160,7 +160,7 @@ Every message, and the second kind of plugin (a library that is loaded into the 
 
 ## Skins
 
-A skin is a folder, or a zip file, with a `skin.toml` and, if you like, some icons: colours and pictures, no program. The same skin works in ExoImageViewer, ExoImageBrowser and ExoMotion. The icons of a Linux icon set can be copied as they are.
+A skin is a folder, or a zip file, with a `skin.toml` and, if you like, some icons: colors and pictures, no program. The same skin works in ExoImageViewer, ExoImageBrowser and ExoMotion. The icons of a Linux icon set can be copied as they are.
 Everything about it: **[Making a skin](../skins.md)**.
 
 ## Texts and languages

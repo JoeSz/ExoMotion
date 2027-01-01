@@ -25,6 +25,8 @@ export global Words {
     pure public function subtitle(name: string) -> string { return @tr("Subtitles: {}", name); }
     pure public function pause() -> string { return @tr("Pause"); }
     pure public function no-subtitles() -> string { return @tr("No subtitles"); }
+    // Two lines, to see how subtitles look where there are none at the moment.
+    pure public function subtitle-sample() -> string { return @tr("This is how subtitles look") + "\n" + @tr("when they have two lines."); }
     pure public function audio-delay(ms: int) -> string { return @tr("Sound {} ms later", ms); }
     pure public function audio-ahead(ms: int) -> string { return @tr("Sound {} ms earlier", ms); }
     pure public function audio-in-time() -> string { return @tr("Sound as in the file"); }
@@ -109,7 +111,7 @@ export global Words {
     pure public function only-camera(name: string) -> string { return @tr("Only the camera: {}", name); }
     pure public function no-camera(reason: string) -> string { return @tr("The camera cannot be shown: {}", reason); }
     pure public function cast-failed(reason: string) -> string { return @tr("It cannot be played there: {}", reason); }
-    pure public function hdr-output(works: bool) -> string { return works ? @tr("HDR") : @tr("The monitor does not take HDR: usual colours."); }
+    pure public function hdr-output(works: bool) -> string { return works ? @tr("HDR") : @tr("The monitor does not take HDR: usual colors."); }
     pure public function headphones(on: bool) -> string { return on ? @tr("Surround sound for headphones: on") : @tr("Surround sound for headphones: off"); }
     pure public function only-files() -> string { return @tr("Only files of this computer can be played on another device."); }
     pure public function cast-converts() -> string { return @tr("The device does not know this format: it is converted while it plays."); }
@@ -139,7 +141,7 @@ export global Words {
             : note == 3 ? @tr("Dolby Vision: left out, its extra data would be lost. Only x265 and AV1 keep it, and only of the kinds 8 and 10.")
             : note == 4 ? @tr("Stopped.")
             : note == 5 ? @tr("Without the subtitles that are pictures: they do not fit into this form.")
-            : note == 6 ? @tr("HDR became usual colours.")
+            : note == 6 ? @tr("HDR became usual colors.")
             : note == 7 ? @tr("Take care: data for HDR are missing in the new file.")
             : note == 8 ? @tr("It could not be joined exactly, so the whole part was packed again.")
             : note == 9 ? @tr("This video cannot be cut exactly; it begins a little earlier.")
@@ -253,7 +255,7 @@ export global Words {
             : id == "mirror" ? @tr("Left and right swapped")
             : id == "flip" ? @tr("Upside down")
             : id == "combs" ? @tr("Remove combs (deinterlacing)")
-            : id == "picture" ? @tr("Brightness and colours…")
+            : id == "picture" ? @tr("Brightness and colors…")
             : id == "save-picture" ? @tr("Save this picture")
             : id == "show-picture" ? @tr("Save and open in ExoImageViewer")
             : id == "private" ? @tr("Remember nothing for now")

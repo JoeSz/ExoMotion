@@ -8,6 +8,8 @@ pub const HEIGHT: f64 = 1080.0;
 /// So many times larger than in our window.
 const LARGER: f64 = 1.5;
 const EDGE: f64 = 24.0;
+/// Here it begins.
+pub const TOP: f64 = HEIGHT - 150.0;
 const ACCENT: &str = "E9AE3D";
 
 /// What is seen now.
@@ -92,7 +94,7 @@ const VOLUME_SLIDER: f64 = 120.0 * LARGER;
 
 fn places(view: &View) -> Places {
     let width = (view.width - 2.0 * EDGE).min(1400.0);
-    let (left, top) = ((view.width - width) / 2.0, HEIGHT - 150.0);
+    let (left, top) = ((view.width - width) / 2.0, TOP);
     let room = width - 2.0 * EDGE;
     let list = fitting(&view.buttons, (room / LARGER) as f32);
     let size = |id: &str| match id {

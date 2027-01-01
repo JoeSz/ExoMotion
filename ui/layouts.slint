@@ -17,7 +17,7 @@ export struct BarState {
 
 export global Layouts {
     public pure function name(layout: int) -> string {
-        layout == 0 ? @tr("The usual one") : layout == 1 ? @tr("Line") : layout == 2 ? @tr("Capsules") : layout == 3 ? @tr("Centre")
+        layout == 0 ? @tr("The usual one") : layout == 1 ? @tr("Line") : layout == 2 ? @tr("Capsules") : layout == 3 ? @tr("Center")
             : layout == 4 ? @tr("Island") : layout == 5 ? @tr("Side panel") : layout == 6 ? @tr("Simple") : @tr("Floating")
     }
 }

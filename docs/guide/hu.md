@@ -176,6 +176,8 @@ A videó melletti felirat (`film.srt`, `film.en.srt`) magától elindul; mást a
 - **Felirat**: melyik legyen, vagy egyik sem; a **V** a következőre vált, a **Shift+V** elrejti.
 - A **Második felirat (felül)** egyszerre egy másik nyelvet is mutat: nyelvtanuláshoz jó.
 - **A felirat kinézete** (Ctrl+Alt+E): betűtípus (a gép összes betűtípusa), félkövér, dőlt, méret, hely, körvonal, tetszőleges szín, vagy sötét háttéren. A **Beállítások → Lejátszás** oldalról is megnyílik. A saját kinézetű (`.ass`) felirat megtartja a magáét.
+  Ha éppen nincs felirat, két mintasor mutatja, milyen lesz. A színek listája melletti mezővel bármilyen más színt is kikeverhetsz.
+- Ha a vezérlő a kép fölött van (teljes képernyő, csak a videó, a Sziget és a Lebegő elrendezés), a felirat fölé emelkedik, és vele együtt megy vissza a helyére.
 - A **G** és a **H** időben eltolja. Vagy hallás után: nyomd meg a **Shift+H**-t, amikor hallasz egy mondatot, és a **Shift+J**-t, amikor olvasod.
 
 A **Felirat → Felirat keresése az interneten** egy feliratos oldalt nyit meg a böngésződben a film nevével: a feliratok.eu-t, vagy amit a **Beállítások → Lejátszás** oldalon megadsz. Maga az ExoMotion senkitől nem kérdez semmit. A letöltött

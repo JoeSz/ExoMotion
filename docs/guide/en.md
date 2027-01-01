@@ -39,7 +39,7 @@ From top to bottom: the menu, the icon bar, the picture, and the slider with the
 - **The right mouse button** on the picture opens a short menu; it also brings the menu bar back.
 - **View → File information** (Ctrl+I) shows size, codecs, bit rate and how many pictures were lost.
 - **View → Media information** (Ctrl+Shift+I) opens a window with what is written in the file (title, artist, year …), **Codec information** (Ctrl+J) the same window with every stream: codec, size, bit rate, language. The values can be marked and copied.
-- When you jump in a film, its picture tells at the upper right where you are, in the font, size and colour of the subtitles.
+- When you jump in a film, its picture tells at the upper right where you are, in the font, size and color of the subtitles.
 - **T** shows the time for a moment, and how much is left.
 
 ![The panel with the file information](../pictures/information-en.webp)
@@ -126,11 +126,11 @@ The pages of video sites need the program yt-dlp, YouTube also Deno. When they a
 
 ![The panel for the picture](../pictures/picture-en.webp)
 
-**Video → Brightness and colours** (Ctrl+E) opens the panel. It counts for this video only, unless you press **Usual for all videos**; **As usual** takes everything back.
+**Video → Brightness and colors** (Ctrl+E) opens the panel. It counts for this video only, unless you press **Usual for all videos**; **As usual** takes everything back.
 
 - **Brightness**, **Contrast**, **Saturation**, **Gamma**, **Hue** and **Sharpness**.
 - **Less noise** helps with old or dark recordings. The graphics card does it.
-- **Smooth bands in even colours** helps when a sky has steps in it.
+- **Smooth bands in even colors** helps when a sky has steps in it.
 - **Video → Size** (A): the whole picture, fill the window, as wide or as high as the window, or its original size. **Video → Zoom** and **Ctrl** with the wheel enlarge it, dragging moves it.
 - **Video → Aspect ratio** (Shift+A) stretches the picture when the video says something wrong; **Video → Cut to a ratio** (Shift+C) cuts off what is beyond it, for bars that C does not find. Only while watching, and remembered for this video; the file stays as it is.
 - **Video → Cut off black bars** (C) looks for them and cuts them off. It never happens by itself.
@@ -141,10 +141,10 @@ The pages of video sites need the program yt-dlp, YouTube also Deno. When they a
 
 ### HDR
 
-HDR films get natural colours on a usual monitor by themselves. In full screen on a monitor that has HDR switched on they go out as real HDR (Windows, and Linux with Wayland). This is new:
-**Settings → Video → In usual colours** switches it off.
+HDR films get natural colors on a usual monitor by themselves. In full screen on a monitor that has HDR switched on they go out as real HDR (Windows, and Linux with Wayland). This is new:
+**Settings → Video → In usual colors** switches it off.
 
-Dolby Vision films play as usual HDR. The kind 5, which some streaming services use, has nothing but Dolby Vision in it: its colours are wrong at the moment.
+Dolby Vision films play as usual HDR. The kind 5, which some streaming services use, has nothing but Dolby Vision in it: its colors are wrong at the moment.
 
 ### If the picture freezes or is broken
 
@@ -175,7 +175,9 @@ Those beside the video (`film.srt`, `film.en.srt`) begin by themselves; others a
 
 - **Subtitles**: which one, or none; **V** takes the next one, **Shift+V** hides them.
 - **Second subtitles (above)** shows another language at the same time: good for learning.
-- **Look of the subtitles** (Ctrl+Alt+E): font (all that this computer has), bold, italic, size, place, outline, any colour, or on a dark box. Also under **Settings → Playback**. Subtitles with a look of their own (`.ass`) keep it.
+- **Look of the subtitles** (Ctrl+Alt+E): font (all that this computer has), bold, italic, size, place, outline, any color, or on a dark box. Also under **Settings → Playback**. Subtitles with a look of their own (`.ass`) keep it.
+  Where there are no subtitles at the moment, two lines show how they will look. The field beside the list of colors opens a picker for any other color.
+- When the controls lie over the picture (full screen, only the video, the layouts Island and Floating), the subtitles move above them and come down again with them.
 - **G** and **H** move them in time. Or by ear: press **Shift+H** when you hear a sentence and **Shift+J** when you read it.
 
 **Subtitles → Find subtitles on the internet** opens a website for subtitles in your browser, with the name of the film: feliratok.eu, or another one that you write under **Settings → Playback**. ExoMotion itself asks nobody. Drop the file
@@ -232,7 +234,7 @@ Sound tracks, subtitles and chapters come along. The new file lies beside the ol
 - **Size**, **Find black bars and cut them off**, and what happens to the sound.
 - **Try 10 seconds** shows how it will look and how large the file will be, before you wait for hours.
 
-HDR stays HDR if you like, or becomes usual colours. x265 also keeps HDR10+ and Dolby Vision of the kinds 8 and 10, AV1 only such Dolby Vision. Other kinds of Dolby Vision are left out, and that is told.
+HDR stays HDR if you like, or becomes usual colors. x265 also keeps HDR10+ and Dolby Vision of the kinds 8 and 10, AV1 only such Dolby Vision. Other kinds of Dolby Vision are left out, and that is told.
 
 The new file is called `NAME_q24.done.mkv`. What is there already is left out, so a folder can be gone on with later. You can pause, leave one file out, or stop.
 
@@ -268,12 +270,12 @@ Type the address, the port and the code that are shown there into the app. Only 
 **Settings → Appearance**
 
 - **Light or dark**, or as the system.
-- **Layout**: how the slider and the buttons lie. Besides the usual one there are seven: Line, Capsules, Centre, Island, Side panel, Simple and Floating, where the buttons lie freely in the picture.
-- **Skin**: 17 with other colours and icons. Every skin goes with every layout. More of them can be put into the folder of the skins ([how to make one](../skins.md)).
+- **Layout**: how the slider and the buttons lie. Besides the usual one there are seven: Line, Capsules, Center, Island, Side panel, Simple and Floating, where the buttons lie freely in the picture.
+- **Skin**: 17 with other colors and icons. Every skin goes with every layout. More of them can be put into the folder of the skins ([how to make one](../skins.md)).
 - **Icons**: usually those of the skin; those of another skin, or of ExoMotion itself, can be taken instead.
-- **Colours**: every colour of the skin can be changed, at any time: press its field and choose, or type it. The skin itself stays as it is, and **All back** undoes it. Each skin, and light and dark, have their own.
+- **Colors**: every color of the skin can be changed, at any time: press its field and choose, or type it. The skin itself stays as it is, and **All back** undoes it. Each skin, and light and dark, have their own.
 
-![Changing one colour of a skin](../pictures/colours-en.webp)
+![Changing one color of a skin](../pictures/colours-en.webp)
 
 ![The seven layouts](../pictures/layouts.webp)
 
@@ -294,7 +296,7 @@ The field at the top left looks for a setting, a command or a plugin. Everything
 | Page | What is there |
 |---|---|
 | **General** | only one at a time; icon beside the clock, its look, and whether the program stays there when its window is closed; messages; size of the letters |
-| **Appearance** | light or dark, language, icon of the program, layout, skin, its colours: [above](#your-own-buttons-and-look) |
+| **Appearance** | light or dark, language, icon of the program, layout, skin, its colors: [above](#your-own-buttons-and-look) |
 | **Buttons** | the buttons and their order, menu bar, icon bar: [above](#your-own-buttons-and-look) |
 | **Playback** | the rest of the folder, going on, subtitles that begin by themselves, music equally loud, website for subtitles, amplifier |
 | **Video** | who unpacks it, drawing the window with the processor, HDR |

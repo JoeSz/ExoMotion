@@ -17,6 +17,63 @@ export struct SoundValues {
 }
 export struct SubtitleValues { size: int, place: int, font: string, colour: int, own-colour: color, bold: bool, italic: bool, outline: int, on-box: bool }
 
+// The colors that can be chosen by their names, as in src/subtitles.rs; after them one of the user.
+global SubtitleColors {
+    out property <int> own: 4;
+    pure public function of(look: SubtitleValues) -> color {
+        return look.colour == 1 ? #ffe600 : look.colour == 2 ? #c8c8c8 : look.colour == 3 ? #7cfc7c : look.colour == root.own ? look.own-colour : white;
+    }
+}
+
+// Two lines in the look of the subtitles, where mpv would write them.
+export component SubtitleSample inherits Rectangle {
+    in property <SubtitleValues> look;
+    in property <length> covered;
+    // mpv measures as if the picture were 720 high, and a font by its whole line.
+    property <length> unit: root.height / 720;
+    property <float> line: measure.preferred-height / 100px;
+    // (The one of mpv, not that of the window.)
+    in property <string> usual-font;
+    property <string> font: root.look.font != "" ? root.look.font : root.usual-font;
+    property <length> wanted: root.height * root.look.place / 100 - 34 * root.unit;
+    property <length> bottom: root.covered > 0px ? min(root.wanted, root.height - root.covered - 10px) : root.wanted;
+    measure := Text { visible: false; text: "X"; font-size: 100px; font-family: root.font; }
+    if root.look.on-box: Rectangle {
+        x: sample.x - 6 * root.unit;
+        y: sample.y - 3 * root.unit;
+        width: sample.width + 12 * root.unit;
+        height: sample.height + 6 * root.unit;
+        background: #000000b0;
+    }
+    // (The outline: dark copies around it.)
+    for turn in root.look.on-box || root.look.outline == 0 ? 0 : 16: Text {
+        x: sample.x + root.unit * root.look.outline / 10 * cos(turn * 22.5deg);
+        y: sample.y + root.unit * root.look.outline / 10 * sin(turn * 22.5deg);
+        width: sample.width;
+        height: sample.height;
+        text: sample.text;
+        horizontal-alignment: center;
+        font-family: sample.font-family;
+        font-size: sample.font-size;
+        font-weight: sample.font-weight;
+        font-italic: sample.font-italic;
+        color: black;
+    }
+    sample := Text {
+        x: (root.width - self.width) / 2;
+        y: max(0px, root.bottom - self.height);
+        width: min(self.preferred-width, root.width);
+        height: self.preferred-height;
+        text: Words.subtitle-sample();
+        horizontal-alignment: center;
+        font-family: root.font;
+        font-size: max(4px, 38 * root.unit * root.look.size / 100 / max(0.5, root.line));
+        font-weight: root.look.bold ? 700 : 400;
+        font-italic: root.look.italic;
+        color: SubtitleColors.of(root.look);
+    }
+}
+
 // One band of the equalizer: 0 is in the middle.
 component Upright inherits Rectangle {
     in property <string> name;
@@ -191,30 +248,35 @@ export component SubtitlePanel inherits Panel {
     Row { name: @tr("Outline"); least: 0; most: 60; value: root.look.outline; moved(to) => { root.look.outline = to; root.look-changed(); } }
     HorizontalLayout {
         spacing: 8px;
-        Say { horizontal-stretch: 1; text: @tr("Colour"); }
+        Say { horizontal-stretch: 1; text: @tr("Color"); }
         colours := ChoiceBox {
-            model: [@tr("White"), @tr("Yellow"), @tr("Light grey"), @tr("Green"), @tr("Own")];
-            selected => { root.look.colour = self.current-index; root.look-changed(); }
+            model: [@tr("White"), @tr("Yellow"), @tr("Light gray"), @tr("Green"), @tr("Own color…")];
+            selected => {
+                root.look.colour = self.current-index;
+                root.look-changed();
+                if (self.current-index == SubtitleColors.own) { picker.show(); }
+            }
         }
-        if root.look.colour == 4: VerticalLayout {
+        // The color that they have; a click opens the picker, whatever the list says. (The owner, 2027-01-01.)
+        VerticalLayout {
             alignment: center;
             Rectangle {
                 width: 38px;
                 height: ExoLook.high - 4px;
                 border-radius: 6px;
-                background: root.look.own-colour;
+                background: SubtitleColors.of(root.look);
                 border-width: own.focused ? 2px : 1px;
                 border-color: own.focused || own.has-hover ? ExoLook.accent : ExoLook.pointed;
                 accessible-role: button;
-                accessible-label: @tr("Choose the colour");
+                accessible-label: @tr("Choose the color");
                 accessible-action-default => { own.clicked(); }
-                own := Press { tip: @tr("Choose the colour"); clicked => { picker.show(); } }
+                own := Press { tip: @tr("Choose the color"); clicked => { picker.show(); } }
                 picker := PickerPopup {
                     x: 0px;
                     y: parent.height;
                     right: parent.width;
-                    given: root.look.own-colour;
-                    pick(colour, done) => { root.look.own-colour = colour; root.look-changed(); }
+                    given: SubtitleColors.of(root.look);
+                    pick(color, done) => { root.look.own-colour = color; root.look.colour = SubtitleColors.own; root.look-changed(); }
                 }
             }
         }

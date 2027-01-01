@@ -96,14 +96,12 @@ pub fn place(player: &Player, area: Area) {
     if area.window_height <= 0.0 {
         return;
     }
-    let below = (area.window_height - area.y - area.height).max(0.0);
     player.mpv().set("video-margin-ratio-top", &(area.y / area.window_height).to_string());
-    player.mpv().set("video-margin-ratio-bottom", &(below / area.window_height).to_string());
+    player.mpv().set("video-margin-ratio-bottom", &(area.below() / area.window_height).to_string());
     let beside = (area.window_width - area.width).max(0.0);
     player.mpv().set("video-margin-ratio-right", &(beside / area.window_width.max(1.0)).to_string());
     // Subtitles may go into the black below a wide film, but not behind the bars of the window.
-    let bars = area.y > 0.0 || below > 0.0;
-    player.mpv().set("sub-use-margins", if bars { "no" } else { "yes" });
+    player.mpv().set("sub-use-margins", if area.has_bars() { "no" } else { "yes" });
 }
 
 /// (It ends with the window, see `attach`.)

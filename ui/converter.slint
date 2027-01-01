@@ -163,7 +163,7 @@ export component ConvertWindow inherits Window {
                         }
                         if !root.only-sound && !root.copies: Setting {
                             name: "HDR";
-                            ChoiceBox { enabled: root.ready; model: [@tr("Stays HDR"), @tr("Into usual colours (SDR)"), @tr("Leave such videos out")]; current-index: root.wishes.hdr; selected => { root.wishes.hdr = self.current-index; } }
+                            ChoiceBox { enabled: root.ready; model: [@tr("Stays HDR"), @tr("Into usual colors (SDR)"), @tr("Leave such videos out")]; current-index: root.wishes.hdr; selected => { root.wishes.hdr = self.current-index; } }
                         }
                         if !root.only-sound && root.wishes.video == 0 && root.wishes.form != 2: Setting {
                             name: @tr("More for x265");

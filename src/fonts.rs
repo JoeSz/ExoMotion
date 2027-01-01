@@ -2,10 +2,15 @@
 use std::sync::OnceLock;
 
 static NAMES: OnceLock<Vec<String>> = OnceLock::new();
+static USUAL: OnceLock<String> = OnceLock::new();
 
 /// In the order of the alphabet; `None`: nobody has looked yet.
 pub fn known() -> Option<&'static [String]> {
     NAMES.get().map(Vec::as_slice)
+}
+
+pub fn is_usual_known() -> bool {
+    USUAL.get().is_some()
 }
 
 /// Reads the head of every font file: not on the thread of the window.
@@ -15,6 +20,23 @@ pub fn look() -> &'static [String] {
         all.load_system_fonts();
         // (The first name is the English one, which mpv finds on every system.)
         sorted(all.faces().filter_map(|face| Some(face.families.first()?.0.clone())))
+    })
+}
+
+/// The one that mpv takes for "sans-serif", by its own name: with the general name Slint mixes up the letters in italics. Asks
+/// another program: not on the thread of the window.
+pub fn usual() -> &'static str {
+    USUAL.get_or_init(|| {
+        if cfg!(windows) {
+            return "Arial".into();
+        }
+        let asked =
+            std::process::Command::new("fc-match").args(["-f", "%{family[0]}", "sans-serif"]).output();
+        let told = asked.ok().map(|answer| String::from_utf8_lossy(&answer.stdout).trim().to_string());
+        let all = look();
+        let there = |name: &String| all.contains(name);
+        let often = ["DejaVu Sans", "Noto Sans", "Liberation Sans", "Adwaita Sans", "Ubuntu Sans"];
+        told.filter(there).or_else(|| often.map(String::from).into_iter().find(there)).unwrap_or_default()
     })
 }
 

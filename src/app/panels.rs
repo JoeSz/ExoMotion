@@ -1,13 +1,17 @@
 //! The panels for the sound and the subtitles, the second subtitles, and the small picture over the slider.
 use super::App;
+use crate::drawn_bar;
 use crate::player::{clock, State};
 use crate::preview::{Previews, Wish};
 use crate::skin::Rgb;
 use crate::sound::{Sound, CHANNELS, MOST, PRESETS};
-use crate::subtitles::SubtitleLook;
+use crate::subtitles::{Frame, SubtitleLook};
 use crate::tracks::Kind;
 use crate::{MainWindow, SoundValues, SubtitleValues, Words};
 use slint::{ComponentHandle, Image, Model, ModelRc, VecModel};
+
+/// So much is left free between the subtitles and the controls.
+const GAP: f32 = 10.0;
 
 impl App {
     // The sound
@@ -115,11 +119,12 @@ impl App {
 
     /// The panel is opened: it wants to know which fonts there are.
     pub fn offer_fonts(&self, window: &MainWindow) {
-        let Some(names) = crate::fonts::known() else {
+        let Some(names) = crate::fonts::known().filter(|_| crate::fonts::is_usual_known()) else {
             // (That takes a moment.)
             let weak = window.as_weak();
             std::thread::spawn(move || {
                 crate::fonts::look();
+                crate::fonts::usual();
                 let _ = weak.upgrade_in_event_loop(|window| window.invoke_fonts_found());
             });
             return;
@@ -133,6 +138,7 @@ impl App {
         all.extend(names.iter().map(|name| name.as_str().into()));
         let at = if font.is_empty() { 0 } else { all.iter().position(|name| *name == font).unwrap_or(0) };
         window.set_font_at(at as i32);
+        window.set_usual_font(crate::fonts::usual().into());
         window.set_fonts(ModelRc::new(VecModel::from(all)));
     }
 
@@ -151,6 +157,66 @@ impl App {
         };
         self.player.set_subtitle_look(&look);
         self.settings.borrow_mut().subtitle_look = look;
+        if let Some(window) = self.window.upgrade() {
+            self.place_subtitles(&window, &self.player.state());
+        }
+    }
+
+    /// Ten times a second, and when the controls come or go: the subtitles stay above the controls while those lie over the picture, and
+    /// while the panel for their look is open there is something to look at, also where the film has none.
+    pub fn place_subtitles(&self, window: &MainWindow, state: &State) {
+        let (area, number) =
+            (super::area(window), |name: &str| state.detail(name).parse::<f64>().unwrap_or(0.0));
+        let (wide, high) = (number("osd-width"), number("osd-height").max(1.0));
+        // Linux: mpv draws only where the picture is. The others: on the whole window, below its bars.
+        let (whole, lower) = if cfg!(target_os = "linux") {
+            (area.height, area.height)
+        } else {
+            (area.window_height, area.y + area.height)
+        };
+        // (Then they stay inside the video, see src/picture/gl.rs.)
+        let inside = !cfg!(target_os = "linux") && area.has_bars();
+        let frame = if inside {
+            Frame {
+                top: number("osd-dimensions/mt") / high,
+                bottom: 1.0 - number("osd-dimensions/mb") / high,
+            }
+        } else {
+            Frame { top: 0.0, bottom: 1.0 }
+        };
+        let covered = window.get_covered();
+        let free = if self.is_in_own_window() {
+            self.hdr.shows_bar().then_some(drawn_bar::TOP / drawn_bar::HEIGHT)
+        } else {
+            (covered > 0.0).then(|| f64::from((lower - covered - GAP) / whole.max(1.0)))
+        };
+        let look = self.settings.borrow().subtitle_look.clone();
+        let place = frame.place(look.place, free);
+        if self.subtitle_place.replace(Some(place)) != Some(place) {
+            self.player.place_subtitles(place);
+        }
+        let seen = state.subtitles_shown
+            && state.chosen(Kind::Subtitle).is_some()
+            && !state.detail("sub-text").is_empty();
+        // (Without a film the window itself shows it: ui/panels.slint.)
+        let wanted = self.shows_sample(window, state) && !seen;
+        if wanted {
+            let middle = (number("osd-dimensions/ml") + wide - number("osd-dimensions/mr")) / 2.0 / high;
+            let text = window.global::<Words>().invoke_subtitle_sample();
+            self.player.write_sample(&look.sample(&text, place, frame, middle));
+        }
+        if self.sample_seen.replace(wanted) && !wanted {
+            self.player.write_sample("");
+        }
+    }
+
+    /// The panel for the look of the subtitles is open beside a film.
+    pub fn shows_sample(&self, window: &MainWindow, state: &State) -> bool {
+        window.get_panel() == 3
+            && state.file.is_some()
+            && !state.is_music()
+            && self.cast_state().is_none()
+            && !self.is_in_own_window()
     }
 
     /// A sentence is heard now, or it is read now. After both the subtitles come in time.

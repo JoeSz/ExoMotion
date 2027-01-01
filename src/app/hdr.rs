@@ -79,6 +79,11 @@ fn leaves(what: Act) -> bool {
 }
 
 impl Hdr {
+    /// The bar is seen in the window of mpv.
+    pub fn shows_bar(&self) -> bool {
+        self.held.get().is_some() || self.moved.get().is_some_and(|moved| moved.elapsed() < SEEN)
+    }
+
     /// The position is just being chosen in the window of mpv.
     pub fn holds_position(&self) -> bool {
         self.held.get() == Some(false)
@@ -214,8 +219,7 @@ impl App {
             position: (state.duration > 0.0).then(|| position / state.duration),
             times: window.get_times().into(),
             lit,
-            bar: self.hdr.held.get().is_some()
-                || self.hdr.moved.get().is_some_and(|moved| moved.elapsed() < SEEN),
+            bar: self.hdr.shows_bar(),
             note: Some(window.get_note())
                 .filter(|note| !note.is_empty())
                 .unwrap_or(window.get_toast())

@@ -10,7 +10,7 @@ import { Arranged, BarGroup, BigPlay, CornerStrip, IconBar, MiddleStrip, TopStri
 import { ExoTray } from "@exo/tray.slint";
 import { SetupRow, SetupWindow } from "setup.slint";
 import { AboutWindow } from "about.slint";
-import { DevicePanel, SoundPanel, SoundValues, SubtitlePanel, SubtitleValues } from "panels.slint";
+import { DevicePanel, SoundPanel, SoundValues, SubtitlePanel, SubtitleSample, SubtitleValues } from "panels.slint";
 import { Entry, PlaylistBar } from "playlist.slint";
 import { LookValues, PicturePanel } from "picture.slint";
 import { Keys, Words } from "words.slint";
@@ -169,6 +169,8 @@ export component MainWindow inherits Window {
     // The names of all fonts, before them "The usual one"; and which one is chosen.
     in property <[string]> fonts;
     in property <int> font-at;
+    // The one that mpv takes when none is chosen.
+    in property <string> usual-font;
     callback fonts-found;
     callback pick-second(string);
     in property <[Entry]> bookmarks;
@@ -269,6 +271,10 @@ export component MainWindow inherits Window {
     changed content-width => { root.area-changed(); }
     changed content-height => { root.area-changed(); }
     changed bare => { root.wake(); }
+    // So much of the picture, from its lower edge, is below the controls now: the subtitles stay above that. (The side panel is beside them.)
+    out property <length> covered: root.floats && root.layout != 5 && (root.shown || !root.loaded) ? max(0px, root.picture-y + root.picture-height - controls-place.y) : 0px;
+    callback covered-changed;
+    changed covered => { root.covered-changed(); }
 
     function wake() {
         root.hidden-name = false;
@@ -470,7 +476,7 @@ export component MainWindow inherits Window {
                 MenuItem { title: @tr("Always (old television, camcorders)"); checkable: true; checked: root.look.combs == 1; activated => { root.pick-look("combs-1"); } }
                 MenuItem { title: @tr("Off"); checkable: true; checked: root.look.combs == 2; activated => { root.pick-look("combs-2"); } }
             }
-            MenuItem { icon: ExoMenuIcons.picture; title: @tr("Brightness and colours…") + Keys.of("picture", Keys.version); enabled: root.loaded; activated => { root.act(Act.picture); } }
+            MenuItem { icon: ExoMenuIcons.picture; title: @tr("Brightness and colors…") + Keys.of("picture", Keys.version); enabled: root.loaded; activated => { root.act(Act.picture); } }
             MenuSeparator { }
             Menu {
                 title: @tr("Quality on web pages");
@@ -667,7 +673,7 @@ export component MainWindow inherits Window {
                 colorize: Icons.music.colored ? transparent : #ffffff40;
             }
         }
-        if root.loaded && root.music: Rectangle {
+        if root.loaded && root.music && root.panel != 3: Rectangle {
             x: 0; y: root.picture-y + root.picture-height - self.height; width: root.picture-width;
             height: titles.preferred-height;
             background: @linear-gradient(180deg, #00000000 0%, #000000c8 45%);
@@ -690,6 +696,18 @@ export component MainWindow inherits Window {
             ink: root.full ? #d8d8d8 : Theme.on-canvas;
             lit: (root.usable || root.can-load-mpv) && (root.over-start || drop-here.has-drag);
             open => { root.begin(); }
+        }
+
+        // How subtitles look, when there is no film to see it in. (In a film mpv draws it: src/app/panels.rs.)
+        // (Once the fonts are known.)
+        if root.panel == 3 && root.fonts.length > 0 && (!root.loaded || root.music): SubtitleSample {
+            x: 0;
+            y: root.picture-y;
+            width: root.picture-width;
+            height: root.picture-height;
+            covered: root.covered;
+            look: root.subtitle-look;
+            usual-font: root.usual-font;
         }
 
         // It is being opened or loaded, or a video is being saved.
@@ -746,7 +764,7 @@ export component MainWindow inherits Window {
                 InfoRow { name: @tr("File"); value: root.info.file; }
                 InfoRow { name: @tr("Format"); value: root.info.container; }
                 InfoRow { name: @tr("Video"); value: root.info.video; }
-                InfoRow { name: @tr("Colours"); value: root.info.colours; }
+                InfoRow { name: @tr("Colors"); value: root.info.colours; }
                 InfoRow { name: @tr("Unpacked by"); value: root.info.video == "" ? "" : root.info.decoder == "" ? @tr("the processor") : @tr("the graphics card ({})", root.info.decoder); }
                 InfoRow { name: @tr("Sound"); value: root.info.sound; }
                 InfoRow { name: @tr("To the amplifier"); value: root.info.untouched ? @tr("as it is (S/PDIF)") : ""; }

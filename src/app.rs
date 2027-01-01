@@ -50,6 +50,10 @@ struct App {
     away: Cell<bool>,
     /// So long it is written in the picture where one is.
     place_until: Cell<Option<Instant>>,
+    /// What mpv has been told about the place of the subtitles.
+    subtitle_place: Cell<Option<i32>>,
+    /// A sample of the subtitles is in the picture.
+    sample_seen: Cell<bool>,
     /// The window with the information about the file, once it was opened.
     media: RefCell<Option<media::Shown>>,
     /// Whether the place beside the clock is dark, and when that was asked.
@@ -454,7 +458,10 @@ impl App {
         });
         let set = |name: &str| !matches!(state.detail(name), "" | "no");
         window.set_part(i32::from(set("ab-loop-a")) + i32::from(set("ab-loop-b")));
-        self.write_place(&state, position);
+        self.place_subtitles(&window, &state);
+        if !self.shows_sample(&window, &state) {
+            self.write_place(&state, position);
+        }
         self.watch_media(&window, &state);
         self.watch(&window, &state);
         self.fit_sound();
@@ -578,15 +585,12 @@ impl App {
 
     fn place(&self) {
         let Some(window) = self.window.upgrade() else { return };
-        let (size, scale) = (window.window().size(), window.window().scale_factor());
-        let (width, height) = (size.width as f32 / scale, size.height as f32 / scale);
-        // The menu bar lies above what the .slint file knows of.
-        let menu = (height - window.get_content_height()).max(0.0);
+        let area = area(&window);
         // What is written at the upper right does not lie behind a bar. (On Linux mpv draws only where the picture is. In mpv 720 is the height of all of it.)
         let (above, beside, whole) = if cfg!(target_os = "linux") {
             (0.0, 0.0, window.get_picture_height())
         } else {
-            (menu + window.get_picture_y(), width - window.get_picture_width(), height)
+            (area.y, area.window_width - area.width, area.window_height)
         };
         let buttons = if matches!(window.get_layout(), 4 | 7) { 56.0 } else { 0.0 };
         let mpv = |length: f32| length * 720.0 / whole.max(1.0);
@@ -594,16 +598,23 @@ impl App {
             .mpv()
             .set("osd-margin-y", &(18.0 + mpv(above + buttons)).clamp(0.0, 600.0).round().to_string());
         self.player.mpv().set("osd-margin-x", &(20.0 + mpv(beside)).clamp(0.0, 300.0).round().to_string());
-        picture::place(
-            &self.player,
-            Area {
-                y: menu + window.get_picture_y(),
-                width: window.get_picture_width(),
-                height: window.get_picture_height(),
-                window_width: width,
-                window_height: height,
-            },
-        );
+        picture::place(&self.player, area);
+        self.place_subtitles(&window, &self.player.state());
+    }
+}
+
+/// Where the picture belongs in the window.
+fn area(window: &MainWindow) -> Area {
+    let (size, scale) = (window.window().size(), window.window().scale_factor());
+    let (width, height) = (size.width as f32 / scale, size.height as f32 / scale);
+    // The menu bar lies above what the .slint file knows of.
+    let menu = (height - window.get_content_height()).max(0.0);
+    Area {
+        y: menu + window.get_picture_y(),
+        width: window.get_picture_width(),
+        height: window.get_picture_height(),
+        window_width: width,
+        window_height: height,
     }
 }
 
@@ -643,6 +654,8 @@ pub fn run(
         window: window.as_weak(),
         away: Cell::new(false),
         place_until: Cell::default(),
+        subtitle_place: Cell::default(),
+        sample_seen: Cell::default(),
         media: RefCell::default(),
         tray_dark: Cell::new((false, Instant::now())),
         list_before: RefCell::default(),
@@ -922,6 +935,12 @@ pub fn run(
     });
     let on = app.clone();
     window.on_area_changed(move || on.place());
+    let (on, weak) = (app.clone(), window.as_weak());
+    window.on_covered_changed(move || {
+        if let Some(window) = weak.upgrade() {
+            on.place_subtitles(&window, &on.player.state());
+        }
+    });
     // Also when the settings or the recorder are still open: without the main window there is no program.
     let on = app.clone();
     window.window().on_close_requested(move || {
