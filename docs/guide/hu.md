@@ -39,7 +39,7 @@ Fentről lefelé: a menü, az ikonsor, a kép, és az idősáv a lejátszás gom
 - **A jobb egérgomb** a képen menüt nyit, benne a teljes **Videó** (méret, képarány, vágás képarányra, nagyítás …), **Hang** (sáv, kimenet …) és **Felirat** menüvel; a menüsort is ez hozza vissza. Amit itt állítasz, csak a lejátszásra érvényes, a fájl nem változik.
 - A **Nézet → Fájladatok** (Ctrl+I) a méretet, a kodekeket, a bitrátát és a kihagyott képek számát mutatja.
 - A **Nézet → Médiaadatok** (Ctrl+Shift+I) ablakában az látszik, ami a fájlba van írva (cím, előadó, év …), a **Kodekadatok** (Ctrl+J) ugyanebben az ablakban minden sávot mutat: kodek, képméret, bitráta, nyelv. Az értékek kijelölhetők és másolhatók.
-- Ha a filmben tekersz, a kép jobb felső sarkában látod, hol tartasz, a felirat betűtípusával, méretével és színével.
+- Ha a filmben tekersz, a kép jobb felső sarkában látod, hol tartasz, ha pedig a hangerőt állítod, akkor azt, a felirat betűtípusával, méretével és színével.
 - A **T** egy pillanatra kiírja az időt, és azt, mennyi van hátra.
 - **Teljes képernyőn** (és ha csak a videó látszik) a vezérlő a kép fölött van, és két másodperc után eltűnik. Két gomb csak itt van: az egyik teljes szélességben alulra teszi, vagy újra lebegteti; a másik egy kis panelt nyit a kinézetéhez:
   szín, fedettség és lekerekítés.
@@ -67,6 +67,7 @@ Ugyanazok, mint a VLC-ben, ahol mindkét program tudja ugyanazt. Mindegyik átá
 | **B**, **J**, **K** | következő hangsáv; a hang korábban, később |
 | **V**, **Shift+V**, **G**, **H** | következő felirat; elrejtés vagy mutatás; a felirat korábban, később |
 | **Shift+H**, **Shift+J** | a felirat igazítása hallás után |
+| **W** | kép javítása: természetes, wow, sötét film, ki |
 | **A**, **C**, **D** | a kép mérete: a következő; a fekete sávok levágása; a csíkozás eltüntetése: automatikus, mindig, ki |
 | **Shift+A**, **Shift+C** | képarány: a következő; levágás arányra: a következő |
 | **Ctrl** + görgő | nagyítás; húzással a kép mozog; **Ctrl+0**: nagyítás nélkül |
@@ -130,9 +131,11 @@ A **Beállítások → Állapot** oldalon látod, mi van meg, és ott frissíthe
 
 A **Videó → Fényerő és színek** (Ctrl+E) nyitja meg a panelt. Csak erre a videóra érvényes, hacsak meg nem nyomod a **Legyen ez az alap** gombot; az **Alapra állít** mindent visszavon.
 
+- A **Kép javítása** (W) minden képet megmér, és magától állítja be a fényt, a párát, a kontrasztot és a színeket: **Természetes**, **Wow** (mély és színes) vagy **Sötét film**. Az **Erősség** mondja meg, mennyire. Alapból ki van kapcsolva; a videókártya végzi, a fájl marad, ahogy van. HDR filmhez nem használható.
 - **Fényerő**, **Kontraszt**, **Telítettség**, **Gamma**, **Árnyalat** és **Élesség**.
 - A **Zajszűrés** régi vagy sötét felvételeknél segít. A videókártya végzi.
 - A **Sávosodás elsimítása az egyenletes színekben** akkor segít, ha az égbolton lépcsők látszanak.
+- A **Videó → Videósáv** alatt választod ki a képet, ha a fájlban több is van, például egy másik kameraállás. Erre a videóra megjegyzi.
 - **Videó → Méret** (A): a teljes kép, az ablak kitöltése, az ablak szélességére vagy magasságára, vagy az eredeti méret. A **Videó → Nagyítás** és a **Ctrl** a görgővel nagyít, húzással a kép mozog.
 - A **Videó → Képarány** (Shift+A) átméretezi a képet, ha a videó rosszul tudja a sajátját; a **Videó → Levágás arányra** (Shift+C) levágja, ami azon kívül esik, ha a C nem találja meg a sávokat. Csak nézés közben, erre a videóra megjegyezve; a fájl marad, ahogy van.
 - A **Videó → Fekete sávok levágása** (C) megkeresi és levágja őket. Magától soha nem teszi.

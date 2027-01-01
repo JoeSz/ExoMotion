@@ -1,12 +1,16 @@
 // The panel with the sliders for the picture.
 import { Icons } from "theme.slint";
-import { Button, ExoLook, Note, Say, Scroll, Slider } from "@exo/settings.slint";
+import { Button, ChoiceBox, ExoLook, Note, Say, Scroll, Slider } from "@exo/settings.slint";
 import { Option } from "parts.slint";
+import { Words } from "words.slint";
 import { IconButton } from "icon_button.slint";
 
 export struct LookValues {
     fit: int, eyes: int, swap-eyes: bool, mirror: bool, flip: bool, without-bars: bool, zoomed: bool,
-    brightness: int, contrast: int, saturation: int, gamma: int, hue: int, sharpness: int, noise: int, smooth-bands: bool, deinterlace: bool,
+    brightness: int, contrast: int, saturation: int, gamma: int, hue: int, sharpness: int, noise: int,
+    // 0: off, 1: natural, 2: wow, 3: a dark film; and how strong.
+    improve: int, improve-strength: int,
+    smooth-bands: bool, deinterlace: bool,
     // 0: where the video says so, 1: always, 2: never.
     combs: int,
     // The places in `RATIOS` of src/look.rs.
@@ -41,12 +45,15 @@ export component PicturePanel inherits Rectangle {
     callback for-all;
     callback done;
     width: max(360px, ExoLook.size * 25);
+    in property <bool> is-hdr;
     // So high it may be; the rest is scrolled.
     in property <length> room: 10000px;
     height: min(rows.preferred-height, root.room);
     border-radius: 10px;
     background: ExoLook.window.with-alpha(0.94);
     TouchArea { }
+    property <int> improve: root.look.improve;
+    changed improve => { how.current-index = root.improve; }
 
     Scroll {
     long: rows.preferred-height;
@@ -59,6 +66,21 @@ export component PicturePanel inherits Rectangle {
             Say { horizontal-stretch: 1; text: @tr("Picture"); font-weight: 700; }
             IconButton { name: @tr("Close"); icon: Icons.cross; clicked => { root.done(); } }
         }
+        HorizontalLayout {
+            spacing: 8px;
+            padding-bottom: 4px;
+            Say { text: @tr("Improve the picture"); vertical-alignment: center; }
+            Rectangle { }
+            how := ChoiceBox {
+                enabled: !root.is-hdr;
+                model: [Words.improve(0), Words.improve(1), Words.improve(2), Words.improve(3)];
+                selected => { root.look.improve = self.current-index; root.look-changed(); }
+                // (No binding: the first choice would end it.)
+                init => { self.current-index = root.look.improve; }
+            }
+        }
+        if root.is-hdr: Note { text: @tr("Not for HDR films: they have a light of their own."); }
+        if root.look.improve > 0 && !root.is-hdr: Row { name: @tr("Strength"); least: 5; value: root.look.improve-strength; moved(to) => { root.look.improve-strength = to; root.look-changed(); } }
         Row { name: @tr("Brightness"); value: root.look.brightness; moved(to) => { root.look.brightness = to; root.look-changed(); } }
         Row { name: @tr("Contrast"); value: root.look.contrast; moved(to) => { root.look.contrast = to; root.look-changed(); } }
         Row { name: @tr("Saturation"); value: root.look.saturation; moved(to) => { root.look.saturation = to; root.look-changed(); } }

@@ -1,4 +1,5 @@
 //! How the picture is shown: its place in the window, colours, turning. Nothing here knows of mpv but the names of its options.
+use crate::improve::{self, Improve};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Serialize)]
@@ -62,6 +63,9 @@ pub struct Look {
     pub sharpness: i32,
     /// Against noise, 0 to 100 (src/noise.rs).
     pub noise: i32,
+    /// Light, haze, contrast and color by themselves (src/improve.rs), and how strong, 0 to 100.
+    pub improve: Improve,
+    pub improve_strength: i32,
     pub smooth_bands: bool,
     /// Against the combs of old television recordings; only where the video says that it needs it.
     pub deinterlace: bool,
@@ -93,6 +97,8 @@ impl Default for Look {
             hue: 0,
             sharpness: 0,
             noise: 0,
+            improve: Improve::Off,
+            improve_strength: 80,
             smooth_bands: false,
             deinterlace: true,
             deinterlace_always: false,
@@ -239,7 +245,14 @@ impl Look {
             ("gamma", whole(self.gamma)),
             ("hue", whole(self.hue)),
             ("sharpen", format!("{:.2}", f64::from(self.sharpness.clamp(0, 100)) / 100.0)),
-            ("glsl-shaders", crate::noise::file(self.noise)),
+            // (First the noise: it would become stronger.)
+            (
+                "glsl-shaders",
+                improve::together(&[
+                    crate::noise::file(self.noise),
+                    improve::file(self.improve, self.improve_strength),
+                ]),
+            ),
             ("deband", yes(self.smooth_bands)),
             ("deinterlace", ["auto", "yes", "no"][self.combs()].into()),
             // The filters need the pictures in the memory; without them they stay on the graphics card.

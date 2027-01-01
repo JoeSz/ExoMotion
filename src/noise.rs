@@ -1,6 +1,5 @@
 //! Against noise in the picture: a small program for the graphics card (mpv calls that a user shader). So it costs the processor nothing, and
 //! the pictures need not leave the card. Every point becomes the mean of those around it that look alike; edges stay.
-use std::path::PathBuf;
 
 /// `strength`: 1 to 100.
 fn program(strength: i32) -> String {
@@ -30,20 +29,7 @@ pub fn file(strength: i32) -> String {
     }
     // mpv reads a file with the same name only once: each strength has a name of its own, in steps so that there are few.
     let strength = (strength.clamp(1, 100) + 4) / 5 * 5;
-    let name = format!("noise-{strength}.glsl");
-    let file: PathBuf = crate::settings::data(&name).unwrap_or_else(|| std::env::temp_dir().join(name));
-    let folder = file.parent().unwrap_or(std::path::Path::new(""));
-    let text = program(strength);
-    if std::fs::read_to_string(&file).is_ok_and(|there| there == text) {
-        return file.to_string_lossy().into_owned();
-    }
-    match std::fs::create_dir_all(folder).and_then(|()| std::fs::write(&file, text)) {
-        Ok(()) => file.to_string_lossy().into_owned(),
-        Err(err) => {
-            eprintln!("exomotion: {}: {err}", file.display());
-            String::new()
-        }
-    }
+    crate::improve::write(&format!("noise-{strength}.glsl"), &program(strength))
 }
 
 #[cfg(test)]

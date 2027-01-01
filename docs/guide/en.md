@@ -39,7 +39,7 @@ From top to bottom: the menu, the icon bar, the picture, and the slider with the
 - **The right mouse button** on the picture opens a menu with the whole of **Video** (size, aspect ratio, cutting to a ratio, zoom …), **Audio** (track, output …) and **Subtitles**; it also brings the menu bar back. What you set there counts for the playing only, the file stays as it is.
 - **View → File information** (Ctrl+I) shows size, codecs, bit rate and how many pictures were lost.
 - **View → Media information** (Ctrl+Shift+I) opens a window with what is written in the file (title, artist, year …), **Codec information** (Ctrl+J) the same window with every stream: codec, size, bit rate, language. The values can be marked and copied.
-- When you jump in a film, its picture tells at the upper right where you are, in the font, size and color of the subtitles.
+- When you jump in a film, its picture tells at the upper right where you are, and when you change the volume, how loud it is, in the font, size and color of the subtitles.
 - **T** shows the time for a moment, and how much is left.
 - **In full screen** (and with only the video) the controls lie over the picture and go away after two seconds. Two buttons are only there: one puts them across the whole width at the lower edge, or lets them float again; the other opens a small
   panel for their look: color, opacity and round corners.
@@ -67,6 +67,7 @@ They are those of VLC wherever both programs can do the same. All of them can be
 | **B**, **J**, **K** | next sound track; sound earlier, later |
 | **V**, **Shift+V**, **G**, **H** | next subtitles; hide or show; subtitles earlier, later |
 | **Shift+H**, **Shift+J** | subtitles in time by ear |
+| **W** | improve the picture: natural, wow, dark film, off |
 | **A**, **C**, **D** | size of the picture: the next one; cut off black bars; remove combs: automatic, always, off |
 | **Shift+A**, **Shift+C** | aspect ratio: the next one; cut to a ratio: the next one |
 | **Ctrl** + wheel | zoom; dragging moves the picture; **Ctrl+0**: without zoom |
@@ -130,9 +131,11 @@ The pages of video sites need the program yt-dlp, YouTube also Deno. When they a
 
 **Video → Brightness and colors** (Ctrl+E) opens the panel. It counts for this video only, unless you press **Usual for all videos**; **As usual** takes everything back.
 
+- **Improve the picture** (W) measures each picture and sets light, haze, contrast and color by itself: **Natural**, **Wow** (deep and colorful) or **Dark film**. **Strength** says how much. Off at first; the graphics card does it, and the file stays as it is. Not for HDR films.
 - **Brightness**, **Contrast**, **Saturation**, **Gamma**, **Hue** and **Sharpness**.
 - **Less noise** helps with old or dark recordings. The graphics card does it.
 - **Smooth bands in even colors** helps when a sky has steps in it.
+- **Video → Video track** chooses the picture when a file has several, such as another angle. It is remembered for this video.
 - **Video → Size** (A): the whole picture, fill the window, as wide or as high as the window, or its original size. **Video → Zoom** and **Ctrl** with the wheel enlarge it, dragging moves it.
 - **Video → Aspect ratio** (Shift+A) stretches the picture when the video says something wrong; **Video → Cut to a ratio** (Shift+C) cuts off what is beyond it, for bars that C does not find. Only while watching, and remembered for this video; the file stays as it is.
 - **Video → Cut off black bars** (C) looks for them and cuts them off. It never happens by itself.

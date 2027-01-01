@@ -172,7 +172,7 @@ impl App {
             self.hdr.back.set(None);
         } else {
             self.hdr.back.set(Some(Instant::now()));
-            self.player.mpv().set("vid", "auto");
+            self.player.mpv().set("vid", &self.video_track());
         }
     }
 

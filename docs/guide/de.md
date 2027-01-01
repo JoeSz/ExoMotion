@@ -39,7 +39,7 @@ Von oben nach unten: das Menü, die Symbolleiste, das Bild und die Zeitleiste mi
 - **Die rechte Maustaste** auf dem Bild öffnet ein Menü mit dem ganzen Inhalt von **Video** (Größe, Seitenverhältnis, Zuschneiden, Zoom …), **Ton** (Spur, Ausgang …) und **Untertitel**; damit holen Sie auch die Menüleiste zurück. Was Sie dort einstellen, gilt nur für die Wiedergabe, die Datei bleibt, wie sie ist.
 - **Ansicht → Dateiinformationen** (Strg+I) zeigt Größe, Codecs, Bitrate und wie viele Bilder ausgelassen wurden.
 - **Ansicht → Medieninformationen** (Strg+Umschalt+I) öffnet ein Fenster mit dem, was in der Datei gespeichert ist (Titel, Interpret, Jahr …), **Codec-Informationen** (Strg+J) dasselbe Fenster mit allen Spuren: Codec, Bildgröße, Bitrate, Sprache. Die Werte lassen sich markieren und kopieren.
-- Wenn Sie im Film springen, steht oben rechts im Bild, wo Sie sind, in Schrift, Größe und Farbe der Untertitel.
+- Wenn Sie im Film springen, steht oben rechts im Bild, wo Sie sind, und wenn Sie die Lautstärke ändern, wie laut es ist, in Schrift, Größe und Farbe der Untertitel.
 - **T** zeigt für einen Moment die Zeit und wie viel noch übrig ist.
 - **Im Vollbild** (und mit nur dem Video) liegt die Bedienung über dem Bild und verschwindet nach zwei Sekunden. Zwei Knöpfe gibt es nur dort: Der eine setzt sie über die ganze Breite an den unteren Rand oder lässt sie wieder schweben; der andere
   öffnet ein kleines Feld für ihr Aussehen: Farbe, Deckkraft und abgerundete Ecken.
@@ -67,6 +67,7 @@ Wo beide Programme dasselbe können, sind es die Tasten von VLC. Alle lassen sic
 | **B**, **J**, **K** | nächste Tonspur; Ton früher, später |
 | **V**, **Umschalt+V**, **G**, **H** | nächste Untertitel; aus- oder einblenden; Untertitel früher, später |
 | **Umschalt+H**, **Umschalt+J** | Untertitel nach Gehör anpassen |
+| **W** | Bild verbessern: natürlich, wow, dunkler Film, aus |
 | **A**, **C**, **D** | Größe des Bildes: die nächste; schwarze Balken abschneiden; Streifen entfernen: automatisch, immer, aus |
 | **Umschalt+A**, **Umschalt+C** | Seitenverhältnis: das nächste; auf ein Verhältnis zuschneiden: das nächste |
 | **Strg** + Mausrad | Zoom; Ziehen verschiebt das Bild; **Strg+0**: ohne Zoom |
@@ -130,9 +131,11 @@ Für die Seiten von Videoportalen braucht es das Programm yt-dlp, für YouTube a
 
 **Video → Helligkeit und Farben** (Strg+E) öffnet das Feld. Es gilt nur für dieses Video, außer Sie drücken **Als Standard verwenden**; **Zurücksetzen** nimmt alles zurück.
 
+- **Bild verbessern** (W) misst jedes Bild und stellt Licht, Dunst, Kontrast und Farben selbst ein: **Natürlich**, **Wow** (tief und farbig) oder **Dunkler Film**. **Stärke** sagt, wie sehr. Anfangs aus; das erledigt die Grafikkarte, und die Datei bleibt, wie sie ist. Nicht für HDR-Filme.
 - **Helligkeit**, **Kontrast**, **Sättigung**, **Gamma**, **Farbton** und **Schärfe**.
 - **Entrauschen** hilft bei alten oder dunklen Aufnahmen. Das erledigt die Grafikkarte.
 - **Farbabstufungen glätten** hilft, wenn ein Himmel Stufen hat.
+- **Video → Videospur** wählt das Bild, wenn eine Datei mehrere hat, zum Beispiel einen anderen Blickwinkel. Für dieses Video gemerkt.
 - **Video → Größe** (A): das ganze Bild, das Fenster füllen, so breit oder so hoch wie das Fenster, oder die Originalgröße. **Video → Zoom** und **Strg** mit dem Mausrad vergrößern es, Ziehen verschiebt es.
 - **Video → Seitenverhältnis** (Umschalt+A) streckt das Bild, wenn das Video ein falsches angibt; **Video → Auf ein Verhältnis zuschneiden** (Umschalt+C) schneidet ab, was darüber hinausgeht, für Balken, die C nicht findet. Nur beim Ansehen, und für dieses Video gemerkt; die Datei bleibt, wie sie ist.
 - **Video → Schwarze Balken abschneiden** (C) sucht sie und schneidet sie ab. Von selbst geschieht das nie.

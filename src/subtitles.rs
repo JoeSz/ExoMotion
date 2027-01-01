@@ -111,7 +111,7 @@ impl SubtitleLook {
 
     pub fn font(&self) -> &str {
         if self.font.trim().is_empty() {
-            "sans-serif"
+            crate::fonts::for_mpv()
         } else {
             self.font.trim()
         }

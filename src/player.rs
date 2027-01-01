@@ -700,7 +700,12 @@ impl Player {
 
     /// `id`: the number of a track, or "no".
     pub fn set_track(&self, kind: Kind, id: &str) {
-        self.mpv.set(if kind == Kind::Audio { "aid" } else { "sid" }, id);
+        let name = match kind {
+            Kind::Video => "vid",
+            Kind::Audio => "aid",
+            Kind::Subtitle => "sid",
+        };
+        self.mpv.set(name, id);
         if kind == Kind::Subtitle {
             *lock(&self.subtitles) = Subtitles::User;
             self.mpv.set("sub-visibility", "yes");
@@ -826,7 +831,9 @@ impl Player {
         }
         let percent = percent.clamp(0.0, LOUDEST).round();
         // Counted on from here, also when the wheel is faster than mpv.
-        lock(&self.state).volume = percent;
+        let mut state = lock(&self.state);
+        (state.volume, state.muted) = (percent, false);
+        drop(state);
         self.mpv.set("volume", &percent.to_string());
         self.mpv.set("mute", "no");
     }
@@ -836,7 +843,12 @@ impl Player {
     }
 
     pub fn toggle_mute(&self) {
-        self.mpv.command(&["cycle", "mute"]);
+        if !self.is_usable() {
+            return;
+        }
+        let mut state = lock(&self.state);
+        state.muted = !state.muted;
+        self.mpv.set("mute", if state.muted { "yes" } else { "no" });
     }
 
     /// What is around the video.

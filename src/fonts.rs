@@ -23,21 +23,29 @@ pub fn look() -> &'static [String] {
     })
 }
 
-/// The one that mpv takes for "sans-serif", by its own name: with the general name Slint mixes up the letters in italics. Asks
-/// another program: not on the thread of the window.
+/// The one for "sans-serif", by its own name, and one that has all the usual letters and signs. With the general name mpv may take one
+/// for Arabic first, on Fedora for instance: that one has digits and "!", but no "A" and no "/", and what comes out of two fonts has two sizes
+/// (the owner, 2027-01-01). And Slint mixes up the letters in italics. Asks another program: not on the thread of the window.
 pub fn usual() -> &'static str {
     USUAL.get_or_init(|| {
         if cfg!(windows) {
             return "Arial".into();
         }
-        let asked =
-            std::process::Command::new("fc-match").args(["-f", "%{family[0]}", "sans-serif"]).output();
+        // (Everything of ASCII, and some letters of Hungarian and German.)
+        let wanted = "sans-serif:charset=20-7e c1 df e1 e9 f6 fc 151 171";
+        let asked = std::process::Command::new("fc-match").args(["-f", "%{family[0]}", wanted]).output();
         let told = asked.ok().map(|answer| String::from_utf8_lossy(&answer.stdout).trim().to_string());
-        let all = look();
-        let there = |name: &String| all.contains(name);
-        let often = ["DejaVu Sans", "Noto Sans", "Liberation Sans", "Adwaita Sans", "Ubuntu Sans"];
-        told.filter(there).or_else(|| often.map(String::from).into_iter().find(there)).unwrap_or_default()
+        told.filter(|name| !name.is_empty()).unwrap_or_else(|| {
+            let there = |name: &String| look().contains(name);
+            let often = ["Noto Sans", "DejaVu Sans", "Liberation Sans", "Adwaita Sans", "Ubuntu Sans"];
+            often.map(String::from).into_iter().find(there).unwrap_or_default()
+        })
     })
+}
+
+/// What mpv is told when nobody has chosen a font. Until `usual` has an answer it is the general name.
+pub fn for_mpv() -> &'static str {
+    USUAL.get().map(String::as_str).filter(|name| !name.is_empty()).unwrap_or("sans-serif")
 }
 
 fn sorted(names: impl Iterator<Item = String>) -> Vec<String> {

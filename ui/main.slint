@@ -61,6 +61,9 @@ export component MainWindow inherits Window {
     in property <bool> playing;
     in property <bool> muted;
     in property <bool> untouched;
+    in property <[Entry]> video-tracks;
+    callback pick-video(string);
+    in property <bool> film-hdr;
     in property <[Entry]> audio-tracks;
     in property <[Entry]> subtitle-tracks;
     in property <bool> has-subtitle;
@@ -179,6 +182,7 @@ export component MainWindow inherits Window {
     in property <int> font-at;
     // The one that mpv takes when none is chosen.
     in property <string> usual-font;
+    callback usual-font-found();
     callback fonts-found;
     callback pick-second(string);
     in property <[Entry]> bookmarks;
@@ -459,6 +463,11 @@ export component MainWindow inherits Window {
         Menu {
             title: @tr("Video");
             Menu {
+                title: @tr("Video track") + Keys.of("next-video", Keys.version);
+                enabled: root.video-tracks.length > 1;
+                for entry in root.video-tracks: MenuItem { title: entry.name; checkable: true; checked: entry.chosen; activated => { root.pick-video(entry.id); } }
+            }
+            Menu {
                 title: @tr("Size") + Keys.of("next-fit", Keys.version);
                 enabled: root.usable;
                 for number in 5: MenuItem { title: Words.fit(number); checkable: true; checked: root.look.fit == number; activated => { root.pick-look("fit-" + number); } }
@@ -503,6 +512,11 @@ export component MainWindow inherits Window {
                 MenuItem { title: @tr("Where the video says so"); checkable: true; checked: root.look.combs == 0; activated => { root.pick-look("combs-0"); } }
                 MenuItem { title: @tr("Always (old television, camcorders)"); checkable: true; checked: root.look.combs == 1; activated => { root.pick-look("combs-1"); } }
                 MenuItem { title: @tr("Off"); checkable: true; checked: root.look.combs == 2; activated => { root.pick-look("combs-2"); } }
+            }
+            Menu {
+                title: @tr("Improve the picture") + Keys.of("improve", Keys.version);
+                enabled: root.loaded && !root.music && !root.film-hdr;
+                for number in 4: MenuItem { title: Words.improve(number); checkable: true; checked: root.look.improve == number; activated => { root.pick-look("improve-" + number); } }
             }
             MenuItem { icon: ExoMenuIcons.picture; title: @tr("Brightness and colors…") + Keys.of("picture", Keys.version); enabled: root.loaded; activated => { root.act(Act.picture); } }
             MenuSeparator { }
@@ -655,6 +669,11 @@ export component MainWindow inherits Window {
                     Menu {
                         title: @tr("Video");
                         Menu {
+                            title: @tr("Video track") + Keys.of("next-video", Keys.version);
+                            enabled: root.video-tracks.length > 1;
+                            for entry in root.video-tracks: MenuItem { title: entry.name; checkable: true; checked: entry.chosen; activated => { root.pick-video(entry.id); } }
+                        }
+                        Menu {
                             title: @tr("Size") + Keys.of("next-fit", Keys.version);
                             enabled: root.usable;
                             for number in 5: MenuItem { title: Words.fit(number); checkable: true; checked: root.look.fit == number; activated => { root.pick-look("fit-" + number); } }
@@ -699,6 +718,11 @@ export component MainWindow inherits Window {
                             MenuItem { title: @tr("Where the video says so"); checkable: true; checked: root.look.combs == 0; activated => { root.pick-look("combs-0"); } }
                             MenuItem { title: @tr("Always (old television, camcorders)"); checkable: true; checked: root.look.combs == 1; activated => { root.pick-look("combs-1"); } }
                             MenuItem { title: @tr("Off"); checkable: true; checked: root.look.combs == 2; activated => { root.pick-look("combs-2"); } }
+                        }
+                        Menu {
+                            title: @tr("Improve the picture") + Keys.of("improve", Keys.version);
+                            enabled: root.loaded && !root.music && !root.film-hdr;
+                            for number in 4: MenuItem { title: Words.improve(number); checkable: true; checked: root.look.improve == number; activated => { root.pick-look("improve-" + number); } }
                         }
                         MenuItem { icon: ExoMenuIcons.picture; title: @tr("Brightness and colors…") + Keys.of("picture", Keys.version); enabled: root.loaded; activated => { root.act(Act.picture); } }
                         MenuSeparator { }
@@ -995,6 +1019,7 @@ export component MainWindow inherits Window {
             y: root.picture-y + root.inset;
             room: root.picture-height - root.inset - 8px;
             look <=> root.look;
+            is-hdr: root.film-hdr;
             look-changed => { root.look-changed(); }
             usual => { root.usual-look(); }
             for-all => { root.look-for-all(); }

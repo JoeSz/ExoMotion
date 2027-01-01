@@ -17,8 +17,10 @@ The settings have a new window, the other windows look like it, and ExoMotion sa
 - **A double click on the volume** gives 100 %
 - **A start page** as in ExoImageViewer: a field to drop a video on, or to click
 - **Aspect ratio** and **cut to a ratio** while watching (Shift+A, Shift+C): 16:9, 4:3, 2.35:1 and others; the file stays as it is
+- **Improve the picture** (W) while watching, as in ExoImageViewer: natural, wow, or for a dark film. The graphics card measures every picture; the file stays as it is
+- **Video track:** when a file has several pictures, you choose one (Video → Video track)
 - **Media and codec information** in a window of their own (Ctrl+Shift+I, Ctrl+J), to mark and to copy
-- **Where you are in the film** is written in its picture when you jump, in the look of the subtitles
+- **Where you are in the film** is written in its picture when you jump, and the volume when you change it, in the look of the subtitles
 - **The title that is written in a film** stands in the title bar, not the name of the file
 - **The name of an icon** is shown while the mouse stands on it
 - **Undo** when something was taken out of the list
@@ -27,6 +29,7 @@ The settings have a new window, the other windows look like it, and ExoMotion sa
 - **Subtitles from the internet:** the entry in the menu opens a website in the browser, with the name of the film: feliratok.eu, or another one that you choose under Settings → Subtitles. The search at OpenSubtitles.com is gone for now
 
 **Mended**
+- **Subtitles on Linux:** on systems with a font for Arabic, "!" was too small and "/" in the time too large. Now all letters and signs come out of one font
 - The pointer of the mouse stayed over the picture. Now it goes away after two seconds, in a window, too, while a video plays
 - One notch of a mouse wheel changed the volume up to eight times on Linux. Now it is one step
 - The slider beside the time moved a little every second. Now the time always has the same room

@@ -1822,3 +1822,36 @@ msgstr "Einstellungen, Tasten, eigene Skins und Plugins. Klein: eine Sicherung w
 
 msgid "Where you were in each video, and programs that were loaded for ExoMotion."
 msgstr "Wo Sie in jedem Video waren, und Programme, die für ExoMotion geladen wurden."
+
+msgid "Video track"
+msgstr "Videospur"
+
+msgid "Video track: {}"
+msgstr "Videospur: {}"
+
+msgid "Next video track"
+msgstr "Nächste Videospur"
+
+msgid "Improve the picture"
+msgstr "Bild verbessern"
+
+msgid "Natural"
+msgstr "Natürlich"
+
+msgid "Wow"
+msgstr "Wow"
+
+msgid "Dark film"
+msgstr "Dunkler Film"
+
+msgid "Strength"
+msgstr "Stärke"
+
+msgid "Not for HDR films: they have a light of their own."
+msgstr "Nicht für HDR-Filme: Sie haben ihr eigenes Licht."
+
+msgid "Muted"
+msgstr "Stumm"
+
+msgid "Volume: {} %"
+msgstr "Lautstärke: {} %"

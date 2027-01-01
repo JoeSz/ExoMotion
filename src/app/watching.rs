@@ -1,5 +1,6 @@
 //! What belongs to the video that is open: going on where it was left, its look, its tracks, bookmarks, single pictures.
 use super::App;
+use crate::improve::{Improve, IMPROVES};
 use crate::look::{without_bars, Eyes, Fit, Look, EYES, FITS, RATIOS};
 use crate::memory::{is_seen, key, place_to_go_on, Memo};
 use crate::player::{clock, name, State, BARS};
@@ -193,6 +194,9 @@ impl App {
         if let Some(look) = memo.look {
             self.watching.borrow_mut().look = look;
         }
+        if let Some(video) = memo.video.and_then(|wanted| find(state, Kind::Video, &wanted)) {
+            self.player.set_track(Kind::Video, &video.id.to_string());
+        }
         for (kind, wanted) in [(Kind::Audio, memo.audio), (Kind::Subtitle, memo.subtitle)] {
             let Some(wanted) = wanted else { continue };
             match find(state, kind, &wanted) {
@@ -272,10 +276,31 @@ impl App {
         window.invoke_show_note(window.global::<Words>().invoke_combs(how));
     }
 
+    /// "Improve the picture": off, natural, wow, a dark film.
+    pub fn next_improve(&self, window: &MainWindow) {
+        let next = (window.get_look().improve + 1) as usize % IMPROVES.len();
+        self.pick_look(&format!("improve-{next}"));
+        window.invoke_show_note(window.global::<Words>().invoke_improve_now(next as i32));
+    }
+
+    /// Another picture of a file that has several. (What was cut off belongs to the one before.)
+    pub fn pick_video(&self, id: &str) {
+        // (At once, and not what mpv says: it gives up the picture for a moment when the output for HDR begins.)
+        self.watching.borrow_mut().memo.video = Some(id.into());
+        self.change_look(|look| (look.crop, look.crop_to) = (String::new(), String::new()));
+        self.player.set_track(Kind::Video, id);
+    }
+
+    /// The picture that was chosen, for mpv.
+    pub fn video_track(&self) -> String {
+        self.watching.borrow().memo.video.clone().unwrap_or("auto".into())
+    }
+
     /// The user has chosen a track: it is remembered for this video.
     pub fn chose_track(&self, kind: Kind) {
         let mut watching = self.watching.borrow_mut();
         match kind {
+            Kind::Video => {}
             Kind::Audio => watching.chose_audio = true,
             Kind::Subtitle => watching.chose_subtitle = true,
         }
@@ -340,7 +365,14 @@ impl App {
         let video = if height > 0.0 { width / height } else { 0.0 };
         let room = f64::from(window.get_picture_width()) / f64::from(window.get_picture_height().max(1.0));
         let mut watching = self.watching.borrow_mut();
-        for (name, mut value) in watching.look.options(room, video) {
+        // (An HDR film has its own light, and says in another way how light something is.)
+        let mut look = watching.look.clone();
+        let is_hdr = crate::hdr::is_hdr(state.detail("video-params/gamma"));
+        window.set_film_hdr(is_hdr);
+        if is_hdr {
+            look.improve = Improve::Off;
+        }
+        for (name, mut value) in look.options(room, video) {
             if name == "hwdec" {
                 value = crate::decoder::option(&self.settings.borrow().decoder, value != "auto");
             }
@@ -373,6 +405,8 @@ impl App {
                 (values.brightness, values.contrast, values.saturation);
             (look.gamma, look.hue, look.sharpness) = (values.gamma, values.hue, values.sharpness);
             look.noise = values.noise.clamp(0, 100);
+            look.improve = IMPROVES.get(values.improve as usize).copied().unwrap_or_default();
+            look.improve_strength = values.improve_strength.clamp(0, 100);
             (look.smooth_bands, look.deinterlace) = (values.smooth_bands, values.deinterlace);
         });
     }
@@ -417,6 +451,7 @@ impl App {
             "fit" => look.fit = FITS.get(number).copied().unwrap_or(Fit::Whole),
             "eyes" => look.eyes = EYES.get(number).copied().unwrap_or(Eyes::Off),
             "combs" => look.set_combs(number),
+            "improve" => look.improve = IMPROVES.get(number).copied().unwrap_or_default(),
             _ => {}
         });
     }
@@ -577,6 +612,8 @@ fn values(look: &Look) -> LookValues {
         hue: look.hue,
         sharpness: look.sharpness,
         noise: look.noise,
+        improve: IMPROVES.iter().position(|how| *how == look.improve).unwrap_or(0) as i32,
+        improve_strength: look.improve_strength,
         smooth_bands: look.smooth_bands,
         deinterlace: look.deinterlace,
         combs: look.combs() as i32,

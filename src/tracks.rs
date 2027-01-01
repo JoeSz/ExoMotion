@@ -4,6 +4,8 @@ use serde::Deserialize;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Kind {
+    /// Some files have several pictures: another angle, another cut.
+    Video,
     Audio,
     Subtitle,
 }
@@ -18,6 +20,8 @@ pub struct Track {
     lang: Option<String>,
     codec: Option<String>,
     demux_channel_count: Option<i64>,
+    demux_w: Option<i64>,
+    demux_h: Option<i64>,
     /// The picture on the cover of music, not a film.
     albumart: bool,
     /// From a file of its own.
@@ -111,7 +115,11 @@ pub fn list<T: for<'a> Deserialize<'a>>(json: Option<&str>) -> Vec<T> {
 
 impl Track {
     pub fn is(&self, kind: Kind) -> bool {
-        self.kind == if kind == Kind::Audio { "audio" } else { "sub" }
+        match kind {
+            Kind::Video => self.is_film(),
+            Kind::Audio => self.kind == "audio",
+            Kind::Subtitle => self.kind == "sub",
+        }
     }
 
     /// Subtitles with a look of their own.
@@ -154,7 +162,10 @@ impl Track {
             sound = format!("{sound} {}", channel_name(channels));
         }
         let title = self.title.as_deref().unwrap_or_default().trim();
-        if self.kind == "audio" && !sound.trim().is_empty() {
+        if let (true, Some(wide), Some(high)) = (self.is_film(), self.demux_w, self.demux_h) {
+            sound = format!("{sound} {wide} × {high}");
+        }
+        if (self.kind == "audio" || self.is_film()) && !sound.trim().is_empty() {
             name = if name.is_empty() { sound } else { format!("{name}, {sound}") };
         }
         if !title.is_empty() && title != name {
@@ -257,6 +268,9 @@ pub fn codec(name: &str) -> String {
         "opus" => "Opus".into(),
         "vorbis" => "Vorbis".into(),
         other if other.starts_with("pcm") => "PCM".into(),
+        "h264" => "H.264".into(),
+        "hevc" => "H.265".into(),
+        "mpeg2video" => "MPEG-2".into(),
         other => other.to_uppercase(),
     }
 }

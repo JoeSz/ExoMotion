@@ -53,6 +53,8 @@ struct App {
     away: Cell<bool>,
     /// So long it is written in the picture where one is.
     place_until: Cell<Option<Instant>>,
+    /// Then it is not the place in the film but the volume.
+    tells_volume: Cell<bool>,
     /// What mpv has been told about the place of the subtitles.
     subtitle_place: Cell<Option<(i32, f64)>>,
     /// The time at the upper right, when src/painter.rs writes it, and how far it stays from the edges, in a picture that is 720 high.
@@ -276,6 +278,16 @@ impl App {
                     let _ = slint::quit_event_loop();
                 }
             }
+            Act::NextVideo => {
+                let state = player.state();
+                let all: Vec<_> = state.tracks.iter().filter(|track| track.is(Kind::Video)).collect();
+                let now = all.iter().position(|track| track.is_main()).map_or(0, |at| at + 1);
+                if let (Some(next), true) = (all.get(now % all.len().max(1)), all.len() > 1) {
+                    self.pick_video(&next.id.to_string());
+                    window.invoke_show_note(words.invoke_video_track(next.name().into()));
+                }
+            }
+            Act::Improve => self.next_improve(&window),
             Act::NextAudio => {
                 self.chose_track(Kind::Audio);
                 if let Some(name) = player.next_track(Kind::Audio) {
@@ -386,6 +398,7 @@ impl App {
             }
         } else {
             self.player.change_volume(by);
+            self.show_volume();
         }
     }
 
@@ -400,6 +413,8 @@ impl App {
             (Kind::Subtitle, 1) => words.invoke_subtitle_delay(ms),
             (Kind::Subtitle, -1) => words.invoke_subtitle_ahead(ms),
             (Kind::Subtitle, _) => words.invoke_subtitle_in_time(),
+            // (Everything else is in time with the picture.)
+            (Kind::Video, _) => return,
         });
     }
 
@@ -409,6 +424,7 @@ impl App {
         let (name, endings) = match kind {
             Kind::Audio => (words.invoke_audio_files(), &SOUND[..]),
             Kind::Subtitle => (words.invoke_subtitle_files(), &SUBTITLES[..]),
+            Kind::Video => return,
         };
         let mut dialog = rfd::AsyncFileDialog::new()
             .add_filter(name, endings)
@@ -522,6 +538,7 @@ impl App {
                 };
                 entries(tracks.map(entry).collect())
             };
+            window.set_video_tracks(of(Kind::Video));
             window.set_audio_tracks(of(Kind::Audio));
             window.set_subtitle_tracks(of(Kind::Subtitle));
             // (The same ones twice are not possible.)
@@ -582,10 +599,19 @@ impl App {
         }
     }
 
-    /// Tells the picture where it belongs.
     /// It was jumped somewhere: for a moment the picture tells where that is.
     fn show_place(&self) {
+        self.tells_volume.set(false);
         self.place_until.set(Some(Instant::now() + Duration::from_millis(1600)));
+    }
+
+    /// The volume was changed: the picture tells it at the same place. (The owner, 2027-01-01: as in VLC.)
+    fn show_volume(&self) {
+        // (What goes to an amplifier as it is has no volume here.)
+        if !self.player.state().untouched_sound() {
+            self.tells_volume.set(true);
+            self.place_until.set(Some(Instant::now() + Duration::from_millis(1600)));
+        }
     }
 
     /// Ten times a second. (Music has no picture, and another device its own.)
@@ -595,7 +621,13 @@ impl App {
             return self.place_until.set(None);
         }
         if state.file.is_some() && !state.is_music() && self.cast_state().is_none() {
-            let text = player::place(position, state.duration);
+            let text = match self.window.upgrade().filter(|_| self.tells_volume.get()) {
+                Some(window) => {
+                    let percent = state.volume.round() as i32;
+                    window.global::<Words>().invoke_volume(percent, state.muted).to_string()
+                }
+                None => player::place(position, state.duration),
+            };
             if self.settings.borrow().subtitle_look.on_box {
                 self.clock.replace(Some(text));
             } else {
@@ -605,6 +637,7 @@ impl App {
         }
     }
 
+    /// Tells the picture where it belongs.
     fn place(&self) {
         let Some(window) = self.window.upgrade() else { return };
         let area = area(&window);
@@ -683,6 +716,7 @@ pub fn run(
         window: window.as_weak(),
         away: Cell::new(false),
         place_until: Cell::default(),
+        tells_volume: Cell::default(),
         subtitle_place: Cell::default(),
         wheel: RefCell::default(),
         clock: RefCell::default(),
@@ -830,6 +864,19 @@ pub fn run(
     let on = app.clone();
     window.on_list_move(move |id, place| on.move_item(&id, place));
     let (on, weak) = (app.clone(), window.as_weak());
+    let on_font = app.clone();
+    window.on_usual_font_found(move || {
+        // (Copied first: it is written into the settings again.)
+        let look = on_font.settings.borrow().subtitle_look.clone();
+        if look.font.trim().is_empty() {
+            on_font.use_subtitle_look(look);
+        }
+    });
+    let usual = window.as_weak();
+    std::thread::spawn(move || {
+        crate::fonts::usual();
+        let _ = usual.upgrade_in_event_loop(|window| window.invoke_usual_font_found());
+    });
     window.on_fonts_found(move || {
         if let Some(window) = weak.upgrade() {
             on.offer_fonts(&window);
@@ -841,6 +888,8 @@ pub fn run(
     window.on_list_searched(move || on.show_list());
     let on = app.clone();
     window.on_open_recent(move |file| on.open(vec![file.to_string()]));
+    let on = app.clone();
+    window.on_pick_video(move |id| on.pick_video(&id));
     let on = app.clone();
     window.on_pick_audio(move |id| {
         on.chose_track(Kind::Audio);

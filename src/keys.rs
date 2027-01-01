@@ -28,7 +28,7 @@ const fn jump(id: &'static str, usual: &'static [&'static str], seconds: f64) ->
 }
 
 /// In the order of the settings window.
-pub const COMMANDS: [Command; 91] = [
+pub const COMMANDS: [Command; 93] = [
     act("toggle", &["Space"], Act::Toggle),
     act("stop", &["S"], Act::Stop),
     act("next-file", &["N"], Act::NextFile),
@@ -56,6 +56,7 @@ pub const COMMANDS: [Command; 91] = [
     act("louder", &["Up", "Ctrl+Up"], Act::Louder),
     act("quieter", &["Down", "Ctrl+Down"], Act::Quieter),
     act("mute", &["M"], Act::Mute),
+    act("next-video", &[], Act::NextVideo),
     act("next-audio", &["B"], Act::NextAudio),
     act("audio-earlier", &["J"], Act::AudioEarlier),
     act("audio-later", &["K"], Act::AudioLater),
@@ -78,6 +79,7 @@ pub const COMMANDS: [Command; 91] = [
     act("flip", &[], Act::Flip),
     act("combs", &["D"], Act::Combs),
     act("picture", &["Ctrl+E"], Act::Picture),
+    act("improve", &["W"], Act::Improve),
     act("save-picture", &["Shift+S"], Act::SavePicture),
     act("show-picture", &["Shift+O"], Act::ShowPicture),
     act("sound", &["Ctrl+Shift+E"], Act::Sound),

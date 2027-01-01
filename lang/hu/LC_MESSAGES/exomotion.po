@@ -1822,3 +1822,36 @@ msgstr "Beállítások, billentyűk, saját skinek és pluginek. Kicsi: érdemes
 
 msgid "Where you were in each video, and programs that were loaded for ExoMotion."
 msgstr "Hol tartottál az egyes videókban, és az ExoMotionhoz letöltött programok."
+
+msgid "Video track"
+msgstr "Videósáv"
+
+msgid "Video track: {}"
+msgstr "Videósáv: {}"
+
+msgid "Next video track"
+msgstr "Következő videósáv"
+
+msgid "Improve the picture"
+msgstr "Kép javítása"
+
+msgid "Natural"
+msgstr "Természetes"
+
+msgid "Wow"
+msgstr "Wow"
+
+msgid "Dark film"
+msgstr "Sötét film"
+
+msgid "Strength"
+msgstr "Erősség"
+
+msgid "Not for HDR films: they have a light of their own."
+msgstr "HDR filmhez nem: annak saját fényei vannak."
+
+msgid "Muted"
+msgstr "Némítva"
+
+msgid "Volume: {} %"
+msgstr "Hangerő: {} %"

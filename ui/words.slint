@@ -63,6 +63,12 @@ export global Words {
             : @tr("Original size (1:1)");
     }
     // In the order of `RATIOS` in src/look.rs.
+    pure public function volume(percent: int, muted: bool) -> string { return muted ? @tr("Muted") : @tr("Volume: {} %", percent); }
+    pure public function improve(number: int) -> string {
+        return number == 0 ? @tr("Off") : number == 1 ? @tr("Natural") : number == 2 ? @tr("Wow") : @tr("Dark film");
+    }
+    pure public function improve-now(number: int) -> string { return @tr("Improve the picture") + ": " + root.improve(number); }
+    pure public function video-track(name: string) -> string { return @tr("Video track: {}", name); }
     pure public function ratio(cut: bool, number: int) -> string {
         return number == 0 ? (cut ? @tr("Nothing is cut off") : @tr("As in the video")) : ["", "16:9", "4:3", "16:10", "1.85:1", "2.21:1", "2.35:1", "2.39:1", "5:4", "1:1"][number];
     }
@@ -204,6 +210,8 @@ export global Words {
             : id == "audio-earlier" ? @tr("Sound earlier")
             : id == "audio-later" ? @tr("Sound later")
             : id == "audio-in-time" ? @tr("Sound as in the file")
+            : id == "next-video" ? @tr("Next video track")
+            : id == "improve" ? @tr("Improve the picture")
             : id == "next-subtitle" ? @tr("Next subtitles")
             : id == "toggle-subtitles" ? @tr("Hide or show the subtitles")
             : id == "subtitle-earlier" ? @tr("Subtitles earlier")

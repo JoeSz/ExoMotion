@@ -217,6 +217,7 @@ impl App {
         });
         if !done {
             self.player.set_volume(percent);
+            self.show_volume();
         }
     }
 
@@ -227,6 +228,7 @@ impl App {
         });
         if !done {
             self.player.toggle_mute();
+            self.show_volume();
         }
     }
 

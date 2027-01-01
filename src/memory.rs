@@ -22,6 +22,7 @@ pub struct Memo {
     pub duration: f64,
     pub seen: bool,
     /// The numbers of tracks inside the video or the files beside it; `None`: nobody has chosen.
+    pub video: Option<String>,
     pub audio: Option<String>,
     pub subtitle: Option<String>,
     pub second_subtitle: Option<String>,
@@ -87,7 +88,9 @@ impl Memory {
                  ) WITHOUT ROWID;
                  CREATE TABLE IF NOT EXISTS bookmarks (
                      key TEXT NOT NULL, time REAL NOT NULL, PRIMARY KEY (key, time)
-                 ) WITHOUT ROWID;",
+                 ) WITHOUT ROWID;
+                 -- (Of its own, so that an older version can still write into the first one.)
+                 CREATE TABLE IF NOT EXISTS video_tracks (key TEXT PRIMARY KEY, track TEXT NOT NULL) WITHOUT ROWID;",
             )?;
             Ok(data)
         };
@@ -110,6 +113,7 @@ impl Memory {
                 position: row.get(0)?,
                 duration: row.get(1)?,
                 seen: row.get(2)?,
+                video: None,
                 audio: row.get(3)?,
                 subtitle: row.get(4)?,
                 second_subtitle: row.get(5)?,
@@ -117,7 +121,10 @@ impl Memory {
                 sound: sound.and_then(|sound| serde_json::from_str(&sound).ok()),
             })
         };
-        Self::tell(self.data.query_row(ask, [key], read).optional()).flatten()
+        let mut memo = Self::tell(self.data.query_row(ask, [key], read).optional()).flatten()?;
+        let ask = "SELECT track FROM video_tracks WHERE key = ?1";
+        memo.video = Self::tell(self.data.query_row(ask, [key], |row| row.get(0)).optional()).flatten();
+        Some(memo)
     }
 
     pub fn save(&self, key: &str, name: &str, memo: &Memo) {
@@ -139,6 +146,10 @@ impl Memory {
             now
         ];
         Self::tell(self.data.execute(write, values));
+        if let Some(track) = &memo.video {
+            let write = "INSERT OR REPLACE INTO video_tracks VALUES (?1, ?2)";
+            Self::tell(self.data.execute(write, [key, track]));
+        }
     }
 
     pub fn bookmarks(&self, key: &str) -> Vec<f64> {
@@ -164,7 +175,7 @@ impl Memory {
 
     /// `None`: all of them.
     pub fn forget(&self, key: Option<&str>) {
-        for table in ["videos", "bookmarks"] {
+        for table in ["videos", "bookmarks", "video_tracks"] {
             Self::tell(match key {
                 Some(key) => self.data.execute(&format!("DELETE FROM {table} WHERE key = ?1"), [key]),
                 None => self.data.execute(&format!("DELETE FROM {table}"), []),

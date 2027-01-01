@@ -15,6 +15,7 @@ mod hotkey;
 #[cfg(target_os = "linux")]
 #[path = "hotkey_x11.rs"]
 mod hotkey;
+mod improve;
 mod info;
 mod integrate;
 mod keys;
