@@ -182,7 +182,7 @@ Each folder has a `plugin.toml`, and `main.rs` reads messages from the program a
 | `cutter/` | cuts and converts | `cut.rs`, `convert.rs`, `probe.rs` what is in a file, `run.rs` ffmpeg and its progress |
 | `cast/` | plays on Chromecasts and televisions | `chromecast.rs`, `dlna.rs`, `search.rs` finds them, `serve.rs` gives out the file |
 | `remote/` | the remote control | one file for each kind of app: `kodi.rs`, `vlc.rs`, `mpd.rs`, `mpc.rs`; `own_page.rs` the page for a browser |
-| `example-program/`, `example-library/` | the two kinds of plugins, as short as possible | a single file each |
+| `example-film-card/`, `example-library/` | the two kinds of plugins, as short as possible | a single file each |
 
 ## Where do I begin?
 

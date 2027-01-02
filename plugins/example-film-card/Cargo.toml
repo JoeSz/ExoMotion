@@ -1,0 +1,17 @@
+[package]
+name = "example-film-card"
+version = "1.0.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Example plugin of ExoMotion: name, size and place of the open film, and whether its file can be read"
+publish = false
+# What Windows shows in the properties of the exe: name, version, licence, icon. A plugin of your own, outside of this project, does not need this line.
+build = "../build.rs"
+
+[[bin]]
+name = "example-film-card"
+path = "main.rs"
+
+[dependencies]
+# The messages are JSON.
+serde_json = "1"

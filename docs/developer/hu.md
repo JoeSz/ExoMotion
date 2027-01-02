@@ -139,7 +139,7 @@ Bővítmény bármilyen nyelven írható. Ez Pythonban van, Linuxra, és kiírja
 
 ![Az új bővítmény válaszolt](../pictures/plugin-hu.webp)
 
-Az összes üzenet és a bővítmények másik fajtája (egy könyvtár, amely a programba töltődik be) a **[Bővítmény írása](../plugins.hu.md)** oldalon van. Kiindulásnak jók a [plugins/example-program](../../plugins/example-program) és a
+Az összes üzenet és a bővítmények másik fajtája (egy könyvtár, amely a programba töltődik be) a **[Bővítmény írása](../plugins.hu.md)** oldalon van. Kiindulásnak jók a [plugins/example-film-card](../../plugins/example-film-card) és a
 [plugins/example-library](../../plugins/example-library) mappák; mindkettő egyetlen forrásfájl. Az első a linuxos letöltésekben is benne van, kikapcsolva.
 
 ![A bővítmények oldala](../pictures/plugins-hu.webp)

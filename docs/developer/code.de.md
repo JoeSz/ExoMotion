@@ -183,7 +183,7 @@ In jedem Ordner liegt eine `plugin.toml`, und `main.rs` liest Nachrichten des Pr
 | `cutter/` | schneidet und wandelt um | `cut.rs`, `convert.rs`, `probe.rs` was in einer Datei ist, `run.rs` ffmpeg und sein Fortschritt |
 | `cast/` | spielt auf Chromecasts und Fernsehern | `chromecast.rs`, `dlna.rs`, `search.rs` findet sie, `serve.rs` gibt die Datei heraus |
 | `remote/` | die Fernbedienung | eine Datei je Art von App: `kodi.rs`, `vlc.rs`, `mpd.rs`, `mpc.rs`; `own_page.rs` die Seite für einen Browser |
-| `example-program/`, `example-library/` | die beiden Arten von Erweiterungen, so kurz wie möglich | je eine einzige Datei |
+| `example-film-card/`, `example-library/` | die beiden Arten von Erweiterungen, so kurz wie möglich | je eine einzige Datei |
 
 ## Wo fange ich an?
 

@@ -89,7 +89,7 @@ target/debug/exomotion film.mkv        # any video
 Now it plays. Recorder, cutter, televisions and the remote control are programs of their own; ExoMotion looks for each in `plugins/NAME` beside itself, and for the skins in `skins`:
 
 ```bash
-for p in recorder cutter cast remote example-program; do
+for p in recorder cutter cast remote example-film-card; do
   mkdir -p target/debug/plugins/$p
   cp target/debug/$p plugins/$p/plugin.toml target/debug/plugins/$p/
 done
@@ -104,7 +104,7 @@ So that your own settings stay as they are while you try things out, give it oth
 cargo test --workspace
 ```
 
-214 tests, in about a minute. They need neither the internet nor a screen, and no video of yours.
+215 tests, in about a minute. They need neither the internet nor a screen, and no video of yours.
 
 ## 6. The finished packages
 

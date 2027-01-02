@@ -139,7 +139,7 @@ Eine Erweiterung lässt sich in jeder Sprache schreiben. Diese ist in Python, f�
 
 ![Die neue Erweiterung hat geantwortet](../pictures/plugin-de.webp)
 
-Jede Nachricht und die zweite Art von Erweiterung (eine Bibliothek, die in das Programm geladen wird) finden Sie in **[Eine Erweiterung schreiben](../plugins.de.md)**. Als Anfang eignen sich die Ordner [plugins/example-program](../../plugins/example-program) und
+Jede Nachricht und die zweite Art von Erweiterung (eine Bibliothek, die in das Programm geladen wird) finden Sie in **[Eine Erweiterung schreiben](../plugins.de.md)**. Als Anfang eignen sich die Ordner [plugins/example-film-card](../../plugins/example-film-card) und
 [plugins/example-library](../../plugins/example-library); beide bestehen aus einer einzigen Quelldatei. Das erste ist auch in den Downloads für Linux enthalten, ausgeschaltet.
 
 ![Die Seite der Erweiterungen](../pictures/plugins-de.webp)

@@ -1,6 +1,6 @@
 [package]
 name = "exomotion"
-version = "0.27.2"
+version = "0.27.3"
 edition = "2021"
 repository = "https://github.com/JoeSz/ExoMotion"
 license = "GPL-3.0-or-later"
@@ -9,7 +9,7 @@ publish = false
 default-run = "exomotion"
 
 [workspace]
-members = ["plugins/cast", "plugins/cutter", "plugins/recorder", "plugins/remote", "plugins/example-program"]
+members = ["plugins/cast", "plugins/cutter", "plugins/recorder", "plugins/remote", "plugins/example-film-card"]
 exclude = ["spikes"]
 
 # The program is a library; on Linux the small program "exomotion" loads it when it runs (src/starter.rs).

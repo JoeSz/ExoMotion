@@ -12,16 +12,16 @@ Az ExoMotion ezeket a mappákat a beállításfájlja melletti `plugins` mappáb
 | Ha összeomlik | csak a művelet nem sikerül | az ExoMotion is leáll |
 | Nyelvek | bármi | bármi, aminek van C-felülete |
 
-A [plugins](../plugins) mappa két példája (`example-program`, `example-library`) ugyanazt csinálja, mindkét fajtából egy. Mindegyik egyetlen forrásfájl. Az `example-program` a linuxos letöltésekben is benne van, kikapcsolva: **Beállítások → Bővítmények → Példa (program)**. Ha magad szeretnéd lefordítani valamelyiket (az ExoMotion mappájában, Linuxon):
+A [plugins](../plugins) mappa két példája (`example-film-card`, `example-library`) a két fajtát mutatja be: a program egy kártyát mutat a filmről, és megnézi, végig olvasható-e a fájl, a könyvtár a nevet és a helyet írja ki. Mindegyik egyetlen forrásfájl. Az `example-film-card` a linuxos letöltésekben is benne van, kikapcsolva: **Beállítások → Bővítmények → Példa: filmkártya**. Ha magad szeretnéd lefordítani valamelyiket (az ExoMotion mappájában, Linuxon):
 
 ```bash
 cd plugins/example-library                                # a könyvtár: csak a rustc kell hozzá
 rustc --edition 2021 -O --crate-type cdylib -o example-library.so example-library.rs
-cd ../.. && cargo build --release -p example-program      # a program: target/release/example-program
+cd ../.. && cargo build --release -p example-film-card      # a program: target/release/example-film-card
 ```
 
 Az elkészült fájlt a példa `plugin.toml` fájljával együtt tedd egy saját mappába azon a mappán belül, amelyet a **Beállítások → Bővítmények → Mappa megnyitása** mutat, nyomd meg ott a **Keresés újra** gombot, és kapcsold be. Windowson a könyvtár neve
-`example-library.dll`, a programé `example-program.exe`.
+`example-library.dll`, a programé `example-film-card.exe`.
 
 ## plugin.toml
 

@@ -19,7 +19,7 @@ The settings have a new window, the other windows look like it, and ExoMotion sa
 - **Aspect ratio** and **cut to a ratio** while watching (Shift+A, Shift+C): 16:9, 4:3, 2.35:1 and others; the file stays as it is
 - **Improve the picture** (W) while watching, as in ExoImageViewer: natural, wow, or for a dark film. The graphics card measures every picture; the file stays as it is
 - **Video track:** when a file has several pictures, you choose one (Video → Video track)
-- **An example of a plugin** is among the others on Linux, switched off, for those who want to write one; and new pages tell how ExoMotion is built and what its source code looks like
+- **An example of a plugin**, the film card, is among the others on Linux, switched off, for those who want to write one; and new pages tell how ExoMotion is built and what its source code looks like
 - **Media and codec information** in a window of their own (Ctrl+Shift+I, Ctrl+J), to mark and to copy
 - **Where you are in the film** is written in its picture when you jump, and the volume when you change it, in the look of the subtitles
 - **The title that is written in a film** stands in the title bar, not the name of the file

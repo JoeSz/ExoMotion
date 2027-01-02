@@ -533,14 +533,14 @@ mod tests {
     fn the_example_is_off_at_first() {
         let program = folder("example");
         put(&program, RECORDER, GOOD);
-        put(&program, "example-program", GOOD);
+        put(&program, "example-film-card", GOOD);
         let found = all_in(std::slice::from_ref(&program), std::slice::from_ref(&program));
         let on = |switched: &Switched| found.iter().map(|one| one.is_on(switched)).collect::<Vec<_>>();
         assert_eq!(on(&Switched::default()), [false, true]);
-        assert_eq!(on(&Switched { on: vec!["example-program".into()], off: Vec::new() }), [true, true]);
+        assert_eq!(on(&Switched { on: vec!["example-film-card".into()], off: Vec::new() }), [true, true]);
         std::fs::remove_dir_all(program).unwrap();
         // The one in the packages is that kind of plugin, and it can be read.
-        let text = include_str!("../plugins/example-program/plugin.toml");
+        let text = include_str!("../plugins/example-film-card/plugin.toml");
         let plugin: Plugin = toml::from_str(text).unwrap();
         assert!(plugin.kind == Kind::Program && plugin.api == PROGRAM_API && plugin.actions.len() == 2);
         // Every exe of ours tells Windows what it is (plugins/build.rs).
@@ -549,7 +549,7 @@ mod tests {
             include_str!("../plugins/cutter/Cargo.toml"),
             include_str!("../plugins/cast/Cargo.toml"),
             include_str!("../plugins/remote/Cargo.toml"),
-            include_str!("../plugins/example-program/Cargo.toml"),
+            include_str!("../plugins/example-film-card/Cargo.toml"),
         ] {
             assert!(about.contains("build = \"../build.rs\""), "{about}");
         }

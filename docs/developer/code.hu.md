@@ -182,7 +182,7 @@ Minden mappában van egy `plugin.toml`, a `main.rs` pedig olvassa a program üze
 | `cutter/` | vág és átalakít | `cut.rs`, `convert.rs`, `probe.rs` mi van egy fájlban, `run.rs` az ffmpeg, és hogy hol tart |
 | `cast/` | Chromecaston és tévén játszik le | `chromecast.rs`, `dlna.rs`, `search.rs` megkeresi őket, `serve.rs` kiadja a fájlt |
 | `remote/` | a távvezérlés | appfajtánként egy fájl: `kodi.rs`, `vlc.rs`, `mpd.rs`, `mpc.rs`; `own_page.rs` a böngészős oldal |
-| `example-program/`, `example-library/` | a bővítmények két fajtája, a lehető legrövidebben | egy-egy fájl |
+| `example-film-card/`, `example-library/` | a bővítmények két fajtája, a lehető legrövidebben | egy-egy fájl |
 
 ## Hol kezdjem?
 

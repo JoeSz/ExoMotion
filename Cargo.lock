@@ -1249,7 +1249,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "example-program"
+name = "example-film-card"
 version = "1.0.0"
 dependencies = [
  "serde_json",
@@ -1284,7 +1284,7 @@ dependencies = [
 
 [[package]]
 name = "exomotion"
-version = "0.27.2"
+version = "0.27.3"
 dependencies = [
  "ab_glyph",
  "arboard",

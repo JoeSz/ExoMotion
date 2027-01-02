@@ -1,0 +1,18 @@
+api = 2
+type = "program"
+name = "Example: film card"
+names = { de = "Beispiel: Filmkarte", hu = "Példa: filmkártya" }
+about = "Shows name, size and place of the film, and checks whether its file can be read to the end. A start for a plugin of your own."
+abouts = { de = "Zeigt Name, Größe und Stelle des Films und prüft, ob sich die Datei bis zum Ende lesen lässt. Ein Anfang für eine eigene Erweiterung.", hu = "Megmutatja a film nevét, méretét és hogy hol tartasz, és megnézi, végig olvasható-e a fájl. Jó kezdet egy saját bővítményhez." }
+version = "1.0.0"
+file = "example-film-card"
+
+[[action]]
+id = "card"
+label = "Film card"
+labels = { de = "Filmkarte", hu = "Filmkártya" }
+
+[[action]]
+id = "check"
+label = "Can the file be read to the end?"
+labels = { de = "Lässt sich die Datei bis zum Ende lesen?", hu = "Végig olvasható a fájl?" }

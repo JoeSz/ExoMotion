@@ -12,16 +12,16 @@ und in `plugins` neben dem Programm. Jede Erweiterung ist aus, bis der Benutzer 
 | Bei einem Absturz | schlägt nur die Aktion fehl | endet auch ExoMotion |
 | Sprachen | jede | jede mit einer C-Schnittstelle |
 
-Die beiden Beispiele im Ordner [plugins](../plugins) (`example-program`, `example-library`) tun dasselbe, eines von jeder Art. Jedes ist eine einzige Quelldatei. `example-program` ist auch in den Downloads für Linux enthalten, ausgeschaltet: **Einstellungen → Erweiterungen → Beispiel (Programm)**. Wenn Sie eines selbst bauen möchten (im Ordner von ExoMotion, unter Linux):
+Die beiden Beispiele im Ordner [plugins](../plugins) (`example-film-card`, `example-library`) zeigen beide Arten: Das Programm zeigt eine Karte des Films und prüft, ob sich die Datei bis zum Ende lesen lässt, die Bibliothek nennt Name und Stelle. Jedes ist eine einzige Quelldatei. `example-film-card` ist auch in den Downloads für Linux enthalten, ausgeschaltet: **Einstellungen → Erweiterungen → Beispiel: Filmkarte**. Wenn Sie eines selbst bauen möchten (im Ordner von ExoMotion, unter Linux):
 
 ```bash
 cd plugins/example-library                                # die Bibliothek: nur rustc ist nötig
 rustc --edition 2021 -O --crate-type cdylib -o example-library.so example-library.rs
-cd ../.. && cargo build --release -p example-program      # das Programm: target/release/example-program
+cd ../.. && cargo build --release -p example-film-card      # das Programm: target/release/example-film-card
 ```
 
 Legen Sie die entstandene Datei zusammen mit der `plugin.toml` des Beispiels in einen eigenen Ordner innerhalb des Ordners, den **Einstellungen → Erweiterungen → Ordner öffnen** zeigt, drücken Sie dort **Erneut suchen**, und schalten Sie es ein. Unter Windows heißt die
-Bibliothek `example-library.dll` und das Programm `example-program.exe`.
+Bibliothek `example-library.dll` und das Programm `example-film-card.exe`.
 
 ## plugin.toml
 

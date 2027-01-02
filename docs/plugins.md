@@ -12,16 +12,16 @@ and in `plugins` beside the program. Every plugin is off until the user switches
 | If it crashes | only the action fails | ExoMotion ends, too |
 | Languages | any | any with a C interface |
 
-Both examples in the folder [plugins](../plugins) (`example-program`, `example-library`) do the same, one of each kind. They are a single source file each. `example-program` is also in the downloads for Linux, switched off: **Settings → Plugins → Example (program)**. To build one yourself (in the folder of ExoMotion, on Linux):
+Both examples in the folder [plugins](../plugins) (`example-film-card`, `example-library`) are one of each kind: the program shows a card of the film and checks whether its file can be read to the end, the library tells name and place. They are a single source file each. `example-film-card` is also in the downloads for Linux, switched off: **Settings → Plugins → Example: film card**. To build one yourself (in the folder of ExoMotion, on Linux):
 
 ```bash
 cd plugins/example-library                                # the library: nothing but rustc is needed
 rustc --edition 2021 -O --crate-type cdylib -o example-library.so example-library.rs
-cd ../.. && cargo build --release -p example-program      # the program: target/release/example-program
+cd ../.. && cargo build --release -p example-film-card      # the program: target/release/example-film-card
 ```
 
 Put the file that comes out of it together with the `plugin.toml` of the example into a folder of its own below the one that **Settings → Plugins → Open folder** shows, press **Look again** there, and switch it on. On Windows the library is called
-`example-library.dll` and the program `example-program.exe`.
+`example-library.dll` and the program `example-film-card.exe`.
 
 ## plugin.toml
 
