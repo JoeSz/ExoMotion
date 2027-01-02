@@ -10,7 +10,9 @@ for system in linux windows; do
   folder="$W/$system/exomotion"; mkdir -p "$folder"; from="$BUILT/release"; ending=""
   if [ "$system" = windows ]; then from="$BUILT/x86_64-pc-windows-gnu/release"; ending=.exe; fi
   install -m 755 "$from/exomotion$ending" "$folder/"
-  for plugin in recorder cutter cast remote example-program; do
+  # (A scanner takes the example for a virus on Windows, which is a false alarm: until that is settled it is only in the archive for Linux.)
+  example=example-program; [ "$system" = linux ] || example=""
+  for plugin in recorder cutter cast remote $example; do
     install -D -m 755 "$from/$plugin$ending" "$folder/plugins/$plugin/$plugin$ending"; install -m 644 "plugins/$plugin/plugin.toml" "$folder/plugins/$plugin/"
   done
   # The program itself, which the small one loads (src/starter.rs): beside it, as in the other Exo programs.

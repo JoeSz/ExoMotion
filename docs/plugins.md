@@ -12,7 +12,7 @@ and in `plugins` beside the program. Every plugin is off until the user switches
 | If it crashes | only the action fails | ExoMotion ends, too |
 | Languages | any | any with a C interface |
 
-Both examples in the folder [plugins](../plugins) (`example-program`, `example-library`) do the same, one of each kind. They are a single source file each. `example-program` is also in every download, switched off: **Settings → Plugins → Example (program)**. To build one yourself (in the folder of ExoMotion, on Linux):
+Both examples in the folder [plugins](../plugins) (`example-program`, `example-library`) do the same, one of each kind. They are a single source file each. `example-program` is also in the downloads for Linux, switched off: **Settings → Plugins → Example (program)**. To build one yourself (in the folder of ExoMotion, on Linux):
 
 ```bash
 cd plugins/example-library                                # the library: nothing but rustc is needed

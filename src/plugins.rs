@@ -528,7 +528,7 @@ mod tests {
         }
     }
 
-    /// It lies among ours in every package, and is off until the user switches it on.
+    /// It lies among ours in the packages, and is off until the user switches it on.
     #[test]
     fn the_example_is_off_at_first() {
         let program = folder("example");
@@ -543,6 +543,16 @@ mod tests {
         let text = include_str!("../plugins/example-program/plugin.toml");
         let plugin: Plugin = toml::from_str(text).unwrap();
         assert!(plugin.kind == Kind::Program && plugin.api == PROGRAM_API && plugin.actions.len() == 2);
+        // Every exe of ours tells Windows what it is (plugins/build.rs).
+        for about in [
+            include_str!("../plugins/recorder/Cargo.toml"),
+            include_str!("../plugins/cutter/Cargo.toml"),
+            include_str!("../plugins/cast/Cargo.toml"),
+            include_str!("../plugins/remote/Cargo.toml"),
+            include_str!("../plugins/example-program/Cargo.toml"),
+        ] {
+            assert!(about.contains("build = \"../build.rs\""), "{about}");
+        }
     }
 
     #[test]

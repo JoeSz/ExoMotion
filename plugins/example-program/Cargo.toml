@@ -5,6 +5,8 @@ edition = "2021"
 license = "GPL-3.0-or-later"
 description = "An example of a plugin of ExoMotion"
 publish = false
+# What Windows shows in the properties of the exe: name, version, licence. A plugin of your own, outside of this project, does not need this line.
+build = "../build.rs"
 
 [[bin]]
 name = "example-program"

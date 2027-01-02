@@ -333,7 +333,7 @@ A bal felső mező beállítást, parancsot vagy bővítményt keres. Minden azo
 A felvevő, a vágás és átalakítás, a lejátszás másik eszközön és a távvezérlés ennek a projektnek a bővítményei. Kezdettől be vannak kapcsolva, és ki is kapcsolhatod őket. Mindegyik külön program: ha
 összeomlik, a videó megy tovább.
 
-A **Példa (program)** azoknak szól, akik bővítményt szeretnének írni. Ki van kapcsolva; bekapcsolva megmondja a megnyitott fájl nevét, és hogy hol tartasz benne (**Fájl → Bővítmények**).
+A **Példa (program)** (Linuxon) azoknak szól, akik bővítményt szeretnének írni. Ki van kapcsolva; bekapcsolva megmondja a megnyitott fájl nevét, és hogy hol tartasz benne (**Fájl → Bővítmények**).
 
 Mások bővítményei ki vannak kapcsolva, amíg be nem kapcsolod őket. Egy bővítmény mindent megtehet, amit te ezen a gépen: csak olyat használj, amiben megbízol. Hogyan készül egy: [fejlesztőknek](../developer/hu.md#az-első-bővítmény).
 

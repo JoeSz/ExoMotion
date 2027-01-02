@@ -12,7 +12,7 @@ und in `plugins` neben dem Programm. Jede Erweiterung ist aus, bis der Benutzer 
 | Bei einem Absturz | schlägt nur die Aktion fehl | endet auch ExoMotion |
 | Sprachen | jede | jede mit einer C-Schnittstelle |
 
-Die beiden Beispiele im Ordner [plugins](../plugins) (`example-program`, `example-library`) tun dasselbe, eines von jeder Art. Jedes ist eine einzige Quelldatei. `example-program` ist auch in jedem Download enthalten, ausgeschaltet: **Einstellungen → Erweiterungen → Beispiel (Programm)**. Wenn Sie eines selbst bauen möchten (im Ordner von ExoMotion, unter Linux):
+Die beiden Beispiele im Ordner [plugins](../plugins) (`example-program`, `example-library`) tun dasselbe, eines von jeder Art. Jedes ist eine einzige Quelldatei. `example-program` ist auch in den Downloads für Linux enthalten, ausgeschaltet: **Einstellungen → Erweiterungen → Beispiel (Programm)**. Wenn Sie eines selbst bauen möchten (im Ordner von ExoMotion, unter Linux):
 
 ```bash
 cd plugins/example-library                                # die Bibliothek: nur rustc ist nötig
