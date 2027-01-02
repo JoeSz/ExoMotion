@@ -10,7 +10,8 @@ Hogyan épül fel a program, hogyan futtatható és tesztelhető, és hogyan bő
 | … hogy új funkciója legyen, a program módosítása nélkül | [Az első bővítmény](#az-első-bővítmény), aztán [Bővítmény írása](../plugins.hu.md) |
 | … hogy más színei és ikonjai legyenek | [Skin készítése](../skins.hu.md) (programozás nélkül) |
 | … lefordítani a saját nyelvemre | [Szövegek és nyelvek](#szövegek-és-nyelvek) |
-| … lefordítani a forráskódot vagy módosítani a programot | [Fordítás](#fordítás) és ami utána jön |
+| … lefordítani a forráskódot | [Lefordítás](building.hu.md) |
+| … megérteni a forrásokat vagy módosítani a programot | [A forráskód](code.hu.md), aztán a [Tesztelés](#tesztelés) és ami utána jön |
 | … hibát jelenteni | [Hibák és javaslatok](#hibák-és-javaslatok) |
 
 ## A részei
@@ -40,6 +41,8 @@ flowchart LR
 | `docs/` | a használati útmutató, ezek az oldalak, a bővítmények és skinek leírása |
 | `packaging/` | a csomagokat és az AppImage-et készítő szkriptek |
 
+Minden mappa és minden nagyobb fájl, a fő típusok, a szálak, és hogy hol érdemes elkezdeni egy módosítást: **[A forráskód](code.hu.md)**.
+
 ### Hogyan kerül egy videó a képernyőre
 
 1. Az `src/mpv.rs` a program indulásakor betölti a libmpv-t. Ha hiányzik, az ablak akkor is meg tudja mondani, és be tudja szerezni.
@@ -60,34 +63,17 @@ Az ffmpeg, a yt-dlp és a Deno nincs a csomagokban. Az `src/setup.rs` egyetlen k
 
 ## Fordítás
 
-Friss, stabil Rust kell hozzá ([rustup](https://rustup.rs)). Linuxon Qt 6 is a privát fejlécfájljaival és egy C++-fordító; a libmpv csak a futtatáshoz kell.
-
-Arch Linux:
+A **[Lefordítás](building.hu.md)** oldalon minden lépés megvan Ubuntu 26.04-re, Fedora 44-re, Archra és a windowsos programhoz, azzal együtt, hogy mennyi ideig tart, és mit jelentenek a szokásos hibák. Röviden, ha már van Rust, Qt 6 a privát fejléceivel és egy C++-fordító:
 
 ```bash
-sudo pacman -S --needed rustup base-devel clang pkgconf qt6-base qt6-svg qt6-wayland mpv ffmpeg
-rustup default stable
-git clone https://github.com/JoeSz/exocommon.git        # a beállítások ablaka, az ExoMotion mellé
+git clone https://github.com/JoeSz/exocommon.git
 git clone https://github.com/JoeSz/ExoMotion.git
+git -C exocommon checkout "$(sed -n 's/.*EXOCOMMON: //p' ExoMotion/.github/workflows/build.yml)"
 cd ExoMotion
 QMAKE=/usr/bin/qmake6 cargo build --workspace
-target/debug/exomotion film.mkv
 ```
 
-Debian 13 és a windowsos program: minden lépés a [.github/workflows/build.yml](../../.github/workflows/build.yml) fájlban van, az összes csomag nevével. A windowsos program is Linuxon fordul, a `--target x86_64-pc-windows-gnu`
-kapcsolóval és MinGW-vel.
-
-A bővítmények a programmal együtt fordulnak, de a program mindegyiket maga mellett, a `plugins/NÉV` mappában keresi, a `plugin.toml` fájljával együtt, a skineket pedig a `skins` mappában:
-
-```bash
-for p in recorder cutter cast remote; do
-  mkdir -p target/debug/plugins/$p
-  cp target/debug/$p plugins/$p/plugin.toml target/debug/plugins/$p/
-done
-cp -r ../exocommon/skins target/debug/
-```
-
-A kész csomagokat a `packaging/archives.sh MAPPA` készíti a `cargo build --release --workspace` után, az AppImage-et a `packaging/appimage.sh`.
+A kész csomagokat a `packaging/archives.sh MAPPA` készíti, az AppImage-et a `packaging/appimage.sh`; hogy a GitHub mit csinál, a [.github/workflows/build.yml](../../.github/workflows/build.yml) fájlban van.
 
 ## Tesztelés
 

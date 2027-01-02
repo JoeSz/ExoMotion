@@ -68,7 +68,7 @@ Ordner, den **Einstellungen → Erweiterungen → Ordner öffnen** zeigt; wie ma
 
 ## Für Entwickler
 
-Wie man es baut, wie es aufgebaut ist, wie man es testet: **[docs/developer/de.md](docs/developer/de.md)**. Wie man etwas hinzufügt: [Erweiterungen](docs/plugins.de.md) in jeder Programmiersprache, [Skins](docs/skins.de.md)
+**[Für Entwickler](docs/developer/de.md)**: [wie man es baut](docs/developer/building.de.md) auf Ubuntu, Fedora, Arch und für Windows, [wie der Quellcode aussieht](docs/developer/code.de.md), wie man es testet. Wie man etwas hinzufügt: [Erweiterungen](docs/plugins.de.md) in jeder Programmiersprache, [Skins](docs/skins.de.md)
 ohne Programmieren, [Übersetzungen](docs/developer/de.md#texte-und-sprachen).
 
 Es gehört zusammen mit [ExoImageViewer](https://github.com/JoeSz/ExoImageViewer) (Bilder ansehen und ändern) und [ExoImageBrowser](https://github.com/JoeSz/ExoImageBrowser)

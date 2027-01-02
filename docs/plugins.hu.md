@@ -12,7 +12,16 @@ Az ExoMotion ezeket a mappákat a beállításfájlja melletti `plugins` mappáb
 | Ha összeomlik | csak a művelet nem sikerül | az ExoMotion is leáll |
 | Nyelvek | bármi | bármi, aminek van C-felülete |
 
-A [plugins](../plugins) mappa két példája (`example-program`, `example-library`) ugyanazt csinálja, mindkét fajtából egy. Mindegyik egyetlen forrásfájl.
+A [plugins](../plugins) mappa két példája (`example-program`, `example-library`) ugyanazt csinálja, mindkét fajtából egy. Mindegyik egyetlen forrásfájl. Ha ki szeretnéd próbálni őket, fordítsd le valamelyiket (az ExoMotion mappájában, Linuxon):
+
+```bash
+cd plugins/example-library                                # a könyvtár: csak a rustc kell hozzá
+rustc --edition 2021 -O --crate-type cdylib -o example-library.so example-library.rs
+cd ../.. && cargo build --release -p example-program      # a program: target/release/example-program
+```
+
+Az elkészült fájlt a példa `plugin.toml` fájljával együtt tedd egy saját mappába azon a mappán belül, amelyet a **Beállítások → Bővítmények → Mappa megnyitása** mutat, nyomd meg ott a **Keresés újra** gombot, és kapcsold be. Windowson a könyvtár neve
+`example-library.dll`, a programé `example-program.exe`.
 
 ## plugin.toml
 
@@ -59,7 +68,7 @@ Ha a bemenetnek vége, az ExoMotionnek már nincs szüksége a programra.
 
 ## Könyvtár
 
-A két függvény és a szerkezetek az [exomotion_plugin.h](exomotion_plugin.h) fájlban vannak.
+A két függvény és a szerkezetek az [exomotion_plugin.h](exomotion_plugin.h) fájlban vannak; az [example-library.rs](../plugins/example-library/example-library.rs) mindkettőt megmutatja.
 
 ## Felvevő
 

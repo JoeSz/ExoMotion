@@ -12,7 +12,16 @@ und in `plugins` neben dem Programm. Jede Erweiterung ist aus, bis der Benutzer 
 | Bei einem Absturz | schlägt nur die Aktion fehl | endet auch ExoMotion |
 | Sprachen | jede | jede mit einer C-Schnittstelle |
 
-Die beiden Beispiele im Ordner [plugins](../plugins) (`example-program`, `example-library`) tun dasselbe, eines von jeder Art. Jedes ist eine einzige Quelldatei.
+Die beiden Beispiele im Ordner [plugins](../plugins) (`example-program`, `example-library`) tun dasselbe, eines von jeder Art. Jedes ist eine einzige Quelldatei. Zum Ausprobieren bauen Sie eines davon (im Ordner von ExoMotion, unter Linux):
+
+```bash
+cd plugins/example-library                                # die Bibliothek: nur rustc ist nötig
+rustc --edition 2021 -O --crate-type cdylib -o example-library.so example-library.rs
+cd ../.. && cargo build --release -p example-program      # das Programm: target/release/example-program
+```
+
+Legen Sie die entstandene Datei zusammen mit der `plugin.toml` des Beispiels in einen eigenen Ordner innerhalb des Ordners, den **Einstellungen → Erweiterungen → Ordner öffnen** zeigt, drücken Sie dort **Erneut suchen**, und schalten Sie es ein. Unter Windows heißt die
+Bibliothek `example-library.dll` und das Programm `example-program.exe`.
 
 ## plugin.toml
 
@@ -59,7 +68,7 @@ Endet die Eingabe, braucht ExoMotion das Programm nicht mehr.
 
 ## Eine Bibliothek
 
-Die beiden Funktionen und die Strukturen stehen in [exomotion_plugin.h](exomotion_plugin.h).
+Die beiden Funktionen und die Strukturen stehen in [exomotion_plugin.h](exomotion_plugin.h); [example-library.rs](../plugins/example-library/example-library.rs) zeigt beide.
 
 ## Ein Aufnahmeprogramm
 

@@ -10,7 +10,8 @@ How the program is built, how to run and test it, and how to add something: a pl
 | … add a function without touching the program | [A first plugin](#a-first-plugin), then [Writing a plugin](../plugins.md) |
 | … change colors and icons | [Making a skin](../skins.md) (no programming) |
 | … translate it into my language | [Texts and languages](#texts-and-languages) |
-| … build it, or change the program itself | [Building](#building) and everything after it |
+| … build it | [Building](building.en.md) |
+| … understand the sources, or change the program itself | [The source code](code.en.md), then [Testing](#testing) and everything after it |
 | … report a fault | [Faults and proposals](#faults-and-proposals) |
 
 ## The parts
@@ -40,6 +41,8 @@ flowchart LR
 | `docs/` | the user guide, these pages, how to write plugins and skins |
 | `packaging/` | the scripts that make the archives and the AppImage |
 
+Every folder and every larger file, the main types, the threads, and where to begin with a change: **[The source code](code.en.md)**.
+
 ### How a video gets onto the screen
 
 1. `src/mpv.rs` loads libmpv when the program starts. If it is missing, the window can still say so and get it.
@@ -60,34 +63,17 @@ ffmpeg, yt-dlp and Deno are not in the packages. `src/setup.rs` gets them after 
 
 ## Building
 
-You need a current stable Rust ([rustup](https://rustup.rs)). On Linux also Qt 6 with its private headers and a C++ compiler; libmpv is only needed for running.
-
-Arch Linux:
+**[Building](building.en.md)** has every step for Ubuntu 26.04, Fedora 44, Arch and the program for Windows, with how long it takes and what the usual errors mean. In short, when Rust, Qt 6 with its private headers and a C++ compiler are there:
 
 ```bash
-sudo pacman -S --needed rustup base-devel clang pkgconf qt6-base qt6-svg qt6-wayland mpv ffmpeg
-rustup default stable
-git clone https://github.com/JoeSz/exocommon.git        # the settings window, beside ExoMotion
+git clone https://github.com/JoeSz/exocommon.git
 git clone https://github.com/JoeSz/ExoMotion.git
+git -C exocommon checkout "$(sed -n 's/.*EXOCOMMON: //p' ExoMotion/.github/workflows/build.yml)"
 cd ExoMotion
 QMAKE=/usr/bin/qmake6 cargo build --workspace
-target/debug/exomotion film.mkv
 ```
 
-Debian 13 and the program for Windows: every step is in [.github/workflows/build.yml](../../.github/workflows/build.yml), with all packages by name. The program for Windows is built on Linux, too, with `--target x86_64-pc-windows-gnu`
-and MinGW.
-
-The plugins are built together with the program, but it looks for each in `plugins/NAME` beside itself, together with its `plugin.toml`, and for the skins in `skins`:
-
-```bash
-for p in recorder cutter cast remote; do
-  mkdir -p target/debug/plugins/$p
-  cp target/debug/$p plugins/$p/plugin.toml target/debug/plugins/$p/
-done
-cp -r ../exocommon/skins target/debug/
-```
-
-The finished archives are made by `packaging/archives.sh FOLDER` after `cargo build --release --workspace`, the AppImage by `packaging/appimage.sh`.
+The finished archives are made by `packaging/archives.sh FOLDER`, the AppImage by `packaging/appimage.sh`; what GitHub does is in [.github/workflows/build.yml](../../.github/workflows/build.yml).
 
 ## Testing
 

@@ -12,7 +12,16 @@ and in `plugins` beside the program. Every plugin is off until the user switches
 | If it crashes | only the action fails | ExoMotion ends, too |
 | Languages | any | any with a C interface |
 
-Both examples in the folder [plugins](../plugins) (`example-program`, `example-library`) do the same, one of each kind. They are a single source file each.
+Both examples in the folder [plugins](../plugins) (`example-program`, `example-library`) do the same, one of each kind. They are a single source file each. To try them, build one (in the folder of ExoMotion, on Linux):
+
+```bash
+cd plugins/example-library                                # the library: nothing but rustc is needed
+rustc --edition 2021 -O --crate-type cdylib -o example-library.so example-library.rs
+cd ../.. && cargo build --release -p example-program      # the program: target/release/example-program
+```
+
+Put the file that comes out of it together with the `plugin.toml` of the example into a folder of its own below the one that **Settings → Plugins → Open folder** shows, press **Look again** there, and switch it on. On Windows the library is called
+`example-library.dll` and the program `example-program.exe`.
 
 ## plugin.toml
 
@@ -59,7 +68,7 @@ When the input ends, ExoMotion does not need the program any more.
 
 ## A library
 
-The two functions and the structures are in [exomotion_plugin.h](exomotion_plugin.h).
+The two functions and the structures are in [exomotion_plugin.h](exomotion_plugin.h); [example-library.rs](../plugins/example-library/example-library.rs) has both of them.
 
 ## A recorder
 

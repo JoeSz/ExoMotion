@@ -68,7 +68,7 @@ folder that **Settings → Plugins → Open folder** shows; how to write one: [f
 
 ## For developers
 
-How to build it, how it is put together, how to test: **[docs/developer/en.md](docs/developer/en.md)**. How to add something to it: [plugins](docs/plugins.md) in any language, [skins](docs/skins.md)
+**[For developers](docs/developer/en.md)**: [how to build it](docs/developer/building.en.md) on Ubuntu, Fedora, Arch and for Windows, [what the source code looks like](docs/developer/code.en.md), how to test. How to add something to it: [plugins](docs/plugins.md) in any language, [skins](docs/skins.md)
 without programming, [translations](docs/developer/en.md#texts-and-languages).
 
 It belongs together with [ExoImageViewer](https://github.com/JoeSz/ExoImageViewer) (looking at pictures and changing them) and [ExoImageBrowser](https://github.com/JoeSz/ExoImageBrowser)

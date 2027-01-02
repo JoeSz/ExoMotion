@@ -68,7 +68,7 @@ mappába valók, amelyet a **Beállítások → Bővítmények → Mappa megnyit
 
 ## Fejlesztőknek
 
-Hogyan fordítható le, hogyan épül fel, hogyan tesztelhető: **[docs/developer/hu.md](docs/developer/hu.md)**. Amivel bővíthető: [bővítmények](docs/plugins.hu.md) bármilyen nyelven, [skinek](docs/skins.hu.md)
+**[Fejlesztőknek](docs/developer/hu.md)**: [hogyan fordítható le](docs/developer/building.hu.md) Ubuntun, Fedorán, Archon és Windowsra, [milyen a forráskód](docs/developer/code.hu.md), hogyan tesztelhető. Amivel bővíthető: [bővítmények](docs/plugins.hu.md) bármilyen nyelven, [skinek](docs/skins.hu.md)
 programozás nélkül, [fordítások](docs/developer/hu.md#szövegek-és-nyelvek).
 
 Két másik programmal tartozik össze: [ExoImageViewer](https://github.com/JoeSz/ExoImageViewer) (képek nézegetése és módosítása) és [ExoImageBrowser](https://github.com/JoeSz/ExoImageBrowser)
