@@ -333,6 +333,8 @@ Das Feld oben links sucht eine Einstellung, einen Befehl oder eine Erweiterung. 
 Die Aufnahme, das Schneiden und Umwandeln, das Abspielen auf anderen Geräten und die Fernbedienung sind Erweiterungen dieses Projekts. Sie sind von Anfang an eingeschaltet und lassen sich ausschalten. Jede ist ein eigenes Programm: Stürzt
 sie ab, läuft das Video weiter.
 
+**Beispiel (Programm)** ist für alle gedacht, die eine Erweiterung schreiben möchten. Es ist ausgeschaltet; eingeschaltet nennt es den Namen der geöffneten Datei und die Stelle darin (**Datei → Erweiterungen**).
+
 Erweiterungen von anderen sind aus, bis Sie sie einschalten. Eine Erweiterung kann alles tun, was Sie an diesem Computer tun können: Verwenden Sie nur solche, denen Sie vertrauen. Wie man eine schreibt: [für Entwickler](../developer/de.md#eine-erste-erweiterung).
 
 ## Befehlszeile

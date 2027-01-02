@@ -1,6 +1,6 @@
 [package]
 name = "exomotion"
-version = "0.27.0"
+version = "0.27.1"
 edition = "2021"
 repository = "https://github.com/JoeSz/ExoMotion"
 license = "GPL-3.0-or-later"

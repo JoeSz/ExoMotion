@@ -140,7 +140,7 @@ A plugin can be written in any language. This one is in Python, for Linux, and t
 ![The new plugin has answered](../pictures/plugin-en.webp)
 
 Every message, and the second kind of plugin (a library that is loaded into the program), is in **[Writing a plugin](../plugins.md)**. The folders [plugins/example-program](../../plugins/example-program) and
-[plugins/example-library](../../plugins/example-library) can be taken as a start; both are a single source file.
+[plugins/example-library](../../plugins/example-library) can be taken as a start; both are a single source file. The first one is in every download, too, switched off.
 
 ![The page of the plugins](../pictures/plugins-en.webp)
 

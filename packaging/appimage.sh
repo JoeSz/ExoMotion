@@ -25,7 +25,7 @@ library() { # its place, by its name
 W="$(mktemp -d "${TMPDIR:-/tmp}/exomotion.XXXXXX")"; trap 'rm -rf "${W:?}"' EXIT
 APP="$W/ExoMotion.AppDir"; BIN="$APP/usr/bin"; LIB="$APP/usr/lib/exomotion"; LICENSES="$APP/usr/share/licenses"; mkdir -p "$BIN" "$LIB/bin" "$LICENSES"
 install -m 755 "$BUILT/exomotion" "$BIN/"; install -m 755 "$BUILT/libexomotion_app.so" "$LIB/"
-for plugin in recorder cutter cast remote; do
+for plugin in recorder cutter cast remote example-program; do
   install -D -m 755 "$BUILT/$plugin" "$BIN/plugins/$plugin/$plugin"; install -m 644 "plugins/$plugin/plugin.toml" "$BIN/plugins/$plugin/"
 done
 bash "$HERE/skins.sh" "$BIN"; install -m 644 README.md LICENSE "$LICENSES/"

@@ -528,6 +528,23 @@ mod tests {
         }
     }
 
+    /// It lies among ours in every package, and is off until the user switches it on.
+    #[test]
+    fn the_example_is_off_at_first() {
+        let program = folder("example");
+        put(&program, RECORDER, GOOD);
+        put(&program, "example-program", GOOD);
+        let found = all_in(std::slice::from_ref(&program), std::slice::from_ref(&program));
+        let on = |switched: &Switched| found.iter().map(|one| one.is_on(switched)).collect::<Vec<_>>();
+        assert_eq!(on(&Switched::default()), [false, true]);
+        assert_eq!(on(&Switched { on: vec!["example-program".into()], off: Vec::new() }), [true, true]);
+        std::fs::remove_dir_all(program).unwrap();
+        // The one in the packages is that kind of plugin, and it can be read.
+        let text = include_str!("../plugins/example-program/plugin.toml");
+        let plugin: Plugin = toml::from_str(text).unwrap();
+        assert!(plugin.kind == Kind::Program && plugin.api == PROGRAM_API && plugin.actions.len() == 2);
+    }
+
     #[test]
     fn what_cannot_be_used_says_why() {
         let all = folder("wrong");

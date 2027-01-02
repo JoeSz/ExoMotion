@@ -333,6 +333,8 @@ The field at the top left looks for a setting, a command or a plugin. Everything
 The recorder, cutting and converting, playing on other devices and the remote control are plugins of this project. They are on from the start and can be switched off. Each is a program of its own: if it
 crashes, the video goes on.
 
+**Example (program)** is there for those who want to write a plugin. It is off; switched on, it tells the name of the open file and where you are in it (**File → Plugins**).
+
 Plugins of others are off until you switch them on. A plugin can do everything that you can do on this computer: take only those that you trust. How to write one: [for developers](../developer/en.md#a-first-plugin).
 
 ## Command line

@@ -89,7 +89,7 @@ A `QMAKE` mondja meg, melyik Qt-ről van szó. Friss rendszeren nélküle is meg
 Most már lejátszik. A felvevő, a vágó, a tévék és a távvezérlés önálló programok; az ExoMotion mindegyiket maga mellett, a `plugins/NÉV` mappában keresi, a skineket pedig a `skins` mappában:
 
 ```bash
-for p in recorder cutter cast remote; do
+for p in recorder cutter cast remote example-program; do
   mkdir -p target/debug/plugins/$p
   cp target/debug/$p plugins/$p/plugin.toml target/debug/plugins/$p/
 done
@@ -104,7 +104,7 @@ Ha azt szeretnéd, hogy próbálgatás közben a saját beállításaid megmarad
 cargo test --workspace
 ```
 
-213 teszt, körülbelül egy perc. Nem kell hozzájuk internet, képernyő, sem saját videó.
+214 teszt, körülbelül egy perc. Nem kell hozzájuk internet, képernyő, sem saját videó.
 
 ## 6. A kész csomagok
 

@@ -12,7 +12,7 @@ Az ExoMotion ezeket a mappákat a beállításfájlja melletti `plugins` mappáb
 | Ha összeomlik | csak a művelet nem sikerül | az ExoMotion is leáll |
 | Nyelvek | bármi | bármi, aminek van C-felülete |
 
-A [plugins](../plugins) mappa két példája (`example-program`, `example-library`) ugyanazt csinálja, mindkét fajtából egy. Mindegyik egyetlen forrásfájl. Ha ki szeretnéd próbálni őket, fordítsd le valamelyiket (az ExoMotion mappájában, Linuxon):
+A [plugins](../plugins) mappa két példája (`example-program`, `example-library`) ugyanazt csinálja, mindkét fajtából egy. Mindegyik egyetlen forrásfájl. Az `example-program` minden letöltésben is benne van, kikapcsolva: **Beállítások → Bővítmények → Példa (program)**. Ha magad szeretnéd lefordítani valamelyiket (az ExoMotion mappájában, Linuxon):
 
 ```bash
 cd plugins/example-library                                # a könyvtár: csak a rustc kell hozzá
